@@ -663,3 +663,14 @@ CalÃ­ope is a FastAPI + SQLite backend (`backend/app`) that serves a React + Vit
   - **ğŸ† Ranking:** pick your opponent and **Won** / **Lost**. Winning takes their place and moves everyone below down one; the one you fought is protected for the card's days; the last 3 duels are listed. Black Sheep's rule: challenge only the rank directly above you (unranked: #8).
   - **ğŸ’ Ladder** (Black Sheep's romance: Interest â†’ Testing â†’ Trust â†’ Feelings â†’ Reward): at most one step per person per day.
   - In the story, buying a part, winning one or growing closer to someone is reported by the tracker and applied by the app.
+
+## Refactoring
+   ** Etapa 1:** `scene_mood` determinÃ­stico antes do tracker
+  - Executa `guess_mood(reply)` antes de `_analyze()` quando o tracker roda.
+  - PrÃ©-preenche `state["scene_mood"]` quando um humor vÃ¡lido Ã© detectado e remove `scene_mood` do schema/prompt daquela chamada para economizar tokens e evitar chute redundante do tracker.
+  - MantÃ©m fallback para o tracker preencher `scene_mood` quando `guess_mood(reply)` nÃ£o identifica humor.
+
+### v2.50.3 — Etapa 1: scene_mood determinístico antes do tracker
+- Executa guess_mood(reply) antes de _analyze() quando o tracker roda.
+- Pré-preenche state["scene_mood"] quando um humor válido é detectado e remove scene_mood do schema/prompt daquela chamada para economizar tokens e evitar chute redundante do tracker.
+- Mantém fallback para o tracker preencher scene_mood quando guess_mood(reply) não identifica humor.

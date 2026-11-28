@@ -760,6 +760,7 @@ class CardTypeAndAppearanceTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_roleplay_tracker_runs_every_second_turn_and_reads_both_exchanges(self):
         llm = FakeLLM()
+        llm.reply = "She opens her eyes slowly and looks around."  # no mood keywords → guess_mood returns ""
         llm.analysis = {"hp_change": -9, "gold_change": 50,
                         "relationship_changes": [{"npc": "Wren", "delta": 8, "reason": "kind words"}],
                         "memories": [{"text": "Wren trusts the investigator more now", "importance": 3, "characters": ["Wren"]}]}

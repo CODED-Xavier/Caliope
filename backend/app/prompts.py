@@ -619,7 +619,7 @@ class PromptBuilder:
     # ----------------------------------------------------- analysis / summarizing
     def analysis_messages(self, *, scenario: dict, state: dict, npcs: list[dict], exchanges: list[tuple[str, str]],
                           tracker: str = "full", calendar: dict | None = None, status_fields: str = "",
-                          resource_line: str = "", language: str = "en") -> list[dict]:
+                          resource_line: str = "", language: str = "en", mood_known: bool = False) -> list[dict]:
         """Ask the model what changed in the latest exchange(s). `lite` skips HP, gold, items and quests."""
         mode = scenario.get("mode", "gm_world")
         npc_names = ", ".join(n["name"] for n in npcs) or "none yet"
@@ -651,9 +651,10 @@ class PromptBuilder:
                 "- location: the player's new location name if they moved, else \"\". time: the new time of day if it changed, else \"\". "
                 "weather: the new weather if it changed, else \"\".",
             ]
-        lines += [
-            "- scene_mood: the feeling of the scene for background music, one of: " + ", ".join(MOODS) + ".",
-        ]
+        if not mood_known:
+            lines += [
+                "- scene_mood: the feeling of the scene for background music, one of: " + ", ".join(MOODS) + ".",
+            ]
         if status_fields:
             lines.append(status_fields)
         if resource_line:
@@ -743,12 +744,16 @@ _APPOINTMENT = {"type": "object", "properties": {"text": {"type": "string"}, "wh
 
 
 def analysis_schema(tracker: str, calendar: bool = False, status: bool = False, resources: bool = False,
-                    systems: bool = False) -> dict:
+                    systems: bool = False, mood_known: bool = False) -> dict:
     base = ANALYSIS_SCHEMA if tracker == "full" else ANALYSIS_SCHEMA_LITE
-    if not calendar and not status and not resources and not systems:
+    if not calendar and not status and not resources and not systems and not mood_known:
         return base
     props = dict(base["properties"])
     required = list(base["required"])
+    if mood_known:
+        props.pop("scene_mood", None)
+        if "scene_mood" in required:
+            required.remove("scene_mood")
     if calendar:
         props.pop("time", None)
         required.remove("time")

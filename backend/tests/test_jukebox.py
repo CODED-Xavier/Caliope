@@ -78,8 +78,24 @@ class TaggingTests(unittest.TestCase):
 
 
 class SceneMoodTests(unittest.IsolatedAsyncioTestCase):
-    async def test_tracker_sets_scene_mood(self):
+    async def test_guess_mood_fills_state_before_tracker(self):
+        """When guess_mood detects a mood from the reply, it pre-fills state["scene_mood"]
+        and the tracker schema drops scene_mood (the model is not asked to guess it again)."""
         llm = FakeLLM()
+        s = make_services(llm)
+        cid = new_game(s, "gm_world")
+        # FakeLLM default reply contains "innkeeper" and "mug" → guess_mood returns "tavern"
+        await collect(s.engine.send(cid, "I sit at the bar."))
+        self.assertEqual(s.conversations.get_state(cid)["scene_mood"], "tavern")
+        # schema given to the tracker must NOT include scene_mood (already filled by guess_mood)
+        _prompt, schema = llm.chat_calls[-1]
+        self.assertNotIn("scene_mood", schema.get("properties", {}))
+
+    async def test_tracker_sets_scene_mood_when_guess_mood_misses(self):
+        """When guess_mood cannot detect a mood (< 2 keyword hits), the tracker JSON fills it."""
+        llm = FakeLLM()
+        # Use a reply with no mood keywords so guess_mood returns ""
+        llm.reply = "She opens her eyes slowly and looks around."
         s = make_services(llm)
         cid = new_game(s, "gm_world")
         llm.analysis = {"scene_mood": "mystery"}

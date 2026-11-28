@@ -977,9 +977,18 @@ class ChatEngine:
             if not run or not exchanges:
                 yield {"type": "state", **self._quiet_turn(conv_id, scenario, user_msg["content"], reply, pending)}
             else:  # the tracker reads every exchange it has not seen yet
+                # Quick keyword check: if the reply already reveals the mood, tell the tracker so it
+                # skips the scene_mood field and saves one JSON token (and one schema constraint).
+                pre_mood = guess_mood(reply)
+                if pre_mood:
+                    st = self.repo.get_state(conv_id)
+                    if pre_mood != st.get("scene_mood"):
+                        st["scene_mood"] = pre_mood
+                        self.repo.save_state(conv_id, st)
                 yield {"type": "analysis_start"}
                 t0 = time.perf_counter()
-                result = await self._analyze(conv_id, scenario, exchanges, assistant_msg["id"], settings, tracker)
+                result = await self._analyze(conv_id, scenario, exchanges, assistant_msg["id"], settings, tracker,
+                                             mood_known=bool(pre_mood))
                 timing["tracker_s"] = round(time.perf_counter() - t0, 1)
                 if result is None:
                     await self._remember_exchange(conv_id, user_msg["content"], reply, assistant_msg["id"])
@@ -1178,7 +1187,7 @@ class ChatEngine:
         await self.memory.add(conv_id, text, kind="exchange", importance=2, message_id=message_id)
 
     async def _analyze(self, conv_id: int, scenario: dict, exchanges: list[tuple[str, str]], message_id: int,
-                       settings: dict, tracker: str = "full") -> dict | None:
+                       settings: dict, tracker: str = "full", mood_known: bool = False) -> dict | None:
         user_text, reply = exchanges[-1]
         state = self.repo.get_state(conv_id)
         npcs = self.repo.list_npcs(conv_id)
@@ -1193,10 +1202,11 @@ class ChatEngine:
             res_line = (res_line + "\n" + sys_line).strip()
         prompt = self.prompts.analysis_messages(scenario=scenario, state=state, npcs=npcs, exchanges=exchanges, tracker=tracker,
                                                 calendar=cal if cal_on else None, status_fields=status_lines, resource_line=res_line,
-                                                language=scenario.get("language") or settings.get("response_language", "en"))
+                                                language=scenario.get("language") or settings.get("response_language", "en"),
+                                                mood_known=mood_known)
         try:
             raw = await self.llm.chat(prompt, json_schema=analysis_schema(tracker, cal_on, bool(status_lines), bool(resources.tracker_line(state)),
-                                                                          bool(sys_line)),
+                                                                          bool(sys_line), mood_known=mood_known),
                                       temperature=0.2,
                                       max_tokens=1100 if tracker == "full" else 900)  # a cut JSON would lose the whole update
         except LLMError as exc:

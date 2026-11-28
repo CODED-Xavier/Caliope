@@ -36,3 +36,18 @@ Single user, localhost only, no login. The owner does not program: changes must 
   `i18n/index.js` swaps them on screen; story text (`.bubble`) and anything typed are never translated. Mark other
   user content with the `no-tr` class.
 - `frontend/src/dialogs.jsx`: use `await ask.confirm/prompt/alert`, never the browser's `window.confirm/prompt/alert`.
+
+## Etapa 1 ‚Äî Mood Determin√≠stico Antes do Tracker (Conclu√≠da)
+- **Arquivos alterados:** `backend/app/engine.py`, `backend/app/prompts.py`, `backend/tests/test_core.py`, `backend/tests/test_jukebox.py` (artefato tempor√°rio `fix_prompts.py` removido).
+- **Comportamento:** Quando o tracker vai analisar uma troca, `guess_mood(reply)` √© executado antes de `_analyze()`. Se retornar um humor v√°lido, `state["scene_mood"]` √© atualizado (quando diferente do atual) e `mood_known=True` omite `scene_mood` da instru√ß√£o e do JSON schema do tracker; se n√£o detectar, o tracker preenche `scene_mood` normalmente.
+- **Premissas e riscos:** `guess_mood(reply)` depende de correspond√™ncia de palavras-chave na resposta; `ANALYSIS_SCHEMA` e `ANALYSIS_SCHEMA_LITE` n√£o s√£o mutados diretamente (c√≥pia local em `analysis_schema`).
+- **Testes:** Executados via `.\.venv\Scripts\python.exe -m unittest tests/test_jukebox.py tests/test_signals.py` a partir de `backend/` (`Ran 11 tests ... OK`). Execu√ß√£o anterior interrompida por limite de cota de modelo de terceiros no Antigravity.
+- **Pr√≥ximo passo:** Commitar a Etapa 1 e seguir para a Etapa 2 (`LENGTH_HINTS` em `backend/app/prompts.py`).
+
+## Etapa 1 ó Mood DeterminÌstico Antes do Tracker (ConcluÌda ó v2.50.3)
+- **Arquivos alterados:** backend/app/engine.py, backend/app/prompts.py, backend/tests/test_core.py, backend/tests/test_jukebox.py (artefato tempor·rio fix_prompts.py removido).
+- **Comportamento:** Quando o tracker vai analisar uma troca, guess_mood(reply) È executado antes de _analyze(). Se retornar um humor v·lido, state["scene_mood"] È atualizado (quando diferente do atual) e mood_known=True omite scene_mood da instruÁ„o e do JSON schema do tracker; se n„o detectar, o tracker preenche scene_mood normalmente.
+- **Premissas e riscos:** guess_mood(reply) depende de correspondÍncia de palavras-chave na resposta; ANALYSIS_SCHEMA e ANALYSIS_SCHEMA_LITE n„o s„o mutados diretamente (cÛpia local em analysis_schema).
+- **Testes:** Executados via .\.venv\Scripts\python.exe -m unittest tests/test_jukebox.py tests/test_signals.py a partir de backend/ (Ran 11 tests ... OK).
+- **Release / Tag:** v2.50.3
+- **PrÛximo passo:** Seguir para a Etapa 2 (LENGTH_HINTS em backend/app/prompts.py).
