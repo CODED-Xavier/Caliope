@@ -705,3 +705,5 @@ Cali­ope is a FastAPI + SQLite backend (`backend/app`) that serves a React + Vi
 - Agrupa quantidades de itens repetidos no mesmo turno e descarta entradas inválidas/vazias antes de `apply_state_updates()` em `backend/app/engine.py`.
 ### v2.50.17 — Etapa 15: filtro determinístico de `status_changes`
 - Remove entradas vazias/inválidas e deduplica `status_changes` repetidos no turno antes de `statusbook.apply_changes()` em `backend/app/engine.py`.
+### v2.50.18 — Etapa 16: filtro e deduplicação de `resource_changes` e `system_changes`
+- Filtra entradas inválidas/vazias e deduplica alterações repetidas no turno antes de `resources.apply_tracker()` e `systems.apply_changes()` em `backend/app/engine.py`.

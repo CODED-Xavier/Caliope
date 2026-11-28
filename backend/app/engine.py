@@ -1353,11 +1353,31 @@ class ChatEngine:
                 filtered_sc.append(sc)
             changes += statusbook.apply_changes(new_state, tpl, filtered_sc)
         if res_line and not any(resources.is_ability(u) or "\u2694" in u for u, _ in exchanges):
-            changes += resources.apply_tracker(new_state, updates.get("resource_changes", []))  # the app counted ✨/⚔ turns
+            filtered_rc = []
+            seen_rc: set[str] = set()
+            for rc_item in updates.get("resource_changes", []):
+                if not isinstance(rc_item, dict):
+                    continue
+                rc_key = json.dumps(rc_item, sort_keys=True, ensure_ascii=False).strip().casefold()
+                if not rc_key or rc_key in ("{}", "null", "none") or rc_key in seen_rc:
+                    continue
+                seen_rc.add(rc_key)
+                filtered_rc.append(rc_item)
+            changes += resources.apply_tracker(new_state, filtered_rc)  # the app counted ✨/⚔ turns
         if sys_line and new_state.get("systems"):
             day = (new_state.get("clock") or {}).get("minutes", 0) // 1440 + 1
-            changes += systems.apply_changes(sys_def, new_state["systems"],
-                                             [{**c, "day": day} if c.get("step") else c for c in updates.get("system_changes", [])])
+            filtered_sysc = []
+            seen_sysc: set[str] = set()
+            for sc_item in updates.get("system_changes", []):
+                if not isinstance(sc_item, dict):
+                    continue
+                norm_sc = {**sc_item, "day": day} if sc_item.get("step") else dict(sc_item)
+                sysc_key = json.dumps(norm_sc, sort_keys=True, ensure_ascii=False).strip().casefold()
+                if not sysc_key or sysc_key in ("{}", "null", "none") or sysc_key in seen_sysc:
+                    continue
+                seen_sysc.add(sysc_key)
+                filtered_sysc.append(norm_sc)
+            changes += systems.apply_changes(sys_def, new_state["systems"], filtered_sysc)
         if cal_on:
             changes += self._move_clock(new_state, cal, updates)
         adv = scenario.get("adventure") or {}

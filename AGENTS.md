@@ -148,3 +148,10 @@ Single user, localhost only, no login. The owner does not program: changes must 
 - **Testes:** Executados via `.\.venv\Scripts\python.exe -m unittest tests/test_core.py tests/test_signals.py tests/test_statusbook.py tests/test_jukebox.py` a partir de `backend/`.
 - **Release / Tag:** v2.50.17
 - **Próximo passo:** Avaliar próximos pontos de otimização determinística na engine.
+## Etapa 16 — Filtro e Deduplicação de resource_changes e system_changes (Concluída — v2.50.18)
+- **Arquivos alterados:** backend/app/engine.py, AGENTS.md, README.md.
+- **Comportamento:** Remove entradas vazias/inválidas e deduplica itens repetidos em `resource_changes` e `system_changes` (injetando `day` quando `step` está presente) antes de chamar `resources.apply_tracker()` e `systems.apply_changes()`.
+- **Premissas e riscos:** Mantém inalteradas as regras de habilidades/combate em `resource_changes` e o cálculo de `day` em `system_changes`.
+- **Testes:** Executados via `.\.venv\Scripts\python.exe -m unittest tests/test_core.py tests/test_signals.py tests/test_statusbook.py tests/test_jukebox.py` a partir de `backend/`.
+- **Release / Tag:** v2.50.18
+- **Próximo passo:** Avaliar próximos pontos de otimização determinística na engine.
