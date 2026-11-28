@@ -38,10 +38,7 @@ COMMON = STOPWORDS | {"not", "yes", "now", "then", "still", "just", "even", "onl
                       "ainda", "depois", "antes", "aqui", "ali", "talvez", "senhor", "senhora", "deus"}
 
 
-_QUOTED_RX = re.compile(r'"[^"
-]*"|“[^”
-]*”|'[^’
-]*'')
+_QUOTED_RX = re.compile(r'"[^"\n]*"|\u201c[^\u201d\n]*\u201d|\'[^\u2019\n]*\'')
 _FALSE_MENTION_RX = re.compile(
     r"\b(?:no|not|never|without|lack|rumor|rumour|legend|myth|story|joke|dream|wish|wonder|question|"
     r"sem|n[aã]o|nunca|lenda|mito|hist[oó]ria|piada|sonho|d[uú]vida|pergunta)\b",
@@ -61,7 +58,6 @@ def needs_tracking(player_text: str, reply: str, known: list[str], resources: li
     if NAMED.search(clean_reply or ""):
         return True
     if CHANGE_WORDS.search(text):
-        # Avoid firing on pure negations/hypotheticals when no concrete action verb precedes/accompanies
         if not _FALSE_MENTION_RX.search(text) or re.search(
             r"\b(?:pay|pays|paid|buy|buys|bought|sell|sells|sold|gives?|gave|takes?|took|receive[sd]?|loot\w*|steal\w*|stole|"
             r"arriv\w*|enter\w*|leav\w*|travel\w*|heal\w*|wound\w*|damage|hurt|bleed\w*|quest|mission|"
