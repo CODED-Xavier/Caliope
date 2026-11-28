@@ -51,3 +51,11 @@ Single user, localhost only, no login. The owner does not program: changes must 
 - **Testes:** Executados via .\.venv\Scripts\python.exe -m unittest tests/test_jukebox.py tests/test_signals.py a partir de backend/ (Ran 11 tests ... OK).
 - **Release / Tag:** v2.50.3
 - **Próximo passo:** Seguir para a Etapa 2 (LENGTH_HINTS em backend/app/prompts.py).
+
+## Etapa 2 — Compressão de LENGTH_HINTS (Concluída — v2.50.4)
+- **Arquivos alterados:** backend/app/prompts.py, backend/tests/test_core.py.
+- **Comportamento:** Comprime as descrições em LENGTH_HINTS ("short", "medium", "long") mantendo as faixas de parágrafos/palavras e o fechamento da última frase para economizar tokens nos prompts de sistema, atualizando a asserção correspondente em test_core.py.
+- **Premissas e riscos:** Mantém LENGTH_TOKENS inalterado; o texto condensado pressupõe compreensão normal do modelo para abreviações como "~80-120 words".
+- **Testes:** Executados via .\.venv\Scripts\python.exe -m unittest tests/test_jukebox.py tests/test_signals.py tests/test_core.py a partir de backend/ (Ran 68 tests ... OK).
+- **Release / Tag:** v2.50.4
+- **Próximo passo:** Seguir para a próxima etapa planejada da refatoração.

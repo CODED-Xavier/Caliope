@@ -120,9 +120,9 @@ EXAMPLES_UNTIL = 6  # the card's example messages are sent for the first replies
 
 LENGTH_TOKENS = {"short": 250, "medium": 450, "long": 800}
 LENGTH_HINTS = {
-    "short": "Reply length: 1 to 2 short paragraphs (about 80 to 120 words). Always finish your last sentence.",
-    "medium": "Reply length: 2 to 3 paragraphs (about 150 to 250 words). Always finish your last sentence.",
-    "long": "Reply length: 3 to 5 paragraphs (up to about 400 words). Always finish your last sentence.",
+    "short": "1-2 short paragraphs (~80-120 words); finish the last sentence.",
+    "medium": "2-3 paragraphs (~150-250 words); finish the last sentence.",
+    "long": "3-5 paragraphs (~up to 400 words); finish the last sentence.",
 }
 
 

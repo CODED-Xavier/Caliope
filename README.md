@@ -674,3 +674,6 @@ CalÃ­ope is a FastAPI + SQLite backend (`backend/app`) that serves a React + Vit
 - Executa guess_mood(reply) antes de _analyze() quando o tracker roda.
 - Pré-preenche state["scene_mood"] quando um humor válido é detectado e remove scene_mood do schema/prompt daquela chamada para economizar tokens e evitar chute redundante do tracker.
 - Mantém fallback para o tracker preencher scene_mood quando guess_mood(reply) não identifica humor.
+
+### v2.50.4 — Etapa 2: compressão de LENGTH_HINTS
+- Encurta as instruções em LENGTH_HINTS (short, medium, long) em backend/app/prompts.py e atualiza o teste em backend/tests/test_core.py para economizar tokens sem perder as diretrizes de tamanho.
