@@ -113,3 +113,10 @@ Single user, localhost only, no login. The owner does not program: changes must 
 - **Testes:** Executados via `.\.venv\Scripts\python.exe -m unittest tests/test_core.py tests/test_signals.py tests/test_statusbook.py tests/test_jukebox.py` a partir de `backend/`.
 - **Release / Tag:** v2.50.12
 - **Próximo passo:** Avaliar próximos pontos de otimização determinística na engine.
+## Etapa 11 — Filtragem Determinística de Compromissos Vazios ou Duplicados no Turno (Concluída — v2.50.13)
+- **Arquivos alterados:** backend/app/engine.py, AGENTS.md, README.md.
+- **Comportamento:** Normaliza e filtra compromissos (`appointments`) vazios ou repetidos no mesmo turno antes de chamar `worldtime.add_event()`.
+- **Premissas e riscos:** Mantém a contagem exata de dias (`days_from_now` / `when`) antes do avanço do relógio em `_move_clock()`.
+- **Testes:** Executados via `.\.venv\Scripts\python.exe -m unittest tests/test_core.py tests/test_signals.py tests/test_statusbook.py tests/test_jukebox.py` a partir de `backend/`.
+- **Release / Tag:** v2.50.13
+- **Próximo passo:** Avaliar próximos pontos de otimização determinística na engine.

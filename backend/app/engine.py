@@ -1190,8 +1190,16 @@ class ChatEngine:
         """The tracker's estimate moves the clock (at most 12 hours a turn); appointments get their exact day."""
         changes = []
         before = worldtime.clock_of(state)
+        seen_ap: set[str] = set()
         for ap in updates.get("appointments", []):  # "tomorrow" counts from when it was said, before the clock moves
-            ev = worldtime.add_event(state, cal, ap["text"], ap.get("when", ""), ap.get("days_from_now"))
+            ap_text = " ".join((ap.get("text") or "").split())
+            if not ap_text:
+                continue
+            ap_key = ap_text.casefold()
+            if ap_key in seen_ap:
+                continue
+            seen_ap.add(ap_key)
+            ev = worldtime.add_event(state, cal, ap_text, ap.get("when", ""), ap.get("days_from_now"))
             if ev:
                 changes.append("Appointment: " + worldtime.describe_event(cal, ev, worldtime.day_index(cal, before)))
         weather = state.get("weather")
