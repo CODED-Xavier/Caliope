@@ -542,8 +542,8 @@ class PromptBuilder:
     # ---------------------------------------------------------------- internals
     @staticmethod
     def _join(sections: dict[str, str]) -> str:
-        return "\n\n".join(v for v in sections.values() if v.strip())
-
+        joined = "\n\n".join(v.strip() for v in sections.values() if v and v.strip())
+        return re.sub(r"\n{3,}", "\n\n", joined)
     def _stable_sections(self, scenario, npcs, summary, pinned, language, settings, mode, opening, skills) -> dict[str, str]:
         sec: dict[str, str] = {}
         main = next((n for n in npcs if n.get("is_main")), None)
@@ -650,13 +650,12 @@ class PromptBuilder:
         if memories:
             parts.append("## Relevant memories\n" + "\n".join(f"- {m['text']}" for m in memories))
         if state.get("setup") == "app" and early:
-            parts.append("## Character creation\nThe player already created their character (see \"The player's character\"). "
-                         "Do not ask the card's character creation questions; weave their details into the scene naturally.")
+            parts.append("## Character creation\nPlayer character already set; weave details into the scene without asking creation questions.")
         if appearance_hint:
-            parts.append(f"## New characters\nIf you introduce a new named character this turn, give them: {appearance_hint}.")
+            parts.append(f"## New named characters\nInclude: {appearance_hint}.")
         if extra:  # card reminders go last, closest to the player's message, as cards expect
-            parts.append(extra)
-        return "\n\n".join(parts)
+            parts.append(extra.strip())
+        return re.sub(r"\n{3,}", "\n\n", "\n\n".join(parts))
 
     # ----------------------------------------------------- analysis / summarizing
     def analysis_messages(self, *, scenario: dict, state: dict, npcs: list[dict], exchanges: list[tuple[str, str]],
