@@ -980,11 +980,9 @@ class ChatEngine:
                 # Quick keyword check: if the reply already reveals the mood, tell the tracker so it
                 # skips the scene_mood field and saves one JSON token (and one schema constraint).
                 pre_mood = guess_mood(reply)
-                if pre_mood:
-                    st = self.repo.get_state(conv_id)
-                    if pre_mood != st.get("scene_mood"):
-                        st["scene_mood"] = pre_mood
-                        self.repo.save_state(conv_id, st)
+                if pre_mood and pre_mood != st.get("scene_mood"):
+                    st["scene_mood"] = pre_mood
+                    self.repo.save_state(conv_id, st)
                 yield {"type": "analysis_start"}
                 t0 = time.perf_counter()
                 result = await self._analyze(conv_id, scenario, exchanges, assistant_msg["id"], settings, tracker,
@@ -1205,7 +1203,7 @@ class ChatEngine:
                                                 language=scenario.get("language") or settings.get("response_language", "en"),
                                                 mood_known=mood_known)
         try:
-            raw = await self.llm.chat(prompt, json_schema=analysis_schema(tracker, cal_on, bool(status_lines), bool(resources.tracker_line(state)),
+            raw = await self.llm.chat(prompt, json_schema=analysis_schema(tracker, cal_on, bool(status_lines), bool(res_line),
                                                                           bool(sys_line), mood_known=mood_known),
                                       temperature=0.2,
                                       max_tokens=1100 if tracker == "full" else 900)  # a cut JSON would lose the whole update

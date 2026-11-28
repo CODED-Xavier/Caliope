@@ -677,3 +677,7 @@ CalÃ­ope is a FastAPI + SQLite backend (`backend/app`) that serves a React + Vit
 
 ### v2.50.4 — Etapa 2: compressão de LENGTH_HINTS
 - Encurta as instruções em LENGTH_HINTS (short, medium, long) em backend/app/prompts.py e atualiza o teste em backend/tests/test_core.py para economizar tokens sem perder as diretrizes de tamanho.
+
+### v2.50.5 — Etapa 3: alinhamento de tamanho de resposta e deduplicação no tracker
+- Remove a instrução "usually 1-4 paragraphs" em CORE_RULES para evitar conflito com LENGTH_HINTS e alinhar o tamanho ao modo escolhido.
+- Evita leitura duplicada de state e chamada repetida a resources.tracker_line() no fluxo do tracker em backend/app/engine.py.

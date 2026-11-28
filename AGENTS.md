@@ -59,3 +59,11 @@ Single user, localhost only, no login. The owner does not program: changes must 
 - **Testes:** Executados via .\.venv\Scripts\python.exe -m unittest tests/test_jukebox.py tests/test_signals.py tests/test_core.py a partir de backend/ (Ran 68 tests ... OK).
 - **Release / Tag:** v2.50.4
 - **Próximo passo:** Seguir para a próxima etapa planejada da refatoração.
+
+## Etapa 3 — Alinhamento de Tamanho de Resposta e Deduplicação no Tracker (Concluída — v2.50.5)
+- **Arquivos alterados:** backend/app/prompts.py, backend/app/engine.py, backend/tests/test_core.py.
+- **Comportamento:** Remove a diretriz conflitante "usually 1-4 paragraphs" de CORE_RULES para que a instrução de reply_length (LENGTH_HINTS) comande o tamanho da resposta, reaproveita o dicionário st já carregado antes de _analyze() e usa bool(res_line) na chamada de analysis_schema().
+- **Premissas e riscos:** Mantém LENGTH_TOKENS e LENGTH_HINTS intactos; o limite final de tokens continua restrito por reply_token_limit() e max_tokens.
+- **Testes:** Executados via .\.venv\Scripts\python.exe -m unittest tests/test_jukebox.py tests/test_signals.py tests/test_core.py a partir de backend/ (Ran 68 tests ... OK).
+- **Release / Tag:** v2.50.5
+- **Próximo passo:** Avaliar em cenários reais da Calíope e identificar novas otimizações caso necessário.

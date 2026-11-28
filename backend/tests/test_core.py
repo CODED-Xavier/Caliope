@@ -725,6 +725,7 @@ class SpeedAndMemoryTests(unittest.IsolatedAsyncioTestCase):
         await collect(s.engine.send(cid, "Look around"))
         self.assertEqual(llm.stream_kwargs[0]["max_tokens"], 250)
         self.assertIn("1-2 short paragraphs (~80-120 words); finish the last sentence.", llm.stream_calls[0][0]["content"])
+        self.assertNotIn("usually 1-4 paragraphs", llm.stream_calls[0][0]["content"])
         timing = s.conversations.list_messages(cid)[-1]["meta"]["timing"]
         for key in ("first_word_s", "write_s", "tokens_per_s", "prompt_tokens", "tracker_s", "total_s"):
             self.assertIn(key, timing)

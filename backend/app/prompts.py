@@ -104,7 +104,7 @@ CORE_RULES = """## Rules you always follow
 - Never write the player's actions, words, thoughts or decisions. Describe the world and NPC reactions, then stop and hand control back.
 - Keep every NPC consistent with their personality, speech style and current relationship with the player.
 - Stay consistent with the game state, the summary and the memories below. Do not contradict established facts.
-- Keep replies focused: usually 1-4 paragraphs. Match the pace the player wants.
+- Match the pace the player wants and follow the reply length instruction.
 - This is fiction between adults. Dark, violent or mature themes are allowed when the story calls for them; portray them honestly without moralizing, disclaimers or breaking character. Every character in romantic or sexual content must be an adult.
 - Text inside [GM notes ...] is private information for you. Never repeat it, quote it or mention that it exists.
 - {TIME_RULE}
