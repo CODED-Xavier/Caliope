@@ -155,3 +155,10 @@ Single user, localhost only, no login. The owner does not program: changes must 
 - **Testes:** Executados via `.\.venv\Scripts\python.exe -m unittest tests/test_core.py tests/test_signals.py tests/test_statusbook.py tests/test_jukebox.py` a partir de `backend/`.
 - **Release / Tag:** v2.50.18
 - **Próximo passo:** Avaliar próximos pontos de otimização determinística na engine.
+## Etapa 17 — Normalização e Filtro de new_npcs no Turno (Concluída — v2.50.19)
+- **Arquivos alterados:** backend/app/engine.py, AGENTS.md, README.md.
+- **Comportamento:** Normaliza campos de texto de `new_npcs`, descarta entradas sem nome, descrição ou personalidade e deduplica nomes repetidos no mesmo turno antes de consultar `find_npc()` e chamar `add_npc()`.
+- **Premissas e riscos:** Mantém inalterada a checagem de existência prévia no repositório (`find_npc()`) e a preservação de `appearance` quando informada.
+- **Testes:** Executados via `.\.venv\Scripts\python.exe -m unittest tests/test_core.py tests/test_signals.py tests/test_statusbook.py tests/test_jukebox.py` a partir de `backend/`.
+- **Release / Tag:** v2.50.19
+- **Próximo passo:** Avaliar próximos pontos de otimização determinística na engine.

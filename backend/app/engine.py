@@ -1388,11 +1388,24 @@ class ChatEngine:
                 changes.append(f"📍 Scene: {went}")
         self.repo.save_state(conv_id, new_state)
 
+        seen_new_npcs: set[str] = set()
         for npc in updates["new_npcs"]:
-            if not self.repo.find_npc(conv_id, npc["name"]):
-                self.repo.add_npc(conv_id, npc["name"], description=npc["description"], personality=npc["personality"],
-                                  appearance=npc.get("appearance"))
-                changes.append(f"New character: {npc['name']}")
+            if not isinstance(npc, dict):
+                continue
+            npc_name = " ".join(str(npc.get("name") or "").split())
+            npc_desc = " ".join(str(npc.get("description") or "").split())
+            npc_pers = " ".join(str(npc.get("personality") or "").split())
+            if not npc_name or not npc_desc or not npc_pers:
+                continue
+            npc_key = npc_name.casefold()
+            if npc_key in seen_new_npcs:
+                continue
+            seen_new_npcs.add(npc_key)
+            if not self.repo.find_npc(conv_id, npc_name):
+                npc_app = " ".join(str(npc.get("appearance") or "").split()) or None
+                self.repo.add_npc(conv_id, npc_name, description=npc_desc, personality=npc_pers,
+                                  appearance=npc_app)
+                changes.append(f"New character: {npc_name}")
 
         max_step = int(settings["relationship_max_step"])
         main = next((n for n in self.repo.list_npcs(conv_id) if n["is_main"]), None)
