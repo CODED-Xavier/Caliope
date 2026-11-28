@@ -66,8 +66,12 @@ def find_models(dirs: list[Path] | None = None) -> list[dict]:
             except OSError:
                 continue
             out.append({"path": str(p), "name": p.name, "size_gb": round(size / 1e9, 2),
+                        "_size_bytes": size,
                         "embedding": any(k in name for k in ("embed", "nomic", "bge", "e5-", "gte"))})
-    return sorted(out, key=lambda m: (m["embedding"], -m["size_gb"]))
+    ordered = sorted(out, key=lambda m: (m["embedding"], -m["_size_bytes"], m["name"].lower()))
+    for item in ordered:
+        item.pop("_size_bytes", None)
+    return ordered
 
 
 SLOTS = 2  # see build_command

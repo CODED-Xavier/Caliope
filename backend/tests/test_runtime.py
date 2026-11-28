@@ -247,7 +247,32 @@ class MemoryFitTests(Paths):
         async def get(url):
             healthy["n"] += 1
             return 200 if healthy["n"] > 2 else 503
+        import os
         rt = EngineManager(lambda: settings, http_get=get)
+        orig_spawn = rt._spawn
+        if os.name == "nt":
+            class FakeProc:
+                def __init__(self, cmd):
+                    self.args = cmd
+                    self.pid = 99999
+                    self.returncode = None
+                    self._oom = "-np 2" in cmd
+                def poll(self):
+                    return 1 if self._oom else None
+                def terminate(self):
+                    self.returncode = 0
+                def wait(self, timeout=None):
+                    return 0
+                def kill(self):
+                    self.returncode = -9
+            def fake_spawn(cmd, log_path=None):
+                runtime.PID_PATH.parent.mkdir(parents=True, exist_ok=True)
+                proc = FakeProc(cmd)
+                if proc._oom and log_path:
+                    Path(log_path).parent.mkdir(parents=True, exist_ok=True)
+                    Path(log_path).write_text("ggml_vulkan: ErrorOutOfDeviceMemory\n", encoding="utf-8")
+                return proc
+            rt._spawn = fake_spawn
         try:
             st = await rt.start()
             self.assertEqual(st["state"], "ready")
