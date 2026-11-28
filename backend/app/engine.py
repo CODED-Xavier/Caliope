@@ -1402,7 +1402,17 @@ class ChatEngine:
                 continue
             seen_new_npcs.add(npc_key)
             if not self.repo.find_npc(conv_id, npc_name):
-                npc_app = " ".join(str(npc.get("appearance") or "").split()) or None
+                raw_app = npc.get("appearance")
+                if isinstance(raw_app, dict):
+                    npc_app = {
+                        str(k): (" ".join(str(v).split()) if isinstance(v, str) else v)
+                        for k, v in raw_app.items()
+                        if v is not None and v != ""
+                    } or None
+                elif isinstance(raw_app, str):
+                    npc_app = " ".join(raw_app.split()) or None
+                else:
+                    npc_app = raw_app
                 self.repo.add_npc(conv_id, npc_name, description=npc_desc, personality=npc_pers,
                                   appearance=npc_app)
                 changes.append(f"New character: {npc_name}")
