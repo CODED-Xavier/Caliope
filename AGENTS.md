@@ -75,3 +75,11 @@ Single user, localhost only, no login. The owner does not program: changes must 
 - **Testes:** Executados via .\.venv\Scripts\python.exe -m unittest tests/test_jukebox.py tests/test_signals.py tests/test_core.py a partir de backend/ (Ran 68 tests ... OK).
 - **Release / Tag:** v2.50.6
 - **Próximo passo:** Avaliar em uso real e avançar para filtros determinísticos adicionais em Python caso necessário.
+
+## Etapa 5 — Filtro Determinístico de Entidades e Reúso de Estado no Tracker (Concluída — v2.50.7)
+- **Arquivos alterados:** backend/app/engine.py, backend/tests/test_core.py.
+- **Comportamento:** Filtra determinísticamente new_npcs e new_locations já conhecidos (incluindo nome do jogador, localização atual e duplicatas dentro do mesmo turno) em memória antes de persistir no repositório, além de reutilizar state e npcs já carregados em send() ao chamar _analyze().
+- **Premissas e riscos:** Mantém find_npc() como guarda final no repositório e preserva a normalização de nomes existente em normalize_updates().
+- **Testes:** Executados via .\.venv\Scripts\python.exe -m unittest tests/test_jukebox.py tests/test_signals.py tests/test_core.py a partir de backend/ (Ran 68 tests ... OK).
+- **Release / Tag:** v2.50.7
+- **Próximo passo:** Avaliar em uso real e verificar novos pontos de triagem determinística (como eventos/calendário ou memórias repetidas) se necessário.

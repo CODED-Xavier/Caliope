@@ -684,3 +684,8 @@ CalÃ­ope is a FastAPI + SQLite backend (`backend/app`) that serves a React + Vit
 
 ### v2.50.6 — Etapa 4: compressão do prompt e truncagem do tracker
 - Reduz o texto enviado ao tracker de 2500 para 1500 caracteres por resposta e condensa instruções repetitivas em analysis_messages() para poupar tokens de contexto.
+
+### v2.50.7 — Etapa 5: filtro determinístico de entidades e reúso de estado no tracker
+- Filtra em Python NPCs e locais já conhecidos (ou duplicados no mesmo turno) antes de gravar no estado/banco, evitando consultas repetidas.
+- Reutiliza state e 
+pcs já carregados durante o turno ao executar _analyze() em ackend/app/engine.py.

@@ -986,7 +986,7 @@ class ChatEngine:
                 yield {"type": "analysis_start"}
                 t0 = time.perf_counter()
                 result = await self._analyze(conv_id, scenario, exchanges, assistant_msg["id"], settings, tracker,
-                                             mood_known=bool(pre_mood))
+                                             mood_known=bool(pre_mood), state=st, npcs=npcs)
                 timing["tracker_s"] = round(time.perf_counter() - t0, 1)
                 if result is None:
                     await self._remember_exchange(conv_id, user_msg["content"], reply, assistant_msg["id"])
@@ -1185,10 +1185,13 @@ class ChatEngine:
         await self.memory.add(conv_id, text, kind="exchange", importance=2, message_id=message_id)
 
     async def _analyze(self, conv_id: int, scenario: dict, exchanges: list[tuple[str, str]], message_id: int,
-                       settings: dict, tracker: str = "full", mood_known: bool = False) -> dict | None:
+                       settings: dict, tracker: str = "full", mood_known: bool = False,
+                       state: dict | None = None, npcs: list[dict] | None = None) -> dict | None:
         user_text, reply = exchanges[-1]
-        state = self.repo.get_state(conv_id)
-        npcs = self.repo.list_npcs(conv_id)
+        if state is None:
+            state = self.repo.get_state(conv_id)
+        if npcs is None:
+            npcs = self.repo.list_npcs(conv_id)
         cal = scenario.get("calendar") or {}
         cal_on = bool(cal.get("enabled") and cal.get("months"))
         tpl = self._status_template(scenario, settings)
@@ -1224,6 +1227,29 @@ class ChatEngine:
             updates["new_locations"] = []
         if mode == "character":
             updates["new_npcs"] = []
+        if updates["new_locations"]:
+            known_locs = {" ".join(str(l.get("name", "")).lower().split()) for l in state.get("locations", [])}
+            if state.get("location"):
+                known_locs.add(" ".join(str(state["location"]).lower().split()))
+            filtered_locs = []
+            for loc in updates["new_locations"]:
+                key = " ".join(loc["name"].lower().split())
+                if key and key not in known_locs:
+                    known_locs.add(key)
+                    filtered_locs.append(loc)
+            updates["new_locations"] = filtered_locs
+        if updates["new_npcs"]:
+            known_npcs = {" ".join(str(n.get("name", "")).lower().split()) for n in npcs}
+            player_name = " ".join(str((state.get("player") or {}).get("name") or "").lower().split())
+            if player_name:
+                known_npcs.add(player_name)
+            filtered_npcs = []
+            for npc in updates["new_npcs"]:
+                key = " ".join(npc["name"].lower().split())
+                if key and key not in known_npcs:
+                    known_npcs.add(key)
+                    filtered_npcs.append(npc)
+            updates["new_npcs"] = filtered_npcs
         if (state.get("combat") or {}).get("active") or any("\u2694" in u for u, _ in exchanges):
             updates["hp_change"] = 0  # in a fight the app already applied the damage
             # a sword "clattering from your grasp" is dropped, not lost: in a fight only used-up things leave the bag
