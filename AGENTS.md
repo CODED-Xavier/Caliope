@@ -120,3 +120,10 @@ Single user, localhost only, no login. The owner does not program: changes must 
 - **Testes:** Executados via `.\.venv\Scripts\python.exe -m unittest tests/test_core.py tests/test_signals.py tests/test_statusbook.py tests/test_jukebox.py` a partir de `backend/`.
 - **Release / Tag:** v2.50.13
 - **Próximo passo:** Avaliar próximos pontos de otimização determinística na engine.
+## Etapa 12 — Cache Local de NPC e Filtro de Delta Zero em relationship_changes (Concluída — v2.50.14)
+- **Arquivos alterados:** backend/app/engine.py, AGENTS.md, README.md.
+- **Comportamento:** Ignora entradas sem `event` com `delta == 0` ou nome de NPC vazio fora do modo `character`, e reutiliza cache local por turno para `find_npc()` em `relationship_changes`.
+- **Premissas e riscos:** Mantém `reputation.delta_for()`, `max_step` e o limite `[-100, 100]` intactos.
+- **Testes:** Executados via `.\.venv\Scripts\python.exe -m unittest tests/test_core.py tests/test_signals.py tests/test_statusbook.py tests/test_jukebox.py` a partir de `backend/`.
+- **Release / Tag:** v2.50.14
+- **Próximo passo:** Avaliar próximos pontos de otimização determinística na engine.

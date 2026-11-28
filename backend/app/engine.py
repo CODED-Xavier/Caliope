@@ -1328,10 +1328,20 @@ class ChatEngine:
         max_step = int(settings["relationship_max_step"])
         main = next((n for n in self.repo.list_npcs(conv_id) if n["is_main"]), None)
         rep_log = new_state.setdefault("rep_log", [])
+        npc_cache: dict[str, dict | None] = {}
         for rc in updates["relationship_changes"]:
-            npc = self.repo.find_npc(conv_id, rc["npc"])
+            raw_npc = (rc.get("npc") or "").strip()
+            if not rc.get("event") and int(rc.get("delta") or 0) == 0:
+                continue
             if mode == "character" and main:
                 npc = main
+            else:
+                if not raw_npc:
+                    continue
+                cache_key = raw_npc.casefold()
+                if cache_key not in npc_cache:
+                    npc_cache[cache_key] = self.repo.find_npc(conv_id, raw_npc)
+                npc = npc_cache[cache_key]
             if not npc:
                 continue
             if rc.get("event"):  # the model named what happened; the app's table says how much it counts
