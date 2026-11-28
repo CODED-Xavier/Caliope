@@ -887,6 +887,33 @@ class ChatEngine:
                 "volatile_tokens": debug["volatile_tokens"],
             }
         reply, extra, met = process_reply(reply, npcs)
+        extracted_header = statusbook.extract_scene_header(f"{extra.get('status') or ''}\n{reply}")
+        if extracted_header:
+            st_hdr = self.repo.get_state(conv_id)
+            hdr_changed = False
+            if extracted_header.get("location") and not st_hdr.get("location"):
+                st_hdr["location"] = extracted_header["location"]
+                hdr_changed = True
+            if extracted_header.get("time") and not st_hdr.get("time"):
+                st_hdr["time"] = extracted_header["time"]
+                hdr_changed = True
+            if extracted_header.get("day") and not st_hdr.get("day"):
+                st_hdr["day"] = extracted_header["day"]
+                hdr_changed = True
+            if extracted_header.get("ranking"):
+                c_stat = dict(st_hdr.get("card_status") or {})
+                if not c_stat.get("Ranking"):
+                    c_stat["Ranking"] = extracted_header["ranking"]
+                    st_hdr["card_status"] = c_stat
+                    hdr_changed = True
+            if extracted_header.get("credits"):
+                c_stat = dict(st_hdr.get("card_status") or {})
+                if not c_stat.get("Credits"):
+                    c_stat["Credits"] = extracted_header["credits"]
+                    st_hdr["card_status"] = c_stat
+                    hdr_changed = True
+            if hdr_changed:
+                self.repo.save_state(conv_id, st_hdr)
         for npc_id in met:
             self.repo.update_npc(npc_id, met=True)
         fight_rules = self._fight_rules(scenario)
