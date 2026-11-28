@@ -1395,7 +1395,7 @@ class ChatEngine:
             npc_name = " ".join(str(npc.get("name") or "").split())
             npc_desc = " ".join(str(npc.get("description") or "").split())
             npc_pers = " ".join(str(npc.get("personality") or "").split())
-            if not npc_name or not npc_desc or not npc_pers:
+            if not npc_name or not npc_desc:
                 continue
             npc_key = npc_name.casefold()
             if npc_key in seen_new_npcs:
