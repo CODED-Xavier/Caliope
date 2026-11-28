@@ -370,3 +370,65 @@ def extract_scene_header(text: str) -> dict[str, str]:
                 if dm:
                     out["day"] = truncate(dm.group(1).strip(".,;"), 40)
     return out
+
+
+_FALLBACK_LOC_RX = re.compile(
+    r"(?im)^(?:[>*#\s-]*)?(?:scene|setting|place|location|local|cen[aá]rio|ambiente)\s*:\s*([^|\n]{2,80})$"
+)
+_GENERIC_STOPWORDS = {
+    "the", "and", "for", "with", "from", "into", "onto", "over", "under", "after", "before",
+    "uma", "uns", "umas", "para", "com", "sem", "sobre", "entre", "pelo", "pela", "pelos", "pelas",
+}
+
+
+def _npc_in_opening(npc: dict, text: str) -> bool:
+    name = str(npc.get("name") or "").strip().lower()
+    if not name or len(name) < 2:
+        return False
+    if re.search(rf"\b{re.escape(name)}\b", text):
+        return True
+    tokens = [t for t in re.findall(r"[^\W_]+", name) if len(t) >= 3 and t not in _GENERIC_STOPWORDS]
+    if not tokens:
+        return False
+    first = tokens[0]
+    return bool(re.search(rf"\b{re.escape(first)}\b", text))
+
+
+def seed_opening_state(state: dict, opening_text: str, npcs: list[dict], extra_status: str = "") -> list[int]:
+    """Deterministically populate initial location, time, day, scene_npcs, and met NPC IDs from the opening."""
+    if not isinstance(state, dict):
+        return []
+    combined = f"{extra_status or ''}\n{opening_text or ''}".strip()
+    hdr = extract_scene_header(combined)
+    if hdr.get("location") and not state.get("location"):
+        state["location"] = hdr["location"]
+    if not state.get("location") and opening_text:
+        m = _FALLBACK_LOC_RX.search(opening_text)
+        if m:
+            state["location"] = truncate(m.group(1).strip().strip("[]*"), 100)
+    if hdr.get("time") and not state.get("time"):
+        state["time"] = hdr["time"]
+    if hdr.get("day") and not state.get("day"):
+        state["day"] = hdr["day"]
+    c_stat = dict(state.get("card_status") or {})
+    if hdr.get("ranking") and not c_stat.get("Ranking"):
+        c_stat["Ranking"] = hdr["ranking"]
+    if hdr.get("credits") and not c_stat.get("Credits"):
+        c_stat["Credits"] = hdr["credits"]
+    if c_stat:
+        state["card_status"] = c_stat
+
+    low_open = (opening_text or "").lower()
+    present_names: list[str] = []
+    met_ids: list[int] = []
+    for n in npcs or []:
+        if not isinstance(n, dict) or not n.get("name"):
+            continue
+        if _npc_in_opening(n, low_open):
+            if n["name"] not in present_names:
+                present_names.append(n["name"])
+            if "id" in n and not n.get("met", True):
+                met_ids.append(n["id"])
+    if present_names:
+        state["scene_npcs"] = present_names[:12]
+    return met_ids
