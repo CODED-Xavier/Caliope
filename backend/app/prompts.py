@@ -104,6 +104,7 @@ CORE_RULES = """## Rules you always follow
 - Never write the player's actions, words, thoughts or decisions. Describe the world and NPC reactions, then stop and hand control back.
 - Keep every NPC consistent with their personality, speech style and current relationship with the player.
 - Stay consistent with the game state, the summary and the memories below. Do not contradict established facts.
+- Keep each character, card entry, companion, and dragon strictly bound to their own profile, appearance, role, and lore; never transfer traits or facts from one character to another or invent unstated details.
 - Match the pace the player wants and follow the reply length instruction.
 - This is fiction between adults. Dark, violent or mature themes are allowed when the story calls for them; portray them honestly without moralizing, disclaimers or breaking character. Every character in romantic or sexual content must be an adult.
 - Text inside [GM notes ...] is private information for you. Never repeat it, quote it or mention that it exists.
@@ -116,7 +117,7 @@ GM_RULES = """- When the outcome of an action is uncertain or risky, tell the pl
 - You may suggest options, but the player is free to do anything.
 - When you introduce a new character, describe their looks in a sentence (hair, eyes, build, clothing) and keep those details exactly the same afterwards. Characters that have a "Looks" entry must always match it."""
 
-EXAMPLES_UNTIL = 6  # the card's example messages are sent for the first replies only
+EXAMPLES_UNTIL = 2  # the card's example messages are sent for the first replies only
 
 LENGTH_TOKENS = {"short": 250, "medium": 450, "long": 800}
 LENGTH_HINTS = {
@@ -204,7 +205,7 @@ def describe_player(state: dict, numbers: bool) -> str:
     for key, label in (("background", "Background"), ("description", "Appearance"), ("traits", "Personality")):
         if p.get(key):
             lines.append(f"{label}: {truncate(p[key], 900 if key == 'background' else 400)}")
-    rule = ("Always call the player's character by this name and keep these details exactly. Their "
+    rule = ("Always call the player's character by this name and keep these details exactly; they are strictly distinct from any ancestor, NPC, or figure mentioned in the lore. Their "
             + ("class, skills and abilities matter: let strengths shine and weaknesses show (a low STR character struggles to lift "
                "heavy things, a wizard understands magic, a fighter reads a fight)." if numbers else
                "background and personality matter: NPCs react to who they are and how they look."))
@@ -233,7 +234,7 @@ def describe_npcs(npcs: list[dict], limit_chars: int = 3200, with_relationship: 
             parts.append(f"Notes: {n['notes']}")
         line = ". ".join(parts)
         if used + len(line) > limit_chars:
-            line = head
+            continue
         out.append(line)
         used += len(line)
     return "\n".join(out)
@@ -265,6 +266,45 @@ SECTION_ORDER = [
     "lore_always", "player_lore", "calendar", "resources", "arsenal", "game_rules", "house_rules", "style", "skills", "card_examples", "card_reminders", "card_overrides", "portraits", "npcs", "companions", "npc_hint",
     "player", "pinned", "opening", "cantos", "summary",
 ]
+
+
+def _scene_anchor(state: dict, npcs: list[dict], kept: list[dict], scenario: dict) -> str:
+    """Build a short, deterministic anchor of the current physical scene so small models do not invent locations or cast."""
+    loc = str(state.get("location") or "").strip()
+    tod = str(state.get("time") or "").strip()
+    recent_gm = [m["content"] for m in reversed(kept) if m.get("role") == "assistant"][:2]
+    recent_text = "\n".join(recent_gm)
+
+    # Extract location/time from status header if state.location is still empty on turn 1
+    if not loc and recent_text:
+        for line in recent_text.splitlines():
+            s = line.lstrip("> ").strip()
+            if s.lower().startswith("location:"):
+                loc = s.split(":", 1)[1].strip()
+                break
+            if "parade ground" in s.lower() or "hangar" in s.lower() or "arena" in s.lower():
+                if "|" in s and ("day " in s.lower() or "morning" in s.lower() or "afternoon" in s.lower()):
+                    parts = [x.strip() for x in s.split("|") if x.strip()]
+                    if len(parts) >= 3:
+                        loc = parts[-1]
+                        break
+
+    # Detect characters actively present in the last GM messages
+    known_names = [n["name"] for n in npcs if n.get("name")]
+    for e in (scenario.get("lorebook") or {}).get("entries") or []:
+        ename = str(e.get("name") or "").strip()
+        if ename and len(ename.split()) <= 4 and ename not in known_names:
+            known_names.append(ename)
+    present = [name for name in known_names if name.lower() in recent_text.lower()][:8]
+
+    lines = ["## Current scene anchor (verified by app — stay strictly in this setting)"]
+    if loc:
+        lines.append(f"- Exact current location: {loc} (do NOT move to a different room, hall, or podium unless the player moves there).")
+    if tod:
+        lines.append(f"- Current time: {tod}.")
+    if present:
+        lines.append(f"- Characters physically present right now: {', '.join(present)}.")
+    return "\n".join(lines) if len(lines) > 1 else ""
 
 
 class PromptBuilder:
@@ -470,14 +510,16 @@ class PromptBuilder:
         volatile = (volatile + "\n\n" if volatile else "") + closing_rules(player_name or "the player's character", language,
                                                                           app_turn=app_wrote(last_user))
 
-        # Attach the volatile notes to the newest player message (so older turns keep their exact text).
-        if volatile:
+        # Attach the volatile notes + scene anchor to the newest player message while preserving message list stability.
+        scene_anchor = _scene_anchor(state, npcs, kept, scenario)
+        full_volatile = "\n\n".join(x for x in (scene_anchor, volatile) if x)
+        if full_volatile:
             for m in reversed(messages):
                 if m["role"] == "user":
-                    m["content"] = f"[GM notes - private, never quote them]\n{volatile}\n[End of GM notes]\n\n{m['content']}"
+                    m["content"] = f"[GM notes - private, never quote them]\n{full_volatile}\n[End of GM notes]\n\n### Player's current action (continue the scene directly from this)\n{m['content']}"
                     break
             else:
-                messages[0]["content"] += f"\n\n[GM notes - private]\n{volatile}"
+                messages[0]["content"] += f"\n\n[GM notes - private]\n{full_volatile}"
 
         debug = {
             "context_window": ctx,
