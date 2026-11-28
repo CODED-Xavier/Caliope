@@ -271,6 +271,8 @@ class MemoryFitTests(Paths):
                 proc = FakeProc(cmd)
                 if proc._oom:
                     runtime.LOG_PATH.write_text("ggml_vulkan: ErrorOutOfDeviceMemory\n", encoding="utf-8")
+                else:
+                    runtime.LOG_PATH.write_text("model loaded\n", encoding="utf-8")
                 return proc
             rt._spawn = fake_spawn
         try:
