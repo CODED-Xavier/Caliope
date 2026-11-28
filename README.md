@@ -693,3 +693,5 @@ Cali­ope is a FastAPI + SQLite backend (`backend/app`) that serves a React + Vi
 
 ### v2.50.10 — Etapa 8: filtro de menções soltas e perguntas puras no tracker
 - Refina needs_tracking() em backend/app/signals.py para ignorar falas entre aspas, perguntas puras e menções hipotéticas ou negadas sem ação concreta, evitando chamadas desnecessárias do tracker.
+### v2.50.12 — Etapa 10: deduplicação de notas de personagem e memórias
+- Filtra notas de personagem duplicadas/vazias no turno em `backend/app/engine.py` e evita duplicatas de memória por pontuação final em `backend/app/memory.py`.

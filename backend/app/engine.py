@@ -1343,10 +1343,20 @@ class ChatEngine:
         if updates["relationship_changes"]:
             self.repo.save_state(conv_id, new_state)  # the reputation log (repeats count less)
 
+        seen_notes: set[tuple[int, str]] = set()
         for cn in updates.get("character_notes", []):  # the Aedo's own notes (marked ✒), beside the player's
+            note_text = " ".join((cn.get("note") or "").split())
+            if not note_text:
+                continue
             npc = self.repo.find_npc(conv_id, cn["npc"])
-            if npc and add_note(self.repo, npc, cn["note"]):
-                changes.append(f"Note on {npc['name']}: {cn['note']}")
+            if not npc:
+                continue
+            note_key = (npc["id"], note_text.rstrip(".!?… ").casefold())
+            if note_key in seen_notes:
+                continue
+            seen_notes.add(note_key)
+            if add_note(self.repo, npc, note_text):
+                changes.append(f"Note on {npc['name']}: {note_text}")
 
         added = 0
         for mem in updates["memories"]:

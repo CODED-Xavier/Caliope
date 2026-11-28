@@ -106,3 +106,10 @@ Single user, localhost only, no login. The owner does not program: changes must 
 - **Testes:** Executados via .\.venv\Scripts\python.exe -m unittest tests/test_signals.py tests/test_statusbook.py tests/test_core.py tests/test_jukebox.py a partir de backend/ (Ran 74 tests ... OK).
 - **Release / Tag:** v2.50.10
 - **Próximo passo:** Avançar para o Ponto 4 (redução de redundância textual em system_text e volatile em backend/app/prompts.py).
+## Etapa 10 — Deduplicação de Notas de Personagem e Memórias por Pontuação (Concluída — v2.50.12)
+- **Arquivos alterados:** backend/app/engine.py, backend/app/memory.py, AGENTS.md, README.md.
+- **Comportamento:** Ignora notas de personagem vazias ou repetidas no mesmo turno em `engine.py` e evita gravar memórias duplicadas que diferem apenas por pontuação final em `memory.py`.
+- **Premissas e riscos:** Mantém o comportamento de `_remember_exchange()` quando nenhuma memória nova é adicionada.
+- **Testes:** Executados via `.\.venv\Scripts\python.exe -m unittest tests/test_core.py tests/test_signals.py tests/test_statusbook.py tests/test_jukebox.py` a partir de `backend/`.
+- **Release / Tag:** v2.50.12
+- **Próximo passo:** Avaliar próximos pontos de otimização determinística na engine.
