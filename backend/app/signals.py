@@ -38,21 +38,48 @@ COMMON = STOPWORDS | {"not", "yes", "now", "then", "still", "just", "even", "onl
                       "ainda", "depois", "antes", "aqui", "ali", "talvez", "senhor", "senhora", "deus"}
 
 
+_QUOTED_RX = re.compile(r'"[^"
+]*"|“[^”
+]*”|'[^’
+]*'')
+_FALSE_MENTION_RX = re.compile(
+    r"\b(?:no|not|never|without|lack|rumor|rumour|legend|myth|story|joke|dream|wish|wonder|question|"
+    r"sem|n[aã]o|nunca|lenda|mito|hist[oó]ria|piada|sonho|d[uú]vida|pergunta)\b",
+    re.I,
+)
+
+
+def _strip_quotes(text: str) -> str:
+    return _QUOTED_RX.sub(" ", text or "")
+
+
 def needs_tracking(player_text: str, reply: str, known: list[str], resources: list[str] | None = None) -> bool:
-    """True when the exchange probably changed something the tracker records."""
-    text = f"{player_text}\n{reply}"
-    if CHANGE_WORDS.search(text) or NAMED.search(reply or ""):
+    """True when the exchange probably changed something the tracker records, ignoring loose/hypothetical mentions."""
+    clean_player = _strip_quotes(player_text)
+    clean_reply = _strip_quotes(reply)
+    text = f"{clean_player}\n{clean_reply}".strip()
+    if NAMED.search(clean_reply or ""):
         return True
+    if CHANGE_WORDS.search(text):
+        # Avoid firing on pure negations/hypotheticals when no concrete action verb precedes/accompanies
+        if not _FALSE_MENTION_RX.search(text) or re.search(
+            r"\b(?:pay|pays|paid|buy|buys|bought|sell|sells|sold|gives?|gave|takes?|took|receive[sd]?|loot\w*|steal\w*|stole|"
+            r"arriv\w*|enter\w*|leav\w*|travel\w*|heal\w*|wound\w*|damage|hurt|bleed\w*|quest|mission|"
+            r"pag[aoue]\w*|compr\w*|vend\w*|entreg\w*|receb\w*|saque\w*|roub\w*|cheg\w*|entr[ao]\w*|sa[ií]\w*|viaj\w*|"
+            r"cur[aou]\w*|ferid\w*|machuc\w*|miss[aã]o|miss[oõ]es)\b",
+            text,
+            re.I,
+        ):
+            return True
     low = text.lower()
     if any(re.search(rf"\b{re.escape(r.lower())}\b", low) for r in resources or []):
-        return True  # the story mentions the player's Mana, Aura...
+        return True
     names = {w.lower() for n in known for w in re.findall(r"\w+", n)}
-    unknown = [w for w in CAPITAL.findall(reply or "") if w.lower() not in names and w.lower() not in COMMON]
+    unknown = [w for w in CAPITAL.findall(clean_reply or "") if w.lower() not in names and w.lower() not in COMMON]
     counts: dict[str, int] = {}
     for w in unknown:
         counts[w] = counts.get(w, 0) + 1
-    return any(c >= 2 for c in counts.values())  # a new name used twice: probably a new character or place
-
+    return any(c >= 2 for c in counts.values())
 
 def quiet_minutes(player_text: str, reply: str) -> int:
     """How long a turn of talk takes in the story when the tracker did not run (about 40 spoken words a minute)."""

@@ -16,6 +16,11 @@ class SignalTests(unittest.TestCase):
         self.assertEqual(quiet_minutes("a " * 10, "b " * 10), 2)
         self.assertEqual(quiet_minutes("a " * 400, "b " * 400), 15)
 
+    def test_loose_mentions_do_not_trigger(self):
+        self.assertFalse(needs_tracking("Do you have any gold?", '"No gold here, just rumors of a quest."', []))
+        self.assertFalse(needs_tracking('"We should arrive tomorrow."', '"A legend says there is no treasure."', []))
+
+
 
 class EngineTests(unittest.IsolatedAsyncioTestCase):
     async def test_quiet_turns_skip_then_catch_up(self):
