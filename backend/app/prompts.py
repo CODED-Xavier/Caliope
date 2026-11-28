@@ -652,7 +652,7 @@ class PromptBuilder:
         if state.get("setup") == "app" and early:
             parts.append("## Character creation\nPlayer character already set; weave details into the scene without asking creation questions.")
         if appearance_hint:
-            parts.append(f"## New named characters\nInclude: {appearance_hint}.")
+            parts.append(f"## New characters\nIf you introduce a new named character this turn, give them: {appearance_hint}.")
         if extra:  # card reminders go last, closest to the player's message, as cards expect
             parts.append(extra.strip())
         return re.sub(r"\n{3,}", "\n\n", "\n\n".join(parts))
