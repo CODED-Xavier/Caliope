@@ -44,6 +44,13 @@ _FALSE_MENTION_RX = re.compile(
     r"sem|n[aã]o|nunca|lenda|mito|hist[oó]ria|piada|sonho|d[uú]vida|pergunta)\b",
     re.I,
 )
+_CONCRETE_ACTION_RX = re.compile(
+    r"\b(?:pay|pays|paid|buy|buys|bought|sell|sells|sold|gives?|gave|takes?|took|receive[sd]?|loot\w*|steal\w*|stole|"
+    r"arriv\w*|enter\w*|leav\w*|travel\w*|heal\w*|wound\w*|damage|hurt|bleed\w*|"
+    r"pag[aoue]\w*|compr\w*|vend\w*|entreg\w*|receb\w*|saque\w*|roub\w*|cheg\w*|entr[ao]\w*|sa[ií]\w*|viaj\w*|"
+    r"cur[aou]\w*|ferid\w*|machuc\w*)\b",
+    re.I,
+)
 
 
 def _strip_quotes(text: str) -> str:
@@ -58,14 +65,7 @@ def needs_tracking(player_text: str, reply: str, known: list[str], resources: li
     if NAMED.search(clean_reply or ""):
         return True
     if CHANGE_WORDS.search(text):
-        if not _FALSE_MENTION_RX.search(text) or re.search(
-            r"\b(?:pay|pays|paid|buy|buys|bought|sell|sells|sold|gives?|gave|takes?|took|receive[sd]?|loot\w*|steal\w*|stole|"
-            r"arriv\w*|enter\w*|leav\w*|travel\w*|heal\w*|wound\w*|damage|hurt|bleed\w*|quest|mission|"
-            r"pag[aoue]\w*|compr\w*|vend\w*|entreg\w*|receb\w*|saque\w*|roub\w*|cheg\w*|entr[ao]\w*|sa[ií]\w*|viaj\w*|"
-            r"cur[aou]\w*|ferid\w*|machuc\w*|miss[aã]o|miss[oõ]es)\b",
-            text,
-            re.I,
-        ):
+        if not _FALSE_MENTION_RX.search(text) or _CONCRETE_ACTION_RX.search(text):
             return True
     low = text.lower()
     if any(re.search(rf"\b{re.escape(r.lower())}\b", low) for r in resources or []):
