@@ -21,7 +21,7 @@ KNOWN = [
     ("location", re.compile(r"^(location|place|where|local|lugar)$", re.I)),
     ("time", re.compile(r"^(time|date|hora|data|tempo|hor[aá]rio)$", re.I)),
     ("day", re.compile(r"^(day|dia)$", re.I)),
-    ("ranking", re.compile(r"^(ranking|rank|classifica[cç][aã]o|posi[cç][aã]o)$", re.I)),
+    ("ranking", re.compile(r"^(ranking|classifica[cç][aã]o|posi[cç][aã]o)$", re.I)),
     ("credits", re.compile(r"^(credits?|cr[eé]ditos?|crowns?|merits?)$", re.I)),
     ("inventory", re.compile(r"^(inventory|items|bag|inventário|inventario|itens|mochila)$", re.I)),
     ("relationships", re.compile(r"^(relationships?|affinity|bonds?|relações|relacoes|relacionamentos?|afinidade)$", re.I)),
@@ -333,7 +333,7 @@ _HEADER_FIELD_PATTERNS = {
     "location": re.compile(r"^(?:location|place|where|local|lugar|scene\s*location|loca[cç][aã]o)$", re.I),
     "time": re.compile(r"^(?:time|hora|hor[aá]rio|timestamp)$", re.I),
     "day": re.compile(r"^(?:day|dia)$", re.I),
-    "ranking": re.compile(r"^(?:ranking|rank|classifica[cç][aã]o)$", re.I),
+    "ranking": re.compile(r"^(?:ranking|classifica[cç][aã]o|posi[cç][aã]o)$", re.I),
     "credits": re.compile(r"^(?:credits?|cr[eé]ditos?|creditos?)$", re.I),
 }
 _INLINE_DAY = re.compile(r"\b(?:day|dia)\s*[:#-]?\s*(\d+|[^\s|\)\]]+)", re.I)
