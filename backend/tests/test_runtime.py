@@ -255,7 +255,7 @@ class MemoryFitTests(Paths):
                 def __init__(self, cmd):
                     self.args = cmd
                     self.pid = 99999
-                    self.returncode = None
+                    self.returncode = 1 if "-np 2" in cmd else None
                     self._oom = "-np 2" in cmd
                 def poll(self):
                     return 1 if self._oom else None
@@ -267,10 +267,10 @@ class MemoryFitTests(Paths):
                     self.returncode = -9
             def fake_spawn(cmd, log_path=None):
                 runtime.PID_PATH.parent.mkdir(parents=True, exist_ok=True)
+                runtime.LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
                 proc = FakeProc(cmd)
-                if proc._oom and log_path:
-                    Path(log_path).parent.mkdir(parents=True, exist_ok=True)
-                    Path(log_path).write_text("ggml_vulkan: ErrorOutOfDeviceMemory\n", encoding="utf-8")
+                if proc._oom:
+                    runtime.LOG_PATH.write_text("ggml_vulkan: ErrorOutOfDeviceMemory\n", encoding="utf-8")
                 return proc
             rt._spawn = fake_spawn
         try:
