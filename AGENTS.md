@@ -141,3 +141,10 @@ Single user, localhost only, no login. The owner does not program: changes must 
 - **Testes:** Executados via `.\.venv\Scripts\python.exe -m unittest tests/test_core.py tests/test_signals.py tests/test_statusbook.py tests/test_jukebox.py` a partir de `backend/`.
 - **Release / Tag:** v2.50.16
 - **Próximo passo:** Avaliar próximos pontos de otimização determinística na engine.
+## Etapa 15 — Filtro Determinístico de status_changes no Turno (Concluída — v2.50.17)
+- **Arquivos alterados:** backend/app/engine.py, AGENTS.md, README.md.
+- **Comportamento:** Descarta entradas vazias/inválidas e deduplica alterações repetidas de `status_changes` no mesmo turno antes de chamar `statusbook.apply_changes()`.
+- **Premissas e riscos:** Preserva a ordem das alterações válidas e o comportamento padrão de `statusbook.apply_changes()`.
+- **Testes:** Executados via `.\.venv\Scripts\python.exe -m unittest tests/test_core.py tests/test_signals.py tests/test_statusbook.py tests/test_jukebox.py` a partir de `backend/`.
+- **Release / Tag:** v2.50.17
+- **Próximo passo:** Avaliar próximos pontos de otimização determinística na engine.

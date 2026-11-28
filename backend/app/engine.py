@@ -8,6 +8,7 @@ Everything is yielded as small event dicts so the API layer can stream them to t
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import random
 import re
@@ -1339,7 +1340,18 @@ class ChatEngine:
         new_state, changes = apply_state_updates(state, updates)
         new_state["untracked"] = 0
         if status_lines:
-            changes += statusbook.apply_changes(new_state, tpl, updates.get("status_changes", []))
+            raw_sc = updates.get("status_changes", [])
+            filtered_sc = []
+            seen_sc: set[str] = set()
+            for sc in raw_sc:
+                if not isinstance(sc, dict):
+                    continue
+                sc_key = json.dumps(sc, sort_keys=True, ensure_ascii=False).strip().casefold()
+                if not sc_key or sc_key in ("{}", "null", "none") or sc_key in seen_sc:
+                    continue
+                seen_sc.add(sc_key)
+                filtered_sc.append(sc)
+            changes += statusbook.apply_changes(new_state, tpl, filtered_sc)
         if res_line and not any(resources.is_ability(u) or "\u2694" in u for u, _ in exchanges):
             changes += resources.apply_tracker(new_state, updates.get("resource_changes", []))  # the app counted ✨/⚔ turns
         if sys_line and new_state.get("systems"):
