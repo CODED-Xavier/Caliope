@@ -43,7 +43,16 @@ def select_entries(lorebook: dict | None, recent_texts: list[str], budget_tokens
     depth = max(1, int(lorebook.get("scan_depth", 4)))
     scanned = "\n".join(recent_texts[:depth + 1])
     budget = max(0, min(int(budget_tokens), int(lorebook.get("token_budget", budget_tokens) or budget_tokens)))
-    always = [e for e in lorebook["entries"] if e.get("enabled", True) and e.get("constant")]
+    raw_always = [e for e in lorebook["entries"] if e.get("enabled", True) and e.get("constant")]
+    raw_always.sort(key=lambda e: (-int(e.get("priority", 0)), int(e.get("insertion_order", 0))))
+    always, always_used = [], 0
+    always_cap = max(budget, int(budget_tokens * 1.2))
+    for e in raw_always:
+        cost = estimate_tokens(e["content"])
+        if always and always_used + cost > always_cap:
+            continue
+        always.append(e)
+        always_used += cost
     candidates = [e for e in lorebook["entries"] if e.get("enabled", True) and not e.get("constant") and entry_triggered(e, scanned)]
     candidates.sort(key=lambda e: (-int(e.get("priority", 0)), int(e.get("insertion_order", 0))))
     used, chosen = 0, []
