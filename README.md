@@ -681,3 +681,6 @@ CalÃ­ope is a FastAPI + SQLite backend (`backend/app`) that serves a React + Vit
 ### v2.50.5 — Etapa 3: alinhamento de tamanho de resposta e deduplicação no tracker
 - Remove a instrução "usually 1-4 paragraphs" em CORE_RULES para evitar conflito com LENGTH_HINTS e alinhar o tamanho ao modo escolhido.
 - Evita leitura duplicada de state e chamada repetida a resources.tracker_line() no fluxo do tracker em backend/app/engine.py.
+
+### v2.50.6 — Etapa 4: compressão do prompt e truncagem do tracker
+- Reduz o texto enviado ao tracker de 2500 para 1500 caracteres por resposta e condensa instruções repetitivas em analysis_messages() para poupar tokens de contexto.

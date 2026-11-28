@@ -663,16 +663,11 @@ class PromptBuilder:
             lines += ["- new_locations: newly mentioned places (name, description, connects_to: names of existing places)."]
         lines += [
             reputation.tracker_line(),
-            "- new_npcs: named characters appearing for the first time (name, description, personality, appearance). "
-            "appearance has race, hair, eyes, build, skin, outfit, extra: copy ONLY what the text says about their looks, use \"\" when it does not say.",
-            "- character_notes: 0-2 lasting things about ONE character that matter for how they treat the player: a promise made, "
-            "a debt, a secret shared, a deal, a grudge or a change of heart (npc, note). Short, with the reason. Only when it really happened.",
-            "- memories: 0-3 short, self-contained facts worth remembering long-term, for example \"Doran swore loyalty to Seraphine\" or "
-            "\"Wren sold the player's secret\". Include names. importance 1-5. characters: the names of the characters involved "
-            "(use the exact names from Known NPCs).",
-            "Only record things that actually HAPPENED. Prices, offers, promises, threats and plans are NOT changes"
-            + (": gold changes only when money really changes hands, items only when really given, taken or used, HP only when the player is really hurt or healed." if full else "."),
-            "Never invent anything. Use 0, \"\" or [] when nothing changed.",
+            "- new_npcs: first-time named characters (name, description, personality, appearance: race, hair, eyes, build, skin, outfit, extra — only explicit details, else \"\").",
+            "- character_notes: 0-2 lasting shifts for ONE character (promise, debt, secret, deal, grudge, change of heart; npc, note with reason) if they truly happened.",
+            "- memories: 0-3 brief facts with names, importance 1-5, and exact Known NPCs characters.",
+            "Only record what ACTUALLY HAPPENED (not offers, plans, prices, promises or threats)"
+            + (": HP/gold/items only on real gain, loss, use, damage or healing." if full else ".") + " Use 0, \"\" or [] if unchanged.",
             "",
         ]
         if full:
@@ -686,7 +681,7 @@ class PromptBuilder:
         parts = []
         for i, (user_text, reply) in enumerate(exchanges, 1):
             label = f"EXCHANGE {i}\n" if len(exchanges) > 1 else ""
-            parts.append(f"{label}PLAYER:\n{truncate(user_text, 1200)}\n\n{speaker}:\n{truncate(reply, 2500)}")
+            parts.append(f"{label}PLAYER:\n{truncate(user_text, 1200)}\n\n{speaker}:\n{truncate(reply, 1500)}")
         user = "\n\n".join(parts) + "\n\nOutput the JSON object now."
         return [{"role": "system", "content": "\n".join(lines)}, {"role": "user", "content": user}]
 

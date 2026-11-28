@@ -726,6 +726,14 @@ class SpeedAndMemoryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(llm.stream_kwargs[0]["max_tokens"], 250)
         self.assertIn("1-2 short paragraphs (~80-120 words); finish the last sentence.", llm.stream_calls[0][0]["content"])
         self.assertNotIn("usually 1-4 paragraphs", llm.stream_calls[0][0]["content"])
+        tracker_msgs = s.engine.prompts.analysis_messages(
+            scenario={"mode": "gm_world"},
+            state={"player": {"hp": {"current": 10, "max": 10}}, "gold": 0, "inventory": [], "location": "Town"},
+            npcs=[],
+            exchanges=[("Look", "x" * 3000)],
+            tracker="full",
+        )
+        self.assertLess(len(tracker_msgs[1]["content"]), 3200)
         timing = s.conversations.list_messages(cid)[-1]["meta"]["timing"]
         for key in ("first_word_s", "write_s", "tokens_per_s", "prompt_tokens", "tracker_s", "total_s"):
             self.assertIn(key, timing)

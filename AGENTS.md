@@ -67,3 +67,11 @@ Single user, localhost only, no login. The owner does not program: changes must 
 - **Testes:** Executados via .\.venv\Scripts\python.exe -m unittest tests/test_jukebox.py tests/test_signals.py tests/test_core.py a partir de backend/ (Ran 68 tests ... OK).
 - **Release / Tag:** v2.50.5
 - **Próximo passo:** Avaliar em cenários reais da Calíope e identificar novas otimizações caso necessário.
+
+## Etapa 4 — Compressão do Prompt e Truncagem do Tracker (Concluída — v2.50.6)
+- **Arquivos alterados:** backend/app/prompts.py, backend/tests/test_core.py.
+- **Comportamento:** Condensa as instruções de new_npcs, character_notes, memories e regras de eventos reais em analysis_messages() e reduz o limite de truncagem de reply no tracker de 2500 para 1500 caracteres, adicionando validação em test_core.py.
+- **Premissas e riscos:** Mantém o esquema JSON e os campos esperados pelo normalizador; respostas longas do GM com mudanças no final podem ser cortadas antes dos 1500 caracteres.
+- **Testes:** Executados via .\.venv\Scripts\python.exe -m unittest tests/test_jukebox.py tests/test_signals.py tests/test_core.py a partir de backend/ (Ran 68 tests ... OK).
+- **Release / Tag:** v2.50.6
+- **Próximo passo:** Avaliar em uso real e avançar para filtros determinísticos adicionais em Python caso necessário.
