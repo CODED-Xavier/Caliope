@@ -19,7 +19,10 @@ from .util import truncate
 KNOWN = [
     ("name", re.compile(r"^(name|nome|character|personagem)$", re.I)),
     ("location", re.compile(r"^(location|place|where|local|lugar)$", re.I)),
-    ("time", re.compile(r"^(time|date|day|hora|data|dia|tempo)$", re.I)),
+    ("time", re.compile(r"^(time|date|hora|data|tempo|hor[aá]rio)$", re.I)),
+    ("day", re.compile(r"^(day|dia)$", re.I)),
+    ("ranking", re.compile(r"^(ranking|rank|classifica[cç][aã]o|posi[cç][aã]o)$", re.I)),
+    ("credits", re.compile(r"^(credits?|cr[eé]ditos?|crowns?|merits?)$", re.I)),
     ("inventory", re.compile(r"^(inventory|items|bag|inventário|inventario|itens|mochila)$", re.I)),
     ("relationships", re.compile(r"^(relationships?|affinity|bonds?|relações|relacoes|relacionamentos?|afinidade)$", re.I)),
     ("hp", re.compile(r"^(hp|health|vida|pv|hit points)$", re.I)),
@@ -137,6 +140,25 @@ def _known_value(key: str, state: dict, npcs: list[dict]) -> str:
         return state.get("location") or "?"
     if key == "time":
         return state.get("date_label") or state.get("time") or "?"
+    if key == "day":
+        if state.get("day"):
+            return str(state["day"])
+        mins = (state.get("clock") or {}).get("minutes")
+        if isinstance(mins, int) and mins >= 0:
+            return str(mins // 1440 + 1)
+        return "?"
+    if key == "ranking":
+        rk = state.get("ranking")
+        if isinstance(rk, dict):
+            pos = rk.get("player") or rk.get("rank")
+            if pos:
+                return str(pos)
+        return str(rk or (state.get("card_status") or {}).get("Ranking") or "?")
+    if key == "credits":
+        for k in ("credits", "créditos", "creditos"):
+            if (state.get("card_status") or {}).get(k):
+                return str(state["card_status"][k])
+        return str(state.get("credits") if state.get("credits") is not None else state.get("gold", 0))
     if key == "inventory":
         return ", ".join(i["name"] + (f" x{i['qty']}" if i.get("qty", 1) > 1 else "") for i in state.get("inventory", [])) or "nothing"
     if key == "gold":
@@ -305,3 +327,46 @@ def start_sheet(data: dict) -> dict:
     m = CREATION.search(story)
     rules = re.sub(r"\*\*|(?<!\w)\*(?!\s)|(?<!\s)\*(?!\w)|`", "", story[m.start():]).strip() if m else ""
     return {"groups": sheet_form(tpl, values), "rules": truncate(rules, 2500)}
+
+
+_HEADER_FIELD_PATTERNS = {
+    "location": re.compile(r"^(?:location|place|where|local|lugar|scene\s*location|loca[cç][aã]o)$", re.I),
+    "time": re.compile(r"^(?:time|hora|hor[aá]rio|timestamp)$", re.I),
+    "day": re.compile(r"^(?:day|dia)$", re.I),
+    "ranking": re.compile(r"^(?:ranking|rank|classifica[cç][aã]o)$", re.I),
+    "credits": re.compile(r"^(?:credits?|cr[eé]ditos?|creditos?)$", re.I),
+}
+_INLINE_DAY = re.compile(r"\b(?:day|dia)\s*[:#-]?\s*(\d+|[^\s|\)\]]+)", re.I)
+
+
+def extract_scene_header(text: str) -> dict[str, str]:
+    """Deterministically extract scene header fields (location, time, day, ranking, credits) from text or status blocks."""
+    out: dict[str, str] = {}
+    if not text:
+        return out
+    for raw_line in text.splitlines():
+        line = raw_line.strip().lstrip(">*-• ").replace("**", "").strip()
+        if not line:
+            continue
+        segments = re.split(r"\s+\|\s+|\s+·\s+", line) if ("|" in line or "·" in line) else [line]
+        for seg in segments:
+            seg = seg.strip().strip("[]()")
+            if not seg or ":" not in seg:
+                continue
+            key_raw, val_raw = seg.split(":", 1)
+            key_clean = re.sub(r"\s+", " ", key_raw).strip()
+            val_clean = val_raw.strip().strip("[]")
+            if not val_clean or val_clean in ("?", "-", "unknown", "desconhecido"):
+                continue
+            for field, rx in _HEADER_FIELD_PATTERNS.items():
+                if rx.match(key_clean) and field not in out:
+                    out[field] = truncate(val_clean, 100)
+                    if field == "time" and "day" not in out:
+                        dm = _INLINE_DAY.search(val_clean)
+                        if dm:
+                            out["day"] = truncate(dm.group(1).strip(".,;"), 40)
+            if "day" not in out:
+                dm = _INLINE_DAY.search(seg)
+                if dm:
+                    out["day"] = truncate(dm.group(1).strip(".,;"), 40)
+    return out

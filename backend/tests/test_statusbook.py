@@ -63,5 +63,17 @@ class TrackerTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Battles Today: 1 (1.0x)", last["meta"]["changes"])
 
 
+
+
+    def test_extract_scene_header_generic(self):
+        sample = "Location: Docks | Time: Dusk - Day 4 | Ranking: #12 | Credits: 450"
+        hdr = sb.extract_scene_header(sample)
+        self.assertEqual(hdr["location"], "Docks")
+        self.assertEqual(hdr["time"], "Dusk - Day 4")
+        self.assertEqual(hdr["day"], "4")
+        self.assertEqual(hdr["ranking"], "#12")
+        self.assertEqual(hdr["credits"], "450")
+
+
 if __name__ == "__main__":
     unittest.main()
