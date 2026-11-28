@@ -39,6 +39,7 @@ COMMON = STOPWORDS | {"not", "yes", "now", "then", "still", "just", "even", "onl
 
 
 _QUOTED_RX = re.compile(r'"[^"\n]*"|\u201c[^\u201d\n]*\u201d|\'[^\u2019\n]*\'')
+_QUESTION_SENTENCE_RX = re.compile(r"[^.!\n?]*\?")
 _FALSE_MENTION_RX = re.compile(
     r"\b(?:no|not|never|without|lack|rumor|rumour|legend|myth|story|joke|dream|wish|wonder|question|"
     r"sem|n[aã]o|nunca|lenda|mito|hist[oó]ria|piada|sonho|d[uú]vida|pergunta)\b",
@@ -46,9 +47,9 @@ _FALSE_MENTION_RX = re.compile(
 )
 _CONCRETE_ACTION_RX = re.compile(
     r"\b(?:pay|pays|paid|buy|buys|bought|sell|sells|sold|gives?|gave|takes?|took|receive[sd]?|loot\w*|steal\w*|stole|"
-    r"arriv\w*|enter\w*|leav\w*|travel\w*|heal\w*|wound\w*|damage|hurt|bleed\w*|"
+    r"arriv\w*|enter\w*|leav\w*|travel\w*|heal\w*|wound\w*|damage|hurt|bleed\w*|accept\w*|complete\w*|finish\w*|"
     r"pag[aoue]\w*|compr\w*|vend\w*|entreg\w*|receb\w*|saque\w*|roub\w*|cheg\w*|entr[ao]\w*|sa[ií]\w*|viaj\w*|"
-    r"cur[aou]\w*|ferid\w*|machuc\w*)\b",
+    r"cur[aou]\w*|ferid\w*|machuc\w*|aceit\w*|complet\w*|conclu\w*)\b|\b\d+\b",
     re.I,
 )
 
@@ -59,13 +60,13 @@ def _strip_quotes(text: str) -> str:
 
 def needs_tracking(player_text: str, reply: str, known: list[str], resources: list[str] | None = None) -> bool:
     """True when the exchange probably changed something the tracker records, ignoring loose/hypothetical mentions."""
-    clean_player = _strip_quotes(player_text)
+    clean_player = _QUESTION_SENTENCE_RX.sub(" ", _strip_quotes(player_text))
     clean_reply = _strip_quotes(reply)
     text = f"{clean_player}\n{clean_reply}".strip()
     if NAMED.search(clean_reply or ""):
         return True
     if CHANGE_WORDS.search(text):
-        if not _FALSE_MENTION_RX.search(text) or _CONCRETE_ACTION_RX.search(text):
+        if not _FALSE_MENTION_RX.search(text) and _CONCRETE_ACTION_RX.search(text):
             return True
     low = text.lower()
     if any(re.search(rf"\b{re.escape(r.lower())}\b", low) for r in resources or []):
