@@ -44,42 +44,65 @@ Single user, localhost only, no login. The owner does not program: changes must 
 - **Testes:** Executados via `.\.venv\Scripts\python.exe -m unittest tests/test_jukebox.py tests/test_signals.py` a partir de `backend/` (`Ran 11 tests ... OK`). ExecuÃ§Ã£o anterior interrompida por limite de cota de modelo de terceiros no Antigravity.
 - **PrÃ³ximo passo:** Commitar a Etapa 1 e seguir para a Etapa 2 (`LENGTH_HINTS` em `backend/app/prompts.py`).
 
-## Etapa 1 — Mood Determinístico Antes do Tracker (Concluída — v2.50.3)
-- **Arquivos alterados:** backend/app/engine.py, backend/app/prompts.py, backend/tests/test_core.py, backend/tests/test_jukebox.py (artefato temporário fix_prompts.py removido).
-- **Comportamento:** Quando o tracker vai analisar uma troca, guess_mood(reply) é executado antes de _analyze(). Se retornar um humor válido, state["scene_mood"] é atualizado (quando diferente do atual) e mood_known=True omite scene_mood da instrução e do JSON schema do tracker; se não detectar, o tracker preenche scene_mood normalmente.
-- **Premissas e riscos:** guess_mood(reply) depende de correspondência de palavras-chave na resposta; ANALYSIS_SCHEMA e ANALYSIS_SCHEMA_LITE não são mutados diretamente (cópia local em analysis_schema).
+## Etapa 1 ï¿½ Mood Determinï¿½stico Antes do Tracker (Concluï¿½da ï¿½ v2.50.3)
+- **Arquivos alterados:** backend/app/engine.py, backend/app/prompts.py, backend/tests/test_core.py, backend/tests/test_jukebox.py (artefato temporï¿½rio fix_prompts.py removido).
+- **Comportamento:** Quando o tracker vai analisar uma troca, guess_mood(reply) ï¿½ executado antes de _analyze(). Se retornar um humor vï¿½lido, state["scene_mood"] ï¿½ atualizado (quando diferente do atual) e mood_known=True omite scene_mood da instruï¿½ï¿½o e do JSON schema do tracker; se nï¿½o detectar, o tracker preenche scene_mood normalmente.
+- **Premissas e riscos:** guess_mood(reply) depende de correspondï¿½ncia de palavras-chave na resposta; ANALYSIS_SCHEMA e ANALYSIS_SCHEMA_LITE nï¿½o sï¿½o mutados diretamente (cï¿½pia local em analysis_schema).
 - **Testes:** Executados via .\.venv\Scripts\python.exe -m unittest tests/test_jukebox.py tests/test_signals.py a partir de backend/ (Ran 11 tests ... OK).
 - **Release / Tag:** v2.50.3
-- **Próximo passo:** Seguir para a Etapa 2 (LENGTH_HINTS em backend/app/prompts.py).
+- **Prï¿½ximo passo:** Seguir para a Etapa 2 (LENGTH_HINTS em backend/app/prompts.py).
 
-## Etapa 2 — Compressão de LENGTH_HINTS (Concluída — v2.50.4)
+## Etapa 2 ï¿½ Compressï¿½o de LENGTH_HINTS (Concluï¿½da ï¿½ v2.50.4)
 - **Arquivos alterados:** backend/app/prompts.py, backend/tests/test_core.py.
-- **Comportamento:** Comprime as descrições em LENGTH_HINTS ("short", "medium", "long") mantendo as faixas de parágrafos/palavras e o fechamento da última frase para economizar tokens nos prompts de sistema, atualizando a asserção correspondente em test_core.py.
-- **Premissas e riscos:** Mantém LENGTH_TOKENS inalterado; o texto condensado pressupõe compreensão normal do modelo para abreviações como "~80-120 words".
+- **Comportamento:** Comprime as descriï¿½ï¿½es em LENGTH_HINTS ("short", "medium", "long") mantendo as faixas de parï¿½grafos/palavras e o fechamento da ï¿½ltima frase para economizar tokens nos prompts de sistema, atualizando a asserï¿½ï¿½o correspondente em test_core.py.
+- **Premissas e riscos:** Mantï¿½m LENGTH_TOKENS inalterado; o texto condensado pressupï¿½e compreensï¿½o normal do modelo para abreviaï¿½ï¿½es como "~80-120 words".
 - **Testes:** Executados via .\.venv\Scripts\python.exe -m unittest tests/test_jukebox.py tests/test_signals.py tests/test_core.py a partir de backend/ (Ran 68 tests ... OK).
 - **Release / Tag:** v2.50.4
-- **Próximo passo:** Seguir para a próxima etapa planejada da refatoração.
+- **Prï¿½ximo passo:** Seguir para a prï¿½xima etapa planejada da refatoraï¿½ï¿½o.
 
-## Etapa 3 — Alinhamento de Tamanho de Resposta e Deduplicação no Tracker (Concluída — v2.50.5)
+## Etapa 3 ï¿½ Alinhamento de Tamanho de Resposta e Deduplicaï¿½ï¿½o no Tracker (Concluï¿½da ï¿½ v2.50.5)
 - **Arquivos alterados:** backend/app/prompts.py, backend/app/engine.py, backend/tests/test_core.py.
-- **Comportamento:** Remove a diretriz conflitante "usually 1-4 paragraphs" de CORE_RULES para que a instrução de reply_length (LENGTH_HINTS) comande o tamanho da resposta, reaproveita o dicionário st já carregado antes de _analyze() e usa bool(res_line) na chamada de analysis_schema().
-- **Premissas e riscos:** Mantém LENGTH_TOKENS e LENGTH_HINTS intactos; o limite final de tokens continua restrito por reply_token_limit() e max_tokens.
+- **Comportamento:** Remove a diretriz conflitante "usually 1-4 paragraphs" de CORE_RULES para que a instruï¿½ï¿½o de reply_length (LENGTH_HINTS) comande o tamanho da resposta, reaproveita o dicionï¿½rio st jï¿½ carregado antes de _analyze() e usa bool(res_line) na chamada de analysis_schema().
+- **Premissas e riscos:** Mantï¿½m LENGTH_TOKENS e LENGTH_HINTS intactos; o limite final de tokens continua restrito por reply_token_limit() e max_tokens.
 - **Testes:** Executados via .\.venv\Scripts\python.exe -m unittest tests/test_jukebox.py tests/test_signals.py tests/test_core.py a partir de backend/ (Ran 68 tests ... OK).
 - **Release / Tag:** v2.50.5
-- **Próximo passo:** Avaliar em cenários reais da Calíope e identificar novas otimizações caso necessário.
+- **Prï¿½ximo passo:** Avaliar em cenï¿½rios reais da Calï¿½ope e identificar novas otimizaï¿½ï¿½es caso necessï¿½rio.
 
-## Etapa 4 — Compressão do Prompt e Truncagem do Tracker (Concluída — v2.50.6)
+## Etapa 4 ï¿½ Compressï¿½o do Prompt e Truncagem do Tracker (Concluï¿½da ï¿½ v2.50.6)
 - **Arquivos alterados:** backend/app/prompts.py, backend/tests/test_core.py.
-- **Comportamento:** Condensa as instruções de new_npcs, character_notes, memories e regras de eventos reais em analysis_messages() e reduz o limite de truncagem de reply no tracker de 2500 para 1500 caracteres, adicionando validação em test_core.py.
-- **Premissas e riscos:** Mantém o esquema JSON e os campos esperados pelo normalizador; respostas longas do GM com mudanças no final podem ser cortadas antes dos 1500 caracteres.
+- **Comportamento:** Condensa as instruï¿½ï¿½es de new_npcs, character_notes, memories e regras de eventos reais em analysis_messages() e reduz o limite de truncagem de reply no tracker de 2500 para 1500 caracteres, adicionando validaï¿½ï¿½o em test_core.py.
+- **Premissas e riscos:** Mantï¿½m o esquema JSON e os campos esperados pelo normalizador; respostas longas do GM com mudanï¿½as no final podem ser cortadas antes dos 1500 caracteres.
 - **Testes:** Executados via .\.venv\Scripts\python.exe -m unittest tests/test_jukebox.py tests/test_signals.py tests/test_core.py a partir de backend/ (Ran 68 tests ... OK).
 - **Release / Tag:** v2.50.6
-- **Próximo passo:** Avaliar em uso real e avançar para filtros determinísticos adicionais em Python caso necessário.
+- **Prï¿½ximo passo:** Avaliar em uso real e avanï¿½ar para filtros determinï¿½sticos adicionais em Python caso necessï¿½rio.
 
-## Etapa 5 — Filtro Determinístico de Entidades e Reúso de Estado no Tracker (Concluída — v2.50.7)
+## Etapa 5 ï¿½ Filtro Determinï¿½stico de Entidades e Reï¿½so de Estado no Tracker (Concluï¿½da ï¿½ v2.50.7)
 - **Arquivos alterados:** backend/app/engine.py, backend/tests/test_core.py.
-- **Comportamento:** Filtra determinísticamente new_npcs e new_locations já conhecidos (incluindo nome do jogador, localização atual e duplicatas dentro do mesmo turno) em memória antes de persistir no repositório, além de reutilizar state e npcs já carregados em send() ao chamar _analyze().
-- **Premissas e riscos:** Mantém find_npc() como guarda final no repositório e preserva a normalização de nomes existente em normalize_updates().
+- **Comportamento:** Filtra determinï¿½sticamente new_npcs e new_locations jï¿½ conhecidos (incluindo nome do jogador, localizaï¿½ï¿½o atual e duplicatas dentro do mesmo turno) em memï¿½ria antes de persistir no repositï¿½rio, alï¿½m de reutilizar state e npcs jï¿½ carregados em send() ao chamar _analyze().
+- **Premissas e riscos:** Mantï¿½m find_npc() como guarda final no repositï¿½rio e preserva a normalizaï¿½ï¿½o de nomes existente em normalize_updates().
 - **Testes:** Executados via .\.venv\Scripts\python.exe -m unittest tests/test_jukebox.py tests/test_signals.py tests/test_core.py a partir de backend/ (Ran 68 tests ... OK).
 - **Release / Tag:** v2.50.7
-- **Próximo passo:** Avaliar em uso real e verificar novos pontos de triagem determinística (como eventos/calendário ou memórias repetidas) se necessário.
+- **Prï¿½ximo passo:** Avaliar em uso real e verificar novos pontos de triagem determinï¿½stica (como eventos/calendï¿½rio ou memï¿½rias repetidas) se necessï¿½rio.
+## Etapa 6 â€” ExtraÃ§Ã£o DeterminÃ­stica de Bloco de Status e CabeÃ§alho de Cena (ConcluÃ­da â€” v2.50.8)
+- **Arquivos alterados:** backend/app/statusbook.py, backend/app/engine.py, backend/tests/test_statusbook.py.
+- **Comportamento:** Amplia KNOWN e adiciona extract_scene_header() em statusbook.py para extrair deterministicamente location, time, day, ranking e credits de blocos de status e cabeÃ§alhos de cena de qualquer card, preenchendo o estado em engine.py sem depender da LLM.
+- **Premissas e riscos:** Preserva campos customizados de cards (como Rank de ano/tÃ­tulo) sem colidir com cabeÃ§alhos genÃ©ricos de ranking.
+- **Testes:** Executados via .\.venv\Scripts\python.exe -m unittest tests/test_statusbook.py tests/test_core.py tests/test_signals.py tests/test_jukebox.py a partir de backend/ (Ran 72 tests ... OK).
+- **Release / Tag:** v2.50.8
+- **PrÃ³ximo passo:** AvanÃ§ar para a Etapa 7 (preenchimento determinÃ­stico do estado inicial na abertura da partida).
+
+## Etapa 7 â€” Preenchimento DeterminÃ­stico do Estado Inicial na Abertura (ConcluÃ­da â€” v2.50.9)
+- **Arquivos alterados:** backend/app/statusbook.py, backend/app/conversations.py, backend/tests/test_statusbook.py.
+- **Comportamento:** Cria seed_opening_state() em statusbook.py e integra em conversations.py para popular location, time, day, card_status e scene_npcs (alÃ©m de marcar NPCs presentes como met=True) diretamente a partir da mensagem de abertura de qualquer card.
+- **Premissas e riscos:** Usa correspondÃªncia genÃ©rica por cabeÃ§alho, rÃ³tulos de cena (Scene:, Location:, Local:, CenÃ¡rio:) e nomes de NPCs com filtragem de stopwords.
+- **Testes:** Executados via .\.venv\Scripts\python.exe -m unittest tests/test_statusbook.py tests/test_core.py tests/test_signals.py tests/test_jukebox.py a partir de backend/ (Ran 73 tests ... OK).
+- **Release / Tag:** v2.50.9
+- **PrÃ³ximo passo:** AvanÃ§ar para a Etapa 8 (filtro de menÃ§Ãµes soltas e perguntas puras no disparo do tracker).
+
+## Etapa 8 â€” Filtro de MenÃ§Ãµes Soltas e Perguntas Puras no Tracker (ConcluÃ­da â€” v2.50.10)
+- **Arquivos alterados:** backend/app/signals.py, backend/tests/test_signals.py.
+- **Comportamento:** Refina needs_tracking() para ignorar trechos entre aspas, sentenÃ§as interrogativas puras do jogador e palavras-chave acompanhadas de negaÃ§Ã£o/rumor/hipÃ³tese sem verbo de aÃ§Ã£o concreto ou valor numÃ©rico, reduzindo chamadas desnecessÃ¡rias do tracker.
+- **Premissas e riscos:** MantÃ©m disparo imediato para transaÃ§Ãµes reais, dano/cura, deslocamento, aquisiÃ§Ã£o de itens, recursos e apresentaÃ§Ã£o de novos personagens.
+- **Testes:** Executados via .\.venv\Scripts\python.exe -m unittest tests/test_signals.py tests/test_statusbook.py tests/test_core.py tests/test_jukebox.py a partir de backend/ (Ran 74 tests ... OK).
+- **Release / Tag:** v2.50.10
+- **PrÃ³ximo passo:** AvanÃ§ar para o Ponto 4 (reduÃ§Ã£o de redundÃ¢ncia textual em system_text e volatile em backend/app/prompts.py).

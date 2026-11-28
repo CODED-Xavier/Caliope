@@ -665,10 +665,6 @@ Cali­ope is a FastAPI + SQLite backend (`backend/app`) that serves a React + Vi
   - In the story, buying a part, winning one or growing closer to someone is reported by the tracker and applied by the app.
 
 ## Refactoring
-   ** Etapa 1:** `scene_mood` determinÃ­stico antes do tracker
-  - Executa `guess_mood(reply)` antes de `_analyze()` quando o tracker roda.
-  - PrÃ©-preenche `state["scene_mood"]` quando um humor vÃ¡lido Ã© detectado e remove `scene_mood` do schema/prompt daquela chamada para economizar tokens e evitar chute redundante do tracker.
-  - MantÃ©m fallback para o tracker preencher `scene_mood` quando `guess_mood(reply)` nÃ£o identifica humor.
 
 ### v2.50.3 — Etapa 1: scene_mood determinístico antes do tracker
 - Executa guess_mood(reply) antes de _analyze() quando o tracker roda.
@@ -687,5 +683,13 @@ Cali­ope is a FastAPI + SQLite backend (`backend/app`) that serves a React + Vi
 
 ### v2.50.7 — Etapa 5: filtro determinístico de entidades e reúso de estado no tracker
 - Filtra em Python NPCs e locais já conhecidos (ou duplicados no mesmo turno) antes de gravar no estado/banco, evitando consultas repetidas.
-- Reutiliza state e 
-pcs já carregados durante o turno ao executar _analyze() em ackend/app/engine.py.
+- Reutiliza state e npcs já carregados durante o turno ao executar _analyze() em backend/app/engine.py.
+
+### v2.50.8 — Etapa 6: extração determinística de bloco de status e cabeçalho de cena
+- Amplia KNOWN e adiciona extract_scene_header() em backend/app/statusbook.py para extrair por código location, time, day, ranking e credits de cabeçalhos de cena e blocos de status de qualquer card, atualizando o estado em backend/app/engine.py.
+
+### v2.50.9 — Etapa 7: preenchimento determinístico do estado inicial na abertura
+- Adiciona seed_opening_state() em backend/app/statusbook.py e integra em backend/app/conversations.py para preencher location, time, day, card_status e scene_npcs (marcando NPCs presentes como met=True) diretamente a partir da abertura da partida.
+
+### v2.50.10 — Etapa 8: filtro de menções soltas e perguntas puras no tracker
+- Refina needs_tracking() em backend/app/signals.py para ignorar falas entre aspas, perguntas puras e menções hipotéticas ou negadas sem ação concreta, evitando chamadas desnecessárias do tracker.
