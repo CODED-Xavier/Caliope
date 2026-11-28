@@ -147,6 +147,11 @@ class ConversationRepository:
             if opening_text:
                 opening = render_macros(opening_text, player_name or state["player"].get("name") or "the player", snapshot["name"])
                 opening, extra, met = process_reply(opening, self.list_npcs(conv_id))
+                seeded_met = statusbook.seed_opening_state(state, opening, self.list_npcs(conv_id), extra.get("status") or "")
+                for mid in seeded_met:
+                    if mid not in met:
+                        met.append(mid)
+                self.save_state(conv_id, state)
                 tpl = statusbook.template_of(data)
                 if tpl and extra.get("status") and resolve_features(data).get("status_by", "app") == "app":
                     statusbook.harvest(state, tpl, extra["status"])  # the opening's block gives the card's starting values

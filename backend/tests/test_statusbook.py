@@ -75,5 +75,23 @@ class TrackerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(hdr["credits"], "450")
 
 
+
+
+    def test_seed_opening_state_generic(self):
+        st = {"location": "", "time": "", "player": {"name": "Player"}}
+        npcs = [
+            {"id": 10, "name": "Elena", "met": False},
+            {"id": 11, "name": "Marcus", "met": False},
+            {"id": 12, "name": "Dorian", "met": False},
+        ]
+        opening = "Location: Harbor Gate | Time: Dawn - Day 2\nElena watches the tide while Marcus checks the ropes."
+        met_ids = sb.seed_opening_state(st, opening, npcs)
+        self.assertEqual(st["location"], "Harbor Gate")
+        self.assertEqual(st["time"], "Dawn - Day 2")
+        self.assertEqual(st["day"], "2")
+        self.assertEqual(st["scene_npcs"], ["Elena", "Marcus"])
+        self.assertEqual(met_ids, [10, 11])
+
+
 if __name__ == "__main__":
     unittest.main()
