@@ -1292,6 +1292,20 @@ class ChatEngine:
         if any(is_trade(u) for u, _ in exchanges):  # the app already moved the money and the items
             updates["gold_change"] = 0
             updates["inventory_add"] = updates["inventory_remove"] = []
+        for inv_key in ("inventory_add", "inventory_remove"):
+            if updates.get(inv_key):
+                merged: dict[str, dict] = {}
+                for it in updates[inv_key]:
+                    name = " ".join(str((it or {}).get("name") or "").split())
+                    qty = int((it or {}).get("qty") or 0)
+                    if not name or qty <= 0:
+                        continue
+                    k = name.lower()
+                    if k in merged:
+                        merged[k]["qty"] += qty
+                    else:
+                        merged[k] = {**dict(it), "name": name, "qty": qty}
+                updates[inv_key] = list(merged.values())
         if mode != "character":
             updates["relationship_changes"] = involved_changes(updates["relationship_changes"], exchanges)
 
