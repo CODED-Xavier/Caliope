@@ -699,3 +699,5 @@ Cali­ope is a FastAPI + SQLite backend (`backend/app`) that serves a React + Vi
 - Ignora `appointments` vazios ou duplicados no mesmo turno antes de chamar `worldtime.add_event()` em `backend/app/engine.py`.
 ### v2.50.14 — Etapa 12: cache de NPC e filtro de delta zero em `relationship_changes`
 - Ignora alterações nulas sem evento e reaproveita buscas de NPC por turno em `relationship_changes` (`backend/app/engine.py`).
+### v2.50.15 — Etapa 13: normalização e filtro determinístico de `quests`
+- Normaliza campos, deduplica entradas no mesmo turno e ignora re-emissões idênticas de `quests` já salvas em `backend/app/engine.py`.

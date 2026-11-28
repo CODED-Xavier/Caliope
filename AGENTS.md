@@ -127,3 +127,10 @@ Single user, localhost only, no login. The owner does not program: changes must 
 - **Testes:** Executados via `.\.venv\Scripts\python.exe -m unittest tests/test_core.py tests/test_signals.py tests/test_statusbook.py tests/test_jukebox.py` a partir de `backend/`.
 - **Release / Tag:** v2.50.14
 - **Próximo passo:** Avaliar próximos pontos de otimização determinística na engine.
+## Etapa 13 — Normalização e Filtro Determinístico de Quests no Turno (Concluída — v2.50.15)
+- **Arquivos alterados:** backend/app/engine.py, AGENTS.md, README.md.
+- **Comportamento:** Normaliza `title`, `status` e `notes` em `updates["quests"]`, deduplica entradas repetidas no mesmo turno e ignora atualizações idênticas às quests já persistidas em `state["quests"]` antes de chamar `apply_state_updates()`.
+- **Premissas e riscos:** Mantém compatibilidade integral com `apply_state_updates()` e não altera quests novas ou com mudança real de status/notas.
+- **Testes:** Executados via `.\.venv\Scripts\python.exe -m unittest tests/test_core.py tests/test_signals.py tests/test_statusbook.py tests/test_jukebox.py` a partir de `backend/`.
+- **Release / Tag:** v2.50.15
+- **Próximo passo:** Avaliar próximos pontos de otimização determinística na engine.

@@ -1299,6 +1299,29 @@ class ChatEngine:
             updates["time"] = ""  # the app's clock decides the time of day
             if cal.get("climate", "temperate") != "none":
                 updates["weather"] = ""  # and the weather
+        if updates.get("quests"):
+            existing_quests = {
+                " ".join(str(q.get("title", "")).lower().split()): (
+                    str(q.get("status", "active")).lower(),
+                    " ".join(str(q.get("notes", "")).split()),
+                )
+                for q in state.get("quests", [])
+                if q.get("title")
+            }
+            dedup_quests: dict[str, dict] = {}
+            for q in updates["quests"]:
+                title = " ".join(str(q.get("title") or "").split())
+                if not title:
+                    continue
+                status = str(q.get("status") or "active").strip().lower()
+                if status not in ("active", "completed", "failed"):
+                    status = "active"
+                notes = " ".join(str(q.get("notes") or "").split())
+                q_key = title.lower()
+                if existing_quests.get(q_key) == (status, notes):
+                    continue
+                dedup_quests[q_key] = {"title": title, "status": status, "notes": notes}
+            updates["quests"] = list(dedup_quests.values())
         new_state, changes = apply_state_updates(state, updates)
         new_state["untracked"] = 0
         if status_lines:
