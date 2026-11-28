@@ -134,3 +134,10 @@ Single user, localhost only, no login. The owner does not program: changes must 
 - **Testes:** Executados via `.\.venv\Scripts\python.exe -m unittest tests/test_core.py tests/test_signals.py tests/test_statusbook.py tests/test_jukebox.py` a partir de `backend/`.
 - **Release / Tag:** v2.50.15
 - **Próximo passo:** Avaliar próximos pontos de otimização determinística na engine.
+## Etapa 14 — Consolidação de Quantidades em inventory_add e inventory_remove no Turno (Concluída — v2.50.16)
+- **Arquivos alterados:** backend/app/engine.py, AGENTS.md, README.md.
+- **Comportamento:** Consolida itens com o mesmo nome normalizado (e ignora quantidades nulas/negativas ou nomes vazios) em `inventory_add` e `inventory_remove` antes de `apply_state_updates()`.
+- **Premissas e riscos:** Mantém a soma exata das quantidades no inventário e no log de alterações em um único item consolidado.
+- **Testes:** Executados via `.\.venv\Scripts\python.exe -m unittest tests/test_core.py tests/test_signals.py tests/test_statusbook.py tests/test_jukebox.py` a partir de `backend/`.
+- **Release / Tag:** v2.50.16
+- **Próximo passo:** Avaliar próximos pontos de otimização determinística na engine.
