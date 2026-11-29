@@ -204,6 +204,7 @@ export const api = {
   autotagMusic: () => request("POST", "/api/music/autotag", {}),
   bulkMusic: (body) => request("POST", "/api/music/bulk", body),
   editArsenal: (id, change) => request("PATCH", `/api/conversations/${id}/arsenal`, change),
+  addOffered: (id, message_id, name) => request("POST", `/api/conversations/${id}/npcs/offer`, { message_id, name }),
   addNpc: (id, body) => request("POST", `/api/conversations/${id}/npcs`, body),
   updateNpc: (npcId, body) => request("PATCH", `/api/npcs/${npcId}`, body),
   deleteNpc: (npcId) => request("DELETE", `/api/npcs/${npcId}`),

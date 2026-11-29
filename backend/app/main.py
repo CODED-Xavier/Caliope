@@ -1752,6 +1752,12 @@ async def create_npc(conv_id: int, body: dict[str, Any] = Body(...)):
     )
 
 
+@app.post("/api/conversations/{conv_id}/npcs/offer")
+async def add_offered_npc(conv_id: int, body: dict[str, Any] = Body(...)):
+    """"Add Mira?" under a reply: the person joins the game and the model writes their profile."""
+    return await svc().engine.add_offered(conv_id, int(body.get("message_id", 0)), str(body.get("name", "")))
+
+
 @app.patch("/api/npcs/{npc_id}")
 async def update_npc(npc_id: int, body: dict[str, Any] = Body(...)):
     return svc().conversations.update_npc(npc_id, **body)

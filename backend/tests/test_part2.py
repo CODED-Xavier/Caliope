@@ -112,7 +112,7 @@ class PlaceTests(unittest.IsolatedAsyncioTestCase):
                                  "places": [{"name": "Grand Hall", "picture": "/api/uploads/hall.png"}]})
         cid = s.conversations.create(s.scenarios.get(sc["id"]))["id"]
         llm.analysis = {"location": "Grand Hall"}
-        events = await collect(s.engine.send(cid, "I enter the hall."))
+        events = await collect(s.engine.send(cid, "I enter the Grand Hall."))
         pic = next(e["picture"] for e in events if e["type"] == "scene_picture")
         self.assertEqual(pic["url"], "/api/uploads/hall.png")
         self.assertEqual(s.cantos.gallery(cid)[0]["url"], "/api/uploads/hall.png")   # in the map bag

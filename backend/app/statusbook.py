@@ -175,10 +175,13 @@ def render(template: str, state: dict, npcs: list[dict]) -> str:
     return "\n".join(lines)
 
 
+UNKNOWN = re.compile(r"^\s*(?:unknown|desconhecid[oa]|\?+|n/?a)\s*\.?\s*$", re.I)  # "I don't know" is not a value
+
+
 def harvest(state: dict, template: str, block: str | None, skip: set | None = None) -> None:
     """Keep the card's own fields from a block the AI wrote anyway (or the opening scene's); `skip`: fields the app keeps."""
     if block:
-        found = {k: v for k, v in read_block(template, block).items() if k not in (skip or set())}
+        found = {k: v for k, v in read_block(template, block).items() if k not in (skip or set()) and not UNKNOWN.match(str(v))}
         for key in ("location", "time"):
             value = found.pop("@" + key, "")
             if value and not state.get(key) and not state.get("date_label"):
@@ -213,7 +216,8 @@ def apply_changes(state: dict, template: str, changes: list[dict]) -> list[str]:
     out = []
     for ch in changes:
         field, value = str(ch.get("field", "")).strip(), truncate(str(ch.get("value", "")).strip(), 160)
-        if field not in allowed or not value or RULE_TEXT.match(value) or PLACEHOLDER.fullmatch(value) \
+        if field not in allowed or not value or RULE_TEXT.match(value) or UNKNOWN.match(value) \
+                or PLACEHOLDER.fullmatch(value) \
                 or re.fullmatch(r"[+\-]\s*\d+", value):  # "+1" is a change, not the field's new value
             continue
         value = bump_progress(value)
@@ -229,7 +233,7 @@ def apply_changes(state: dict, template: str, changes: list[dict]) -> list[str]:
     return out
 
 
-def tracker_lines(state: dict, template: str, fights_counted: bool = False) -> str:
+def tracker_lines(state: dict, template: str, fights_counted: bool = False, events_counted: bool = False) -> str:
     fields = custom_fields(template)
     if not fields:
         return ""
@@ -238,7 +242,9 @@ def tracker_lines(state: dict, template: str, fights_counted: bool = False) -> s
     bars = [f for f in fields if PROGRESS.match(str(custom.get(f) or ""))]
     exp = (f" Fields written as 'Grade [EXP/100]' ({', '.join(bars)}): add the EXP the card's rules give to the number and "
            "write the new total, keeping the grade (the app raises the grade when the bar fills).") if bars else ""
-    if bars and fights_counted:
+    if bars and events_counted:  # the rule set has an EXP table: the app does every sum
+        exp = f" Never report a new total for {', '.join(bars)}, nor battle counters: the app adds all their EXP."
+    elif bars and fights_counted:
         exp += (" EXP from fights, spars, duels and drills is added by the app: never report it, nor the battle counters;"
                 " only EXP the card gives for other things (study, a breakthrough).")
     return ("- status_changes: the card's own status fields that CHANGED in these exchanges (field, new value), following the "

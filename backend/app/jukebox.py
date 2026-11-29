@@ -1,7 +1,7 @@
 """Jukebox: your music library and the mood of each scene.
 
 Songs come from your PC (stored in backend/data/music) or from direct audio links. Each song has mood tags.
-The tracker names the scene's mood every turn (or a quick keyword check does, when the tracker is off), and the
+A keyword check (and the fight going on) names the scene's mood every turn, and the
 player in the interface fades into a song with that tag. Fights always play combat music.
 """
 from __future__ import annotations
@@ -99,6 +99,11 @@ def suggest_tags(name: str) -> list[str]:
     if "boss" in found and "combat" not in found:
         found.append("combat")
     return found[:3]
+
+
+def scene_mood(reply: str, fighting: bool) -> str:
+    """The scene's mood by code: a fight going on is combat, else the keyword check ('' keeps the last one)."""
+    return "combat" if fighting else guess_mood(reply)
 
 
 def guess_mood(text: str) -> str:

@@ -10,6 +10,8 @@ Each of the player's turns while a fight runs is one exchange. At the end the ki
 exchanges (a short spar gets the low end, a long one the high end; a spar that runs long counts as a battle),
 then the card's bonus (a matching Attribute of 7+), the day's streak (1st, 2nd, 3rd+ battle) and the result
 are applied, and the EXP goes into the sheet's 'Grade [EXP/100]' bars (a full bar raises the grade).
+EXP outside fights (`events`): the tracker only names the event and the stat; the typed amount is added, with no
+bonus or streak, once per event and stat per story day.
 A fight the Aedo forgets to close ends by itself after a few quiet turns, with no EXP.
 """
 from __future__ import annotations
@@ -29,6 +31,7 @@ KIND_WORDS = {
 RESULTS = {"won": ("won", "win", "victory", "venceu", "vitória", "vitoria", "ganhou"),
            "lost": ("lost", "loss", "defeat", "perdeu", "derrota"),
            "draw": ("draw", "tie", "stopped", "interrupted", "empate", "interrompida")}
+EVENTS = ("study", "training", "breakthrough")  # EXP outside fights: the tracker names it, code adds it
 QUIET_LIMIT = 4  # player turns with no fighting words before a forgotten fight closes by itself
 
 START_TAG = re.compile(r"\[\[\s*(?:fight|luta|duel|duelo|spar)\s*:\s*([^\]|\n]{1,60}?)\s*(?:\|\s*([^\]\n]{1,40}?)\s*)?\]\]", re.I)
@@ -72,10 +75,13 @@ def normalize(raw) -> dict:
         if isinstance(raw.get("streak"), list) else []
     log = raw.get("log") if isinstance(raw.get("log"), dict) else {}
 
+    events = raw.get("events") if isinstance(raw.get("events"), dict) else {}
+
     def frac(v, default):
         return max(0.0, min(1.0, float(v))) if isinstance(v, (int, float)) else default
 
-    return {"kinds": kinds, "long_after": max(0, as_int(raw.get("long_after"), 4)), "stats": stats,
+    return {"events": {k: min(1000, as_int(events.get(k))) for k in EVENTS if as_int(events.get(k)) > 0},
+            "kinds": kinds, "long_after": max(0, as_int(raw.get("long_after"), 4)), "stats": stats,
             "bonus": {"min": as_int(bonus.get("min"), 0), "exp": max(0, as_int(bonus.get("exp"), 0)),
                       "links": {_s(k): _s(v) for k, v in list(links.items())[:8] if _s(k) and _s(v)}},
             "streak": streak or [1.0], "lost": frac(raw.get("lost"), 0.75), "second": frac(raw.get("second"), 0.5),
@@ -151,6 +157,40 @@ def _stat_key(cfg: dict, name: str) -> str | None:
     return next((s for s in cfg["stats"] if s.lower() == low or low.startswith(s.lower())), None)
 
 
+def _pay(sheet: dict, key: str, gain: int) -> str:
+    """Add EXP to a 'Grade [EXP/100]' bar; the line to show ('' when the sheet has no such bar)."""
+    m = PROGRESS.match(str(sheet.get(key) or "").strip())
+    if not m or gain <= 0:
+        return ""
+    before = m["grade"]
+    sheet[key] = bump_progress(f"{before} [{int(m['x']) + gain}/{m['max']}]")
+    up = PROGRESS.match(sheet[key])["grade"]
+    return f"{key} +{gain} EXP → {sheet[key]}" + (f" (grade up: {before} → {up})" if up != before else "")
+
+
+def pay_events(cfg: dict, state: dict, reports: list, day: int | None) -> list[str]:
+    """Pay the events the tracker named ({event, stat}). `day` None: no calendar, so once per call."""
+    log = state.get("exp_log") if isinstance(state.get("exp_log"), dict) else {}
+    paid = list(log.get("paid") or []) if day is not None and log.get("day") == day else []
+    sheet = state.setdefault("card_status", {})
+    lines = []
+    for r in reports:
+        if not isinstance(r, dict):
+            continue
+        event, name = str(r.get("event") or "").lower(), str(r.get("stat") or "").strip().lower()
+        key = next((s for s in cfg["stats"] if s.lower() == name), None)
+        gain = cfg["events"].get(event, 0)
+        if not key or not gain or f"{event}:{key}" in paid:
+            continue
+        line = _pay(sheet, key, gain)
+        if line:
+            paid.append(f"{event}:{key}")
+            lines.append(line)
+    if day is not None:
+        state["exp_log"] = {"day": day, "paid": paid}
+    return lines
+
+
 def finish(cfg: dict, state: dict, result: str, stats: list[str], day: int) -> list[str]:
     """Close the fight and pay its EXP into the sheet. Lines like 'Body +23 EXP → D+ [43/100]' come back."""
     f = state.get("fight") or {}
@@ -171,14 +211,9 @@ def finish(cfg: dict, state: dict, result: str, stats: list[str], day: int) -> l
         attr = cfg["bonus"]["links"].get(key)
         if attr and cfg["bonus"]["exp"] and (_number(sheet.get(attr)) or 0) >= cfg["bonus"]["min"] > 0:
             gain += cfg["bonus"]["exp"]
-        gain = round(gain * mult)
-        m = PROGRESS.match(str(sheet.get(key) or "").strip())
-        if not m or gain <= 0:
-            continue
-        before = m["grade"]
-        sheet[key] = bump_progress(f"{m['grade']} [{int(m['x']) + gain}/{m['max']}]")
-        up = PROGRESS.match(sheet[key])["grade"]
-        lines.append(f"{key} +{gain} EXP → {sheet[key]}" + (f" (grade up: {before} → {up})" if up != before else ""))
+        line = _pay(sheet, key, round(gain * mult))
+        if line:
+            lines.append(line)
     total = int(log.get("total", 0)) + 1
     state["fight_log"] = {"day": day, "today": today, "total": total,
                           "last": ([{"opponent": f.get("opponent", ""), "kind": kind, "result": result,

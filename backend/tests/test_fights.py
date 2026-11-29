@@ -189,3 +189,115 @@ class AuditTests(unittest.IsolatedAsyncioTestCase):
         mine = [m for m in s.conversations.list_messages(cid) if m["role"] == "user"][-1]
         await collect(s.engine.resend(cid, mine["id"], "I feint, then slash high."))
         self.assertEqual(s.conversations.get_state(cid)["fight"]["exchanges"], 2)
+
+
+EXP_CFG = fights.normalize({**fights.LUMENCIA, "events": {"study": 5, "training": 8, "breakthrough": 25}})
+
+
+class EventExpTests(unittest.TestCase):
+    def test_only_known_events_with_an_amount_are_kept(self):
+        cfg = fights.normalize({**fights.LUMENCIA, "events": {"study": "5", "training": 0, "nap": 9}})
+        self.assertEqual(cfg["events"], {"study": 5})
+        self.assertEqual(CFG["events"], {})
+
+    def test_an_event_pays_the_typed_amount_with_no_bonus(self):
+        st = sheet()
+        lines = fights.pay_events(EXP_CFG, st, [{"event": "study", "stat": "INT"}], day=1)
+        self.assertEqual(st["card_status"]["INT"], "C- [95/100]")
+        self.assertEqual(lines, ["INT +5 EXP → C- [95/100]"])
+        lines = fights.pay_events(EXP_CFG, st, [{"event": "breakthrough", "stat": "int"}], day=1)
+        self.assertIn("grade up: C- → C", lines[0])
+
+    def test_once_per_event_and_stat_per_day(self):
+        st = sheet()
+        report = [{"event": "study", "stat": "Mana"}]
+        fights.pay_events(EXP_CFG, st, report * 3, day=1)
+        self.assertEqual(fights.pay_events(EXP_CFG, st, report, day=1), [])
+        self.assertEqual(st["card_status"]["Mana"], "D [5/100]")
+        fights.pay_events(EXP_CFG, st, report, day=2)
+        self.assertEqual(st["card_status"]["Mana"], "D [10/100]")
+
+    def test_without_a_calendar_it_is_once_per_run(self):
+        st = sheet()
+        for _ in range(2):
+            fights.pay_events(EXP_CFG, st, [{"event": "study", "stat": "Mana"}] * 2, day=None)
+        self.assertEqual(st["card_status"]["Mana"], "D [10/100]")
+
+    def test_made_up_events_and_stats_pay_nothing(self):
+        st = sheet()
+        self.assertEqual(fights.pay_events(EXP_CFG, st, [{"event": "nap", "stat": "INT"}, {"event": "study", "stat": "Luck"},
+                                                         {"event": "study", "stat": ""}, "x"], day=1), [])
+        self.assertEqual(st["card_status"], sheet()["card_status"])
+
+
+class UnknownValueTests(unittest.TestCase):
+    TPL = "INFO\nAffiliation: [Affiliation]\nRank: [Rank]"
+
+    def test_unknown_is_never_saved(self):
+        from app import statusbook
+        st = {"card_status": {"Affiliation": "Magic Department"}}
+        for word in ("unknown", "Unknown.", "desconhecido", "Desconhecida", "?", "N/A"):
+            self.assertEqual(statusbook.apply_changes(st, self.TPL, [{"field": "Affiliation", "value": word}]), [])
+        statusbook.harvest(st, self.TPL, "INFO\nAffiliation: unknown\nRank: unknown")
+        self.assertEqual(st["card_status"], {"Affiliation": "Magic Department"})
+
+
+class EventGameTests(unittest.IsolatedAsyncioTestCase):
+    async def _game(self, events):
+        from tests.test_core import FakeLLM, make_services, new_game
+        llm = FakeLLM()
+        s = make_services(llm)
+        s.settings.update({"tracker_skip": False})
+        book = s.rulebooks.create_ruleset("EXP", "Fights are counted.", "fights")
+        s.rulebooks.update(book["id"], fight_exp={**fights.LUMENCIA, "events": events})
+        info = {"post_history": "Rules.\n\nINFO\nLocation: [Location]\nStats:\n- Body: [Grade] [[X]/100]\n- INT: [Grade] [[X]/100]"}
+        cid = new_game(s, kind="roleplay", rulebooks=[book["id"]], information=info,
+                       features={"tracker": "lite", "tracker_interval": 1})
+        st = s.conversations.get_state(cid)
+        st["card_status"] = {"Body": "D+ [20/100]"}  # INT is not filled yet
+        s.conversations.save_state(cid, st)
+        return s, llm, cid
+
+    def _asked(self, llm):
+        """What the tracker was last sent."""
+        messages = [m for m, schema in llm.chat_calls if schema and "memories" in schema["properties"]][-1]
+        return "\n".join(m["content"] for m in messages)
+
+    async def test_the_tracker_names_the_event_and_code_pays_it(self):
+        import json
+        from tests.test_core import collect
+        s, llm, cid = await self._game({"study": 5})
+        llm.reply = "You read until the candles burn low."
+        llm.analysis = ({"exp_events": [{"event": "study", "stat": "Body"}],
+                                     "status_changes": [{"field": "Body", "value": "S [99/100]"},
+                                                        {"field": "INT", "value": "C [10/100]"}]})
+        await collect(s.engine.send(cid, "I study the old manual."))
+        st = s.conversations.get_state(cid)
+        self.assertEqual(st["card_status"]["Body"], "D+ [25/100]")  # the model's total is ignored
+        self.assertEqual(st["card_status"]["INT"], "C [10/100]")  # an unfilled bar can still be filled
+        sent = self._asked(llm)
+        self.assertIn("exp_events", sent)
+        self.assertNotIn("add the EXP", sent)
+        s.engine.undo(cid)
+        self.assertEqual(s.conversations.get_state(cid)["card_status"], {"Body": "D+ [20/100]"})
+
+    async def test_no_event_exp_when_a_fight_ran(self):
+        import json
+        from tests.test_core import collect
+        s, llm, cid = await self._game({"training": 8})
+        llm.analysis = ({"exp_events": [{"event": "training", "stat": "Body"}]})
+        llm.reply = "[[fight: Lilia | drill]]\n[[fight end: won | Body]]"
+        await collect(s.engine.send(cid, "I drill with Lilia."))
+        self.assertEqual(s.conversations.get_state(cid)["card_status"]["Body"], "D+ [25/100]")  # the drill fight only (5)
+        llm.reply = "You practise alone."
+        await collect(s.engine.send(cid, "I practise."))
+        self.assertEqual(s.conversations.get_state(cid)["card_status"]["Body"], "D+ [33/100]")
+
+    async def test_no_table_asks_nothing_new(self):
+        from tests.test_core import collect
+        s, llm, cid = await self._game({})
+        llm.reply = "You read."
+        await collect(s.engine.send(cid, "I study."))
+        sent = self._asked(llm)
+        self.assertNotIn("exp_events", sent)
+        self.assertIn("add the EXP", sent)

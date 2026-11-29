@@ -55,6 +55,29 @@ def find_place(places: list[dict], location: str) -> dict | None:
     return best if score else None
 
 
+GOING = r"\b(?:go(?:es)?|walk\w*|head\w*|enter\w*|return\w*|run\w*|ride\w*|travel\w*|arriv\w*|step\w*|climb\w*|make my way|" \
+        r"vou|vamos|caminh\w*|ando|entr[oa]\w*|volt\w*|corr\w*|sig[oa]|cheg\w*|sub[oi]\w*|desç\w*)\b"
+
+
+def destination(places: list[dict], text: str) -> str | None:
+    """The card place the player says they go to ("I walk to the Library"). Speech and thoughts never count; the
+    last place named after a movement word wins."""
+    done = re.sub(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^'\n]+'(?!\w)", " ", text or "")
+    found = None
+    for sentence in re.split(r"[.!?;\n]", done):
+        if re.search(r"n't\b|\b(not|never|não|nunca)\b", sentence, re.I):
+            continue
+        move = re.search(GOING, sentence, re.I)
+        if not move:
+            continue
+        rest = _norm(sentence[move.end():])
+        hits = [(m.end(), p["name"]) for p in places or [] for name in [p["name"], *p.get("aliases", [])]
+                if _norm(name) for m in re.finditer(rf"\b{re.escape(_norm(name))}\b", rest)]
+        if hits:
+            found = max(hits)[1]
+    return found
+
+
 def place_picture(place: dict) -> dict | None:
     if not place or not place.get("picture"):
         return None

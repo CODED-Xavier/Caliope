@@ -78,18 +78,18 @@ class TaggingTests(unittest.TestCase):
 
 
 class SceneMoodTests(unittest.IsolatedAsyncioTestCase):
-    async def test_tracker_sets_scene_mood(self):
+    async def test_code_sets_scene_mood(self):
         llm = FakeLLM()
         s = make_services(llm)
         cid = new_game(s, "gm_world")
-        llm.analysis = {"scene_mood": "mystery"}
+        llm.reply = "A strange clue is hidden in the letter."
+        llm.analysis = {"scene_mood": "disco"}  # the model's word is not used
         await collect(s.engine.send(cid, "I read the letter."))
         self.assertEqual(s.conversations.get_state(cid)["scene_mood"], "mystery")
-        llm.analysis = {"scene_mood": "disco"}
+        llm.reply = "Yes."
         await collect(s.engine.send(cid, "I wait."))
-        self.assertEqual(s.conversations.get_state(cid)["scene_mood"], "mystery")  # unknown moods are ignored
+        self.assertEqual(s.conversations.get_state(cid)["scene_mood"], "mystery")  # no clear mood: the last one stays
         prompt = "\n".join(m["content"] for m in llm.chat_calls[-1][0])
-        self.assertIn("scene_mood", prompt)
 
 
 if __name__ == "__main__":

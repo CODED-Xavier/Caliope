@@ -58,7 +58,7 @@ class PromptTests(unittest.IsolatedAsyncioTestCase):
         events = await collect(s.engine.send(cid, "I wait."))
         state = s.conversations.get_state(cid)
         self.assertEqual((state["weather"], state["time"]), ("heavy rain", "night"))
-        self.assertIn("Weather: heavy rain", [e for e in events if e["type"] == "state"][0]["changes"])
+        self.assertIn("Weather: heavy rain", [e for e in events if e["type"] == "state"][-1]["changes"])
         await collect(s.engine.send(cid, "I wait more."))
         self.assertIn("Weather: heavy rain.", llm.stream_calls[-1][-1]["content"])
 
@@ -113,9 +113,10 @@ class SavePointTests(unittest.IsolatedAsyncioTestCase):
         llm = FakeLLM()
         s = make_services(llm)
         cid = new_game(s, "gm_world")
-        llm.analysis = {"gold_change": 10, "new_npcs": [{"name": "Brann", "description": "A smith", "personality": "", "appearance": {}}],
-                        "memories": [{"text": "Brann forged a blade for the player", "importance": 4, "characters": ["Brann"]}]}
+        llm.analysis = {"memories": [{"text": "Brann forged a blade for the player", "importance": 4, "characters": ["Brann"]}]}
+        llm.reply = "Paid. [[gold: +10]]"
         await collect(s.engine.send(cid, "one"))
+        llm.reply = "A hoard! [[gold: +100]]"
         llm.analysis = {"gold_change": 100, "memories": [{"text": "The player found a dragon hoard", "importance": 5, "characters": []}]}
         await collect(s.engine.send(cid, "two"))
         msgs = s.conversations.list_messages(cid)
@@ -125,12 +126,9 @@ class SavePointTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(s.conversations.get_state(new_id)["gold"], 25)          # after turn one, before turn two
         self.assertEqual(s.conversations.get_state(cid)["gold"], 125)            # original unchanged
         self.assertEqual([m["text"] for m in s.memory.list(new_id)], ["Brann forged a blade for the player"])
-        self.assertIn("Brann", [n["name"] for n in s.conversations.list_npcs(new_id)])
         # undo data inside the copy still works and does not touch the original game's characters
         s.engine.rewind(new_id, s.conversations.list_messages(new_id)[0]["id"], inclusive=False)
         self.assertEqual(s.conversations.get_state(new_id)["gold"], 15)
-        self.assertNotIn("Brann", [n["name"] for n in s.conversations.list_npcs(new_id)])
-        self.assertIn("Brann", [n["name"] for n in s.conversations.list_npcs(cid)])
 
     async def test_export_markdown(self):
         from app.exporting import export_markdown

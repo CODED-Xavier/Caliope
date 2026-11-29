@@ -156,9 +156,11 @@ def _story_part(merged: dict) -> dict:
     if isinstance(merged.get("arsenal"), dict):  # app/arsenal.py: named techniques and spells of each character
         from .arsenal import normalize
         out["arsenal"] = normalize(merged["arsenal"])
-    for key in ("fight", "fight_log"):  # app/fights.py: the narrated fight going on and the day's streak
+    for key in ("fight", "fight_log", "exp_log"):  # app/fights.py: the fight going on, the day's streak, event EXP paid
         if isinstance(merged.get(key), dict):
             out[key] = merged[key]
+    if merged.get("fight_seen"):  # a fight ran since the tracker last read: no event EXP for it
+        out["fight_seen"] = True
     log = merged.get("rep_log")
     if isinstance(log, list):
         out["rep_log"] = [e for e in log if isinstance(e, dict)][-60:]
@@ -196,6 +198,8 @@ def normalize_updates(raw) -> dict:
                            for c in _list(raw.get("status_changes")) if isinstance(c, dict)],
         "system_changes": [{k: c.get(k) for k in ("stat", "delta", "value", "buy", "gain", "step") if c.get(k) not in (None, "")}
                            for c in _list(raw.get("system_changes")) if isinstance(c, dict)],
+        "exp_events": [{"event": str(c.get("event", "")), "stat": str(c.get("stat", ""))}
+                       for c in _list(raw.get("exp_events")) if isinstance(c, dict)],
         "appointments": [],
     }
     for ap in _list(raw.get("appointments")):
