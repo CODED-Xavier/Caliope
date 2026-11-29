@@ -71,7 +71,7 @@ class PlayerSpeechTests(unittest.TestCase):
 
 
 class DeskTests(unittest.IsolatedAsyncioTestCase):
-    async def test_a_question_never_saves_a_fact_and_a_correction_still_does(self):
+    async def test_only_fix_saves_a_fact(self):
         llm = FakeLLM()
         s = make_services(llm)
         cid = new_game(s, information={"description": "Anna and Isa Vale are sisters."})
@@ -80,7 +80,10 @@ class DeskTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(s.conversations.get_state(cid).get("corrections"))
         self.assertIn("Anna and Isa Vale are sisters.", llm.stream_calls[-1][0]["content"])  # the desk reads the card
         await collect(s.engine.send(cid, "/Rena is called Rena Bright"))
-        self.assertTrue(s.conversations.get_state(cid)["corrections"])
+        self.assertFalse(s.conversations.get_state(cid).get("corrections"))
+        self.assertNotIn("FACT:", s.conversations.list_messages(cid)[-1]["content"])
+        await collect(s.engine.send(cid, "/fix Rena is called Rena Bright"))
+        self.assertEqual(s.conversations.get_state(cid)["corrections"], ["Rena is called Rena Bright"])
 
 
 if __name__ == "__main__":

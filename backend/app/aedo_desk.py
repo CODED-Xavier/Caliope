@@ -29,7 +29,7 @@ The player asked you a question or gave you an instruction about the game. Rules
   handed out here: say plainly that the character doesn't know that yet and could find out in the story (ask someone,
   search, investigate). Never invent facts to fill the gap.
 - If the player corrects a fact of the story (a wrong name, who someone is, something that didn't happen that way),
-  agree, say it is fixed from now on, and end with one line: FACT: <the corrected fact, one short sentence>.
+  agree, and tell them to write "/fix" followed by the fact so that it is kept for the story.
 - Pictures, buttons and settings belong to the app, not to you: if asked about them, say the app handles them.
 - Keep it short unless the player asks for everything. {lang}"""
 
@@ -52,10 +52,9 @@ def save_fact(state: dict, fact: str) -> str:
     return fact
 
 
-def take_facts(reply: str) -> tuple[str, list[str]]:
-    """The Aedo's 'FACT: …' lines: taken out of his answer, to be kept."""
-    facts = [m.group(1) for m in FACT.finditer(reply or "")]
-    return FACT.sub("", reply or "").strip(), facts
+def drop_fact_lines(reply: str) -> str:
+    """Any 'FACT: …' line the model writes is taken out of its answer."""
+    return FACT.sub("", reply or "").strip()
 
 
 def without_ooc(history: list[dict]) -> list[dict]:

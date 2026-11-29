@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ask } from "../dialogs.jsx";
 import { CharacterPreview, FillCharacters, PicturesFolder, PlacesEditor, StartsEditor } from "./CardExtras.jsx";
 import Modal from "./Modal.jsx";
@@ -251,7 +251,7 @@ function DraftButton({ field, card, onText }) {
   );
 }
 
-function Editor({ initial, id, onCancel, onSaved }) {
+function Editor({ initial, id, onCancel, onSaved, dirtyRef }) {
   const [d, setD] = useState({ ...BLANK, ...initial, features: initial.features || {}, skills: { attached: initial.skills?.attached || initial.skills?.pinned || [] } });
   const [playerJson, setPlayerJson] = useState(JSON.stringify(initial.player ?? BLANK.player, null, 2));
   const [speciesText, setSpeciesText] = useState((initial.species || []).join(", "));
@@ -267,10 +267,14 @@ function Editor({ initial, id, onCancel, onSaved }) {
     if (v === "" || v === undefined) delete f[k]; else f[k] = v;
     set("features", f);
   };
+  const edited = JSON.stringify([d, playerJson, speciesText]);
+  const opened = useRef(edited); // the card as it was opened: anything different is unsaved work
+  dirtyRef.current = edited !== opened.current;
   const cardText = [d.name, d.description, d.world, d.tone, ...d.npcs.map((n) => `${n.name} ${n.personality || ""}`)].join(". ");
 
   const generate = async () => {
     if (!idea.trim()) return;
+    if ((id || dirtyRef.current) && !await ask.confirm("Generate replaces this whole card (characters, pictures and lore too) with a new draft.", { ok: "Replace", danger: true })) return;
     setGen(true); setError("");
     try {
       const r = await api.generateScenario({ idea, mode: d.mode, kind: d.kind, language: d.language || "en" });
@@ -519,6 +523,12 @@ export default function ScenarioModal({ onClose, onStart, initial }) {
   const [view, setView] = useState("pick"); // pick | edit | import | setup | cast
   const [cast, setCast] = useState(null);
   const [editing, setEditing] = useState(null); // {id, initial}
+  const dirtyRef = useRef(false); // the card editor holds unsaved work
+  const leaveEditor = async (go) => { // Escape, ✕, a click outside and Back ask before throwing that work away
+    if (dirtyRef.current && !await ask.confirm("Leave without saving? Your changes to this card are lost.", { ok: "Leave", danger: true })) return;
+    dirtyRef.current = false;
+    go();
+  };
   const [error, setError] = useState("");
 
   const load = async (selectId) => {
@@ -595,8 +605,9 @@ export default function ScenarioModal({ onClose, onStart, initial }) {
 
   if (view === "edit") {
     return (
-      <Modal title={editing?.id ? "Edit card" : "New card"} onClose={onClose} wide>
-        <Editor initial={editing?.initial ?? BLANK} id={editing?.id} onCancel={() => setView("pick")} onSaved={(saved) => { setView("pick"); load(saved.id); }} />
+      <Modal title={editing?.id ? "Edit card" : "New card"} onClose={() => leaveEditor(onClose)} wide>
+        <Editor initial={editing?.initial ?? BLANK} id={editing?.id} dirtyRef={dirtyRef} onCancel={() => leaveEditor(() => setView("pick"))}
+          onSaved={(saved) => { dirtyRef.current = false; setView("pick"); load(saved.id); }} />
       </Modal>
     );
   }

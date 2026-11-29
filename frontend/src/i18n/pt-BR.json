@@ -1,5 +1,9 @@
 {
 "exact": {
+"Generate replaces this whole card (characters, pictures and lore too) with a new draft.": "Gerar substitui este card inteiro (personagens, imagens e lore também) por um novo rascunho.",
+"Leave without saving? Your changes to this card are lost.": "Sair sem salvar? As alterações neste card serão perdidas.",
+"Replace": "Substituir",
+"Leave": "Sair",
 "Roleplay that runs entirely on your PC. No tokens, no limits, and it remembers everything.": "Roleplay que roda inteiro no seu PC. Sem tokens, sem limites, e lembra de tudo.",
 "Auto": "Automático",
 "character:": "personagem:",

@@ -79,5 +79,21 @@ class ApiSmokeTests(unittest.IsolatedAsyncioTestCase):
             self.assertLess(status, 500, path)
 
 
+    async def test_update_from_card_keeps_your_own_skills(self):
+        cid = new_game(self.s, kind="roleplay", resources=[{"name": "Mana", "max": 10}], abilities=[])
+        sc = self.s.scenarios.get(self.s.conversations.get(cid)["scenario_id"])
+        state = self.s.conversations.get_state(cid)
+        state["abilities"] = [{"id": "mine", "name": "Soul Forge", "own": True}, {"id": "old", "name": "Old Card Power"}]
+        self.s.conversations.save_state(cid, state)
+        powers = [{"id": f"c{i}", "name": f"Power {i}"} for i in range(20)]  # more than the sheet holds
+        self.s.scenarios.update(sc["id"], {**sc["data"], "abilities": powers})
+        status, _ = await call(self.main.app, "POST", f"/api/conversations/{cid}/resources/sync", {})
+        self.assertEqual(status, 200)
+        names = [a["name"] for a in self.s.conversations.get_state(cid)["abilities"]]
+        self.assertIn("Soul Forge", names)
+        self.assertIn("Power 0", names)
+        self.assertNotIn("Old Card Power", names)  # the card's own powers still follow the card
+
+
 if __name__ == "__main__":
     unittest.main()

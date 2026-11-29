@@ -245,7 +245,7 @@ function PromptBudget({ budget }) {
 
 // In your own messages, thoughts are shown as 💭 in italics (they stay 'single-quoted' in the saved text).
 const THOUGHT = /(?<![\w'])'(?=\S)((?:[^'\n]|(?<=\w)'(?=\w))*?[^\s'])'(?!\w)/g;
-const showThoughts = (t) => (t.trimStart().startsWith("/") && !/^\s*\/roll/i.test(t)
+const showThoughts = (t) => (t.trimStart().startsWith("/") && !/^\s*\/roll(?![a-z])/i.test(t)
   ? `🗨 *to the Aedo:* ${t.trimStart().slice(1)}`
   : t.split(/("[^"\n]*")/).map((part, i) => (i % 2 ? part : part.replace(THOUGHT, (_, x) => `*(💭 ${x})*`))).join(""));
 

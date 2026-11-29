@@ -50,7 +50,7 @@ class FixTests(unittest.IsolatedAsyncioTestCase):
         llm.reply = "Right, my mistake: Aria is the Saintess.\nFACT: The Saintess is Aria, Anastasia is a noble."
         await collect(s.engine.send(cid, "/the saintess was Aria, not Anastasia!"))
         st = s.conversations.get_state(cid)
-        self.assertIn("The Saintess is Aria, Anastasia is a noble", st["corrections"])
+        self.assertEqual(st["corrections"], ["Aria is the Saintess, not Anastasia"])  # the model's guess is not saved
         last = s.conversations.list_messages(cid)[-1]
         self.assertNotIn("FACT:", last["content"])
         llm.reply = "The story goes on."

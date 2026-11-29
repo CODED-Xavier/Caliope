@@ -198,7 +198,7 @@ function SkillsBox({ state, onPatch, onPower, busy, kind }) {
   );
 }
 
-/** Story facts the player fixed with "/fix …" (or by correcting the Aedo): kept in front of the story every turn. */
+/** Story facts the player fixed with "/fix …" or "/correction …": kept in front of the story every turn. */
 function FixedFacts({ facts, onPatch, busy }) {
   if (!facts?.length) return null;
   return (

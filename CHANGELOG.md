@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| Not yet versioned | Audit fixes, stage 0: Caliope.exe starts again; ↻ Update from the card keeps the skills you wrote; commas, spaces and decimals can be typed in the card editor and Settings; the card editor asks before throwing away unsaved work or generating over a card. Stage 1: Continue and Stop clean the reply like a normal one and can be undone; old rounds are summarized before they drop out of a big card's prompt; only /fix and /correction save story facts; /roll and /wait need the exact word; day numbers follow the calendar; fewer wrong Buy buttons and wrong people in scene pictures |
 | **3.0.0** | **Roleplay first.** Tabletop (D&D) mode removed. Faster turns (the notes are read ahead, ~140 tokens read per turn instead of ~1,500), games open from disk, 8-bit engine memory, a short capped tracker. Fixed scenes chosen by your sheet, one step at a time. Family-ties table with a warning for invented ones; no lines in your name; questions to the Aedo read the card. Six game tabs, folding card editor, reading progress and prompt list. |
 | 2.51 (never tagged) | Prompt budget with a floor for the recent story; card compiler and canon check |
 | 2.50.2 | Audit fixes: fight EXP the Aedo also wrote in its block is no longer paid twice; Continue hides and keeps fight and technique marks; switching Origin back on the start screen resets the gold; a resent message during a fight still counts its exchange |

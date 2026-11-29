@@ -17,6 +17,10 @@ MAX_OFFERS = 6
 _CURRENCY = r"(?:gold(?: pieces?| coins?)?|gp|gc|coins?|crowns?|marks?|ouro|pe[çc]as de ouro|moedas(?: de ouro)?|coroas?{extra})"
 _SKIP = {"it", "that", "this", "those", "these", "them", "everything", "all", "total", "price", "cost", "you", "he", "she", "they",
          "isso", "isto", "tudo", "preço"}
+# money that is mentioned but not for sale ("the reward is 50 gold")
+_NOT_GOODS = {"reward", "bounty", "prize", "pay", "payment", "debt", "wager", "bet", "fine", "salary", "wage", "wages", "loot",
+              "purse", "savings", "recompensa", "prêmio", "premio", "aposta", "dívida", "divida", "multa", "salário", "salario",
+              "pagamento", "saque"}
 _LEAD = {"and", "or", "plus", "also", "a", "an", "the", "some", "buy", "sell", "sells", "offer", "offers", "has", "have", "got",
          "shows", "e", "ou", "um", "uma", "o", "os", "as", "uns", "umas", "compra", "vende", "oferece", "mostra", "tem"}
 
@@ -51,7 +55,7 @@ def find_offers(reply: str, currency: str = "gold") -> list[dict]:
         for rx in patterns:
             for m in rx.finditer(line):
                 item, price = _clean_item(m.group(1)), as_int(m.group(2))
-                if not item or item.lower() in _SKIP or len(item) < 3 or price <= 0:
+                if not item or item.lower() in _SKIP or len(item) < 3 or price <= 0 or _NOT_GOODS & set(item.lower().split()):
                     continue
                 if not any(o["item"].lower() == item.lower() for o in out):
                     out.append({"item": truncate(item, 50), "price": price})

@@ -119,6 +119,17 @@ def day_index(cal: dict, clock: int) -> int:
     return absolute(cal, clock) // day_minutes(cal)
 
 
+def day_number(scenario: dict, state: dict) -> int:
+    """The story's day, 1 on the first: by the card's calendar (its own midnight and day length), else 24-hour days."""
+    cal = scenario.get("calendar") or {}
+    if cal.get("enabled") and cal.get("months"):
+        try:
+            return day_index(cal, clock_of(state)) + 1
+        except Exception:  # noqa: BLE001 - a broken calendar never stops a turn
+            pass
+    return clock_of(state) // 1440 + 1
+
+
 # ------------------------------------------------------------------ reading the clock
 def date_of_day(cal: dict, day: int) -> dict:
     """Year, month and day of the N-th day since the starting day."""

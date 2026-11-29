@@ -720,9 +720,10 @@ async def change_systems(conv_id: int, data: dict[str, Any] = Body(...)):
     sys_def = s.conversations.get(conv_id)["scenario"].get("systems") or {}
     if not sys_def:
         raise HTTPException(400, "This game's card keeps no sheet of its own.")
+    scenario = s.conversations.get(conv_id)["scenario"]
     state = s.conversations.get_state(conv_id)
     st = systems.normalize_state(sys_def, state.get("systems"))
-    day = (state.get("clock") or {}).get("minutes", 0) // 1440 + 1
+    day = worldtime.day_number(scenario, state)
     error = ""
     if data.get("slot"):
         error = systems.set_part(sys_def, st, str(data["slot"]), str(data.get("item") or ""))
@@ -739,6 +740,9 @@ async def change_systems(conv_id: int, data: dict[str, Any] = Body(...)):
         raw = await s.llm.chat(systems.board_messages(sys_def, st, systems._card_text(s.conversations.get(conv_id)["scenario"])),
                                json_schema=systems.BOARD_SCHEMA, max_tokens=500, temperature=0.8)
         jobs = (extract_json(raw or "") or {}).get("jobs") or []
+        state = s.conversations.get_state(conv_id)  # writing the jobs took a while: the game may have moved on
+        st = systems.normalize_state(sys_def, state.get("systems"))
+        day = worldtime.day_number(scenario, state)
         if not systems.board_post(sys_def, st, jobs, day):
             error = "The Aedo didn't write usable jobs. Try again."
     elif data.get("duel"):
@@ -1399,7 +1403,7 @@ def _systems_view(conv_id: int) -> dict | None:
         return None
     st = systems.normalize_state(sys_def, s.conversations.get_state(conv_id).get("systems"))
     state = s.conversations.get_state(conv_id)
-    day = (state.get("clock") or {}).get("minutes", 0) // 1440 + 1
+    day = worldtime.day_number(s.conversations.get(conv_id)["scenario"], state)
     return {"systems": sys_def, "state": st, "computed": systems.compute(sys_def, st), "day": day,
             "board_due": bool(sys_def.get("board")) and systems.board_stale(sys_def, st, day),
             "prices": {i["name"]: systems.price_of(sys_def, i) for i in (sys_def.get("loadout") or {}).get("catalog") or []}}
@@ -1593,7 +1597,7 @@ async def rest(conv_id: int, body: dict[str, Any] = Body(...)):
 @app.post("/api/conversations/{conv_id}/resources/sync")
 async def sync_resources(conv_id: int):
     """Bring the card's current resources and powers into this game (a card edited after the game started).
-    Pools that already exist keep their current value."""
+    Pools that already exist keep their current value, and the skills you wrote yourself stay."""
     s = svc()
     not_busy(conv_id)
     conv = s.conversations.get(conv_id)
@@ -1607,7 +1611,9 @@ async def sync_resources(conv_id: int):
         if old:
             p["current"] = min(p["max"], old["current"])
     state["resources"] = pools
-    state["abilities"] = [dict(a) for a in card["data"].get("abilities") or []]
+    mine = [a for a in state.get("abilities") or [] if a.get("own")]
+    theirs = [dict(a) for a in card["data"].get("abilities") or []]
+    state["abilities"] = theirs[:max(0, resources.MAX_ABILITIES - len(mine))] + mine  # yours are never the ones cut
     s.conversations.save_state(conv_id, state)
     return state
 
