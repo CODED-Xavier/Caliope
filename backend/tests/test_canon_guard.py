@@ -75,8 +75,7 @@ class DeskTests(unittest.IsolatedAsyncioTestCase):
         llm = FakeLLM()
         s = make_services(llm)
         cid = new_game(s, information={"description": "Anna and Isa Vale are sisters."})
-        llm.reply = "Rena is Rena Bright.
-FACT: Rena is called Rena Bright"
+        llm.reply = "Rena is Rena Bright.\nFACT: Rena is called Rena Bright"
         await collect(s.engine.send(cid, "/who is Rena?"))
         self.assertFalse(s.conversations.get_state(cid).get("corrections"))
         self.assertIn("Anna and Isa Vale are sisters.", llm.stream_calls[-1][0]["content"])  # the desk reads the card
