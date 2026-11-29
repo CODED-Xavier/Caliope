@@ -62,6 +62,24 @@ def backup_now(conn: sqlite3.Connection, lock, db_path: str | Path, keep: int = 
     return {"name": target.name, "date": day}
 
 
+def keep_before(db_path: str | Path, version: str) -> Path | None:
+    """One copy of the database as it was before a major version first opens it. Never overwritten, never pruned."""
+    source = Path(db_path)
+    target = backup_dir(source) / f"before-{version}.db"
+    if str(db_path) == ":memory:" or not source.is_file() or target.exists():
+        return None
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_suffix(".tmp")
+    conn, dest = sqlite3.connect(source), sqlite3.connect(tmp)
+    try:
+        conn.backup(dest)
+    finally:
+        conn.close()
+        dest.close()
+    tmp.replace(target)
+    return target
+
+
 # ------------------------------------------------------------------ .caliope card files
 def _local_file(url: str, roots: dict[str, Path], cache_dir: Path) -> Path | None:
     for prefix, root in roots.items():

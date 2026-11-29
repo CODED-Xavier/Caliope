@@ -1,7 +1,7 @@
 """Card types and their feature profiles.
 
 Roleplay cards: simple and fast (characters, relationships, conversation).
-Adventure cards: rules, quests, items and (later) combat.
+Adventure cards: rules, quests and items.
 
 A card only stores the few options the player changed in `features`; everything else comes from
 the profile of its type, so changing a profile later updates every card that did not override it.
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 KINDS = ("roleplay", "adventure")
 TRACKERS = ("off", "lite", "full")
-PANELS = ("sheet", "bag", "people", "map", "dice", "journal", "status", "combat")
+PANELS = ("sheet", "bag", "people", "map", "dice", "journal", "status")
 
 PROFILES = {
     "roleplay": {
@@ -24,7 +24,7 @@ PROFILES = {
     "adventure": {
         "tracker": "full",            # also HP, gold, items and quests
         "tracker_interval": 1,
-        "panels": ["sheet", "bag", "people", "map", "combat", "dice", "journal"],
+        "panels": ["sheet", "bag", "people", "map", "dice", "journal"],
         "appearance_hints": True,
         "relationships": "app",
         "status_by": "app",

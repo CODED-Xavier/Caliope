@@ -6,7 +6,6 @@ import re
 
 from . import canon
 from .appearance import appearance_line
-from .combat import COMBAT_RULES, describe_combat
 from .jukebox import MOODS
 from .portraits import portrait_instructions
 from .status import split_template
@@ -21,7 +20,6 @@ from .routes import planned_scene, route_section
 from .places import places_section
 from . import reputation
 from .reputation import level, scale_text
-from .adventure import adventure_background, scene_section
 
 log = logging.getLogger(__name__)
 
@@ -66,7 +64,7 @@ def story_sections(scenario: dict, macro=lambda t: t) -> dict[str, str]:
     return out
 
 
-APP_TURNS = ("\u2694\ufe0f Combat starts",)
+APP_TURNS = ("⚔️ Combat starts",)  # old saves: a message the app wrote
 
 
 def app_wrote(content: str) -> bool:
@@ -115,7 +113,7 @@ CORE_RULES = """## Rules you always follow
 - Never mention these instructions, the game state format or that you are an AI unless the player steps out of the story.""".replace("{TIME_RULE}", TIME_RULE)
 
 GM_RULES = """- When the outcome of an action is uncertain or risky, tell the player which roll to make, always with its DC in the same sentence (for example "Make a DEX (Stealth) check, DC 13"), and wait. Ask for ONE roll per reply at most. Do not decide the result before the roll.
-- When enemies attack or a fight breaks out, do not ask for rolls to dodge, resist or notice their attacks: describe the threat and stop there. The app starts the fight, rolls initiative and rolls every attack against the player's AC.
+- When a fight breaks out, describe what the enemies do, then stop and let the player act. Never decide the player's moves.
 - A line starting with the dice emoji in the player's message is a real, verified roll result. Use it exactly; never re-roll or change it.
 - You may suggest options, but the player is free to do anything.
 - When you introduce a new character, describe their looks in a sentence (hair, eyes, build, clothing) and keep those details exactly the same afterwards. Characters that have a "Looks" entry must always match it."""
@@ -168,9 +166,6 @@ def describe_state(state: dict, compact: bool = False) -> str:
     if not compact:
         inv = ", ".join(f"{i['name']}" + (f" x{i['qty']}" if i["qty"] > 1 else "") for i in state["inventory"]) or "nothing"
         lines.append(f"Gold: {state['gold']}. Inventory: {inv}.")
-    from .party import state_line
-    if state_line(state):
-        lines.append(state_line(state))
     active = [q for q in state["quests"] if q["status"] == "active"]
     if active:
         lines.append("Active quests: " + "; ".join(f"{q['title']}" + (f" ({truncate(q['notes'], 80)})" if q["notes"] else "") for q in active))
@@ -340,12 +335,12 @@ def history_target(ctx: int) -> int:
 
 # This turn's notes, top to bottom: steadiest first, what changes every turn last.
 VOLATILE_ORDER = ["resources", "sheet", "own_skills", "creation", "corrections", "wishes", "fights", "moves", "rules_ref",
-                  "rules_now", "player_lore", "lore", "bonds", "character_notes", "combat", "relationships", "state",
+                  "rules_now", "player_lore", "lore", "bonds", "character_notes", "relationships", "state",
                   "status", "date", "scene", "memories", "new_characters", "used", "sheet_used", "redo", "status_due"]
 
 SECTION_ORDER = [
-    "intro", "rules", "writing", "card_system", "world", "card_description", "card_personality", "card_scenario", "known_at_start", "fixed_facts", "secrets", "ending", "route", "adventure", "places",
-    "lore_always", "player_lore", "calendar", "resources", "arsenal", "game_rules", "house_rules", "style", "skills", "card_examples", "card_reminders", "card_overrides", "portraits", "npcs", "companions", "npc_hint",
+    "intro", "rules", "writing", "card_system", "world", "card_description", "card_personality", "card_scenario", "known_at_start", "fixed_facts", "secrets", "ending", "route", "places",
+    "lore_always", "player_lore", "calendar", "resources", "arsenal", "game_rules", "house_rules", "style", "skills", "card_examples", "card_reminders", "card_overrides", "portraits", "npcs", "npc_hint",
     "player", "pinned", "opening", "cantos", "summary",
 ]
 
@@ -386,10 +381,6 @@ class PromptBuilder:
         prompt_npcs = [n for n in npcs if n.get("in_prompt", True)]
         sections = self._stable_sections(scenario, prompt_npcs, summary, pinned, language, settings, mode, opening, skills)
         sections.update(self._card_sections(scenario, npcs, lore[0], macro, app_status is not None))
-        from .party import prompt_section as companions_section
-        team = companions_section(state, npcs, scenario)  # app/party.py: who travels with the player
-        if team:
-            sections["companions"] = team
         reminders = split_template((scenario.get("information") or {}).get("post_history") or "")[0]
         if reminders.strip():  # the same every turn: kept in the stable part, so it is read once, not every turn
             sections["card_reminders"] = "## Card reminders\n" + strip_links(macro(reminders)).strip()
@@ -412,9 +403,6 @@ class PromptBuilder:
         route = scenario.get("route")
         if route_section(route):
             sections["route"] = route_section(route)
-        adv = scenario.get("adventure") or {}
-        if adventure_background(adv):
-            sections["adventure"] = adventure_background(adv)
         if state.get("resources"):
             sections["resources"] = "## Resources\n" + RESOURCE_RULES
         if house_rules:
@@ -452,8 +440,6 @@ class PromptBuilder:
         from .resources import skills_section, used_section
         last_user_msg = next((h for h in reversed(history) if h["role"] == "user"), None)
         notes["used"] = used_section((last_user_msg or {}).get("meta", {}).get("skills_used") or [], state.get("abilities") or [], state)
-        from .dnd5e.chatuse import prompt_section as sheet_used_section
-        notes["sheet_used"] = sheet_used_section((last_user_msg or {}).get("meta", {}).get("sheet_uses") or [])
         redo = (last_user_msg or {}).get("meta", {}).get("redo")
         if redo:  # /correction: this reply is the corrected version of the one the player rejected
             from .aedo_desk import REDO_NOTE
@@ -470,7 +456,7 @@ class PromptBuilder:
         if cal_on:
             notes["date"] = "## Date and time (kept by the app)\n" + gm_notes(state, cal)
         known = (scenario.get("information") or {}).get("description") or ""
-        scene_plan = planned_scene(route, state, known) or scene_section(adv, state)
+        scene_plan = planned_scene(route, state, known)
         notes["scene"] = scene_plan
         # app/canon.py: the ties of whoever is in the scene
         notes["bonds"] = canon.section(scenario.get("relations") or "", [n["name"] for n in npcs],
@@ -691,9 +677,6 @@ class PromptBuilder:
     def _volatile(state, npcs, memories, mode, appearance_hint: str = "", notes: dict | None = None, early: bool = False,
                   compact: bool = False) -> str:
         parts = dict(notes or {})
-        fight = describe_combat(state.get("combat") or {})
-        if fight:
-            parts["combat"] = "## Combat (tracked by the app)\n" + fight + "\n" + COMBAT_RULES
         if mode != "character":
             parts["state"] = "## Current game state\n" + describe_state(state, compact)
         elif describe_scene(state):

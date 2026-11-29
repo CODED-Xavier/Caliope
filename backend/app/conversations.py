@@ -5,7 +5,6 @@ import json
 import random
 import re
 
-from . import adventure
 from .appearance import normalize_appearance
 from .db import Database, pack_snapshot, unpack_snapshot
 from .scenarios import normalize_portraits, normalize_scenario
@@ -60,16 +59,13 @@ class ConversationRepository:
     # ------------------------------------------------------------ conversations
     def create(self, scenario: dict | None = None, title: str = "", player_name: str | None = None,
                player: dict | None = None, setup: str = "", player_lore: list | None = None, start: str = "",
-               party_mode: str = "", card_status: dict | None = None, companions: list | None = None,
+               card_status: dict | None = None,
                abilities: list | None = None, systems_state: dict | None = None, language: str = "") -> dict:
         """`player` comes from the start screen and is laid over the card's starting sheet.
         `card_status`: the card's own sheet (Tier, Attributes, Stats...) filled on the start screen.
         `setup` is "app" (made on the start screen), "card" (the card asks in the story) or ""."""
         """Start a new playthrough. `scenario` is a full scenario row (with `data`) or None for freeform."""
         data = scenario["data"] if scenario else normalize_scenario({"name": "Freeform adventure", "mode": "gm_world"})
-        if companions:  # set up on the start screen (names, looks, pictures): this game's companions
-            from .party import apply_companion_edits
-            data = {**data, "npcs": apply_companion_edits(data.get("npcs") or [], companions)}
         snapshot = {**data, "name": scenario["name"] if scenario else data["name"]}
         if language in ("en", "pt-BR"):  # "play this card in Portuguese": this game's story language
             snapshot["language"] = language
@@ -110,24 +106,9 @@ class ConversationRepository:
                 state["setup"] = setup
             if route and route["scenes"]:
                 state["script"] = {"next": 0}
-            adv = data.get("adventure") or {}
-            if adv.get("scenes") and not route:
-                first = adv["scenes"][0]
-                adventure.enter(state, first["id"])
-                if first.get("music"):
-                    state["scene_mood"] = first["music"]
-                if str(data.get("opening_message") or "").strip():
-                    state["adventure"]["fresh"] = ""  # the opening already set the scene
-            from .party import companions, start_party
-            if not party_mode:
-                party_mode = "companions" if companions(data) else "solo"
-            start_party(state, data, party_mode)  # app/party.py: solo, or with the card's companions
-            solo = state["party_mode"] == "solo"
             focus = {f.lower() for f in (route or {}).get("focus") or []}
             self.db.execute("INSERT INTO game_state(conversation_id, data) VALUES(?,?)", (conv_id, json.dumps(state, ensure_ascii=False)))
             for i, npc in enumerate(data.get("npcs", [])):
-                if solo and npc.get("companion"):
-                    continue
                 if npc.get("route") and npc["route"] != ((route or {}).get("id") or "default"):
                     continue  # this character belongs to another route of the card
                 self.add_npc(
@@ -238,7 +219,7 @@ class ConversationRepository:
             player["hp"] = {**hp, "current": hp["max"]}
         new = self.create(scenario, title=scenario["name"], player=player, setup=str(state.get("setup") or ""),
                           player_lore=conv.get("player_lore") or [], start=str((conv["scenario"].get("route") or {}).get("id") or ""),
-                          party_mode=str(state.get("party_mode") or ""), language=str(conv["scenario"].get("language") or ""))
+                          language=str(conv["scenario"].get("language") or ""))
         if keep:
             title = re.sub(r"\s*\(old run\)$", "", conv["title"] or scenario["name"])[:100]
             self.rename(conv_id, f"{title} (old run)")
@@ -255,7 +236,7 @@ class ConversationRepository:
         old = conv["scenario"]
         data = card["data"]
         snap = {**data, "name": card["name"]}
-        for key in ("sheet_template", "adventure", "language"):  # this game's own choices and copies
+        for key in ("sheet_template", "language"):  # this game's own choices and copies
             if key in old:
                 snap[key] = old[key]
         route_id = str((old.get("route") or {}).get("id") or "")
@@ -268,17 +249,14 @@ class ConversationRepository:
         elif old.get("route"):
             snap["route"] = old["route"]  # the card no longer has this start: keep the game's copy
         old_npcs = {n["name"].lower(): n for n in old.get("npcs") or [] if n.get("name")}
-        if any(n.get("companion") for n in old_npcs.values()):  # companions set up on the start screen keep their edits
-            snap["npcs"] = [old_npcs.get(n["name"].lower(), n) if n.get("companion") else n for n in data.get("npcs") or []]
         state = self.get_state(conv_id)
-        solo = state.get("party_mode") == "solo"
         here = route_id or "default"
         mine = {n["name"].lower(): n for n in self.list_npcs(conv_id)}
         added, updated, aside = [], [], []
         with self.db.transaction():
             for npc in data.get("npcs") or []:
                 name = str(npc.get("name") or "").strip()
-                if not name or (solo and npc.get("companion")):
+                if not name:
                     continue
                 elsewhere = npc.get("route") and npc["route"] != here
                 have = mine.get(name.lower())
@@ -368,12 +346,6 @@ class ConversationRepository:
         self.db.execute("UPDATE conversations SET scenario_snapshot = ? WHERE id = ?", (json.dumps(scenario, ensure_ascii=False), conv_id))
         return self.get(conv_id)
 
-    def set_adventure(self, conv_id: int, adv: dict) -> dict:
-        """This game's copy of the adventure (a painted scene map is added to it)."""
-        conv = self.get(conv_id)
-        scenario = {**conv["scenario"], "adventure": adv}
-        self.db.execute("UPDATE conversations SET scenario_snapshot = ? WHERE id = ?", (json.dumps(scenario, ensure_ascii=False), conv_id))
-        return self.get(conv_id)
 
     def set_player_lore(self, conv_id: int, entries) -> dict:
         self.get(conv_id)

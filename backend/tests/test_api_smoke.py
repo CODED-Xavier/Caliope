@@ -1,4 +1,4 @@
-"""The web server itself: main.py imports, its routes exist, the local-only guard holds, and a few 5e endpoints answer.
+"""The web server itself: main.py imports, its routes exist, the local-only guard holds.
 Called straight through ASGI (no network, no extra packages); skipped where FastAPI isn't installed."""
 import asyncio
 import importlib.util
@@ -54,11 +54,11 @@ class ApiSmokeTests(unittest.IsolatedAsyncioTestCase):
 
     def test_routes_exist(self):
         paths = {getattr(r, "path", "") for r in self.main.app.routes}
-        for p in ("/api/health", "/api/conversations/{conv_id}/character", "/api/conversations/{conv_id}/character/levels",
-                  "/api/conversations/{conv_id}/character/levelup", "/api/conversations/{conv_id}/combat/options",
-                  "/api/conversations/{conv_id}/character/use", "/api/conversations/{conv_id}/systems",
-                  "/api/conversations/{conv_id}/refresh-card"):
+        for p in ("/api/health", "/api/conversations/{conv_id}/systems", "/api/conversations/{conv_id}/refresh-card",
+                  "/api/conversations/{conv_id}/arsenal"):
             self.assertIn(p, paths)
+        for p in paths:  # the removed tabletop mode
+            self.assertNotRegex(p, r"/(character|combat|bestiary|adventure|library/5e|maps)(/|$)")
 
     async def test_only_this_pc(self):
         status, _ = await call(self.main.app, "GET", "/api/settings", host="evil.example")
@@ -77,41 +77,6 @@ class ApiSmokeTests(unittest.IsolatedAsyncioTestCase):
                                    ("POST", f"/api/conversations/{cid}/fork", {})):
             status, _ = await call(app, method, path, body)
             self.assertLess(status, 500, path)
-
-    async def test_5e_sheet_levels_and_resources(self):
-        app = self.main.app
-        cid = new_game(self.s, kind="adventure")
-        for change in ({"op": "add", "type": "class", "name": "Paladin", "source": "PHB"},
-                       {"op": "set", "field": "level", "value": 5}):
-            status, body = await call(app, "PATCH", f"/api/conversations/{cid}/character", {"change": change})
-            self.assertEqual(status, 200, body)
-        sheet = body["sheet"]
-        self.assertEqual((sheet["class"], sheet["level"]), ("Paladin", 5))
-        status, rows = await call(app, "GET", f"/api/conversations/{cid}/character/levels")
-        self.assertEqual(status, 200, rows)
-        self.assertEqual(len(rows["levels"]), 20)
-        status, plan = await call(app, "GET", f"/api/conversations/{cid}/character/levelup")
-        self.assertEqual(status, 200, plan)
-        self.assertEqual(plan["to_level"], 6)
-        self.assertTrue(any(c["label"] == "Lay on Hands" for c in plan["changes"]))
-        status, body = await call(app, "PATCH", f"/api/conversations/{cid}/character", {"change": {"op": "slot", "level": "1", "delta": 1}})
-        self.assertEqual(status, 200, body)
-        self.assertEqual(body["sheet"]["slots_left"]["1"], 3)
-        status, body = await call(app, "PATCH", f"/api/conversations/{cid}/character", {"change": {"op": "slot", "level": "9", "delta": 1}})
-        self.assertEqual(status, 400)  # a clear refusal, not a crash
-        status, opts = await call(app, "GET", f"/api/conversations/{cid}/combat/options")
-        self.assertEqual(status, 200, opts)
-        names = [o["name"] for g in opts["groups"].values() for o in g]
-        self.assertEqual(names.count("Divine Smite"), 1)
-        self.assertFalse(opts["can_smite"])
-
-    async def test_a_risky_blast_asks_first(self):
-        from app.combat import AreaRisk
-        exc = AreaRisk("You would be inside Fireball's area (20 ft around Orc). Cast it anyway?", ["Aster"])
-        handler = self.main.app.exception_handlers[AreaRisk]
-        res = await handler(None, exc)
-        self.assertEqual(res.status_code, 409)
-        self.assertEqual(json.loads(res.body)["confirm"], "risk")
 
 
 if __name__ == "__main__":

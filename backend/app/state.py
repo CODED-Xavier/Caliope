@@ -149,17 +149,10 @@ def _story_part(merged: dict) -> dict:
         out["script"] = {"next": max(0, as_int(script.get("next", 0)))}
         if as_int(script.get("beat", 0)) > 0:  # app/routes.py: the step inside the scene
             out["script"]["beat"] = as_int(script["beat"])
-    if isinstance(merged.get("character5e"), dict):  # app/dnd5e: the 5e character and its worked-out numbers
-        out["character5e"] = merged["character5e"]
-        if isinstance(merged.get("character5e_sheet"), dict):
-            out["character5e_sheet"] = merged["character5e_sheet"]
-    for key in ("party5e", "party5e_sheet"):  # app/dnd5e/party5e.py: companions' 5e characters and their numbers
-        if isinstance(merged.get(key), dict):
+    # Data of the removed tabletop mode (5e sheets, companions, adventure scenes, fights): kept as it was, unused.
+    for key in ("character5e", "character5e_sheet", "party5e", "party5e_sheet", "party_mode", "party", "adventure", "combat"):
+        if merged.get(key):
             out[key] = merged[key]
-    if merged.get("party_mode") in ("solo", "companions"):  # app/party.py
-        from .party import normalize_party
-        out["party_mode"] = merged["party_mode"]
-        out["party"] = normalize_party(merged.get("party"))
     if isinstance(merged.get("arsenal"), dict):  # app/arsenal.py: named techniques and spells of each character
         from .arsenal import normalize
         out["arsenal"] = normalize(merged["arsenal"])
@@ -169,12 +162,6 @@ def _story_part(merged: dict) -> dict:
     log = merged.get("rep_log")
     if isinstance(log, list):
         out["rep_log"] = [e for e in log if isinstance(e, dict)][-60:]
-    adv = merged.get("adventure")
-    if isinstance(adv, dict):
-        ids = lambda v: [str(x)[:60] for x in v if str(x).strip()][:300] if isinstance(v, list) else []  # noqa: E731
-        out["adventure"] = {"scene": str(adv.get("scene") or "")[:60], "visited": ids(adv.get("visited")),
-                            "xp_given": ids(adv.get("xp_given")), "fresh": str(adv.get("fresh") or "")[:60],
-                            "fought": ids(adv.get("fought"))}
     return out
 
 

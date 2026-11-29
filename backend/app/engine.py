@@ -18,7 +18,7 @@ from typing import AsyncIterator
 
 from .appearance import appearance_line, appearance_seed
 from .checks import find_checks
-from . import arsenal, adventure, canon, fights, aedo_desk, reputation, resources, routes, runtime, sheetchat, systems
+from . import arsenal, canon, fights, aedo_desk, reputation, resources, routes, runtime, sheetchat, systems
 from .places import find_place, place_picture
 from .shop import find_offers, is_trade
 from . import statusbook
@@ -121,8 +121,6 @@ CONTINUE_PROMPT = ("[Continue your last reply exactly where it stopped. Do not r
                    "wrote, do not start over, and do not act for the player. Stop when it is the player's turn again.]")
 
 
-USED_UP = re.compile(r"\b(potion|po[cç][aã]o|scroll|pergaminho|arrow|flecha|bolt|virote|dart|dardo|ration|ra[cç][aã]o|torch|tocha|"
-                     r"oil|[oó]leo|bomb|bomba|flask|frasco|herb|erva|bandage|bandagem|antidote|ant[ií]doto|javelin|dagger)s?\b", re.I)
 
 KEPT_PREFIXES = 3  # games whose beginning stays saved on disk
 
@@ -180,7 +178,7 @@ class ChatEngine:
     _prefix: tuple | None = None  # (engine start, saved beginning) the story's memory slot holds
 
     # ------------------------------------------------------------------ public
-    async def send(self, conv_id: int, text: str, prepare=None, kind: str = "combat") -> AsyncIterator[dict]:
+    async def send(self, conv_id: int, text: str, prepare=None, kind: str = "app") -> AsyncIterator[dict]:
         """`prepare(state) -> (state, text)` runs inside the turn lock before the message is saved (used by
         combat: the app rolls and changes the state, then the result is sent to the GM as this message)."""
         try:
@@ -234,17 +232,12 @@ class ChatEngine:
             if text and prepare is None and not text.startswith("/") and not resources.is_ability(text):
                 st_now = self.repo.get_state(conv_id)
                 named = resources.skills_in_text(text, st_now.get("abilities") or [])
-                if named and not (st_now.get("combat") or {}).get("active"):  # "I use my soul forge": the app pays it
+                if named:  # "I use my soul forge": the app pays it
                     before = self.repo.capture_snapshot(conv_id)
                     used = resources.use_named_skills(st_now, named)
                     self.repo.save_state(conv_id, st_now)
                     meta = {"snapshot": before, "skills_used": used}
                     yield {"type": "state", "state": st_now, "npcs": self.repo.list_npcs(conv_id), "changes": []}
-                elif st_now.get("character5e") and not (st_now.get("combat") or {}).get("active"):
-                    sheet_used = self._sheet_uses(conv_id, st_now, text)  # "I use Lay on Hands", "I cast Cure Wounds"
-                    if sheet_used:
-                        meta = {**sheet_used[0], "sheet_uses": sheet_used[1]}
-                        yield {"type": "state", "state": st_now, "npcs": self.repo.list_npcs(conv_id), "changes": []}
             if text and not text.startswith("/") and self._arsenal_on(conv_id):
                 st_now = self.repo.get_state(conv_id)
                 before = (meta or {}).get("snapshot") or self.repo.capture_snapshot(conv_id)
@@ -289,23 +282,8 @@ class ChatEngine:
             return 0
 
     def _arsenal_on(self, conv_id: int) -> bool:
-        """Named techniques are kept on role-play cards (adventure cards have their system's spells and features)."""
+        """Named techniques are kept on role-play cards."""
         return resolve_features(self.repo.get(conv_id)["scenario"])["kind"] == "roleplay"
-
-    def _sheet_uses(self, conv_id: int, state: dict, text: str):
-        """5e features and spells named in the message are spent on the sheet (the Aedo hears what was spent)."""
-        from .dnd5e import chatuse
-        try:
-            before = self.repo.capture_snapshot(conv_id)
-            used = chatuse.apply(state, text, resources._library())
-        except Exception:  # noqa: BLE001 - spending from chat is a convenience: the message still goes through
-            import logging
-            logging.getLogger("rpg").exception("could not read 5e uses from the chat")
-            return None
-        if not used:
-            return None
-        self.repo.save_state(conv_id, state)
-        return {"snapshot": before}, used
 
     _tasks: set = set()
 
@@ -552,7 +530,7 @@ class ChatEngine:
         lore = select_entries(card.get("lorebook"), recent, int(int(settings["context_window"]) * 0.1))
         said = next((m["content"] for m in reversed(history) if m["role"] == "assistant"), "")[-300:]
         rules, house, rules_now = await self._rules_for(scenario, said, settings,
-                                                        fighting=bool((state.get("combat") or {}).get("active")))
+                                                        fighting=bool((state.get("fight") or {}).get("active")))
         tpl = self._status_template(scenario, settings)
         messages, _debug = self.prompts.build(
             scenario=card, state=state, npcs=npcs, summary=conv["summary"], memories=[],
@@ -847,11 +825,6 @@ class ChatEngine:
         state = self.repo.get_state(conv_id)
         npcs = self.repo.list_npcs(conv_id)
         history = aedo_desk.without_ooc(self.repo.list_messages(conv_id, after_id=conv["summary_upto"]))
-        adv = scenario.get("adventure") or {}
-        if adv.get("scenes") and not is_gm_message(user_msg["content"]):
-            if adventure.move(adv, state, adventure.follow_player(adv, state, user_msg["content"])):
-                self.repo.save_state(conv_id, state)  # the player walks into the next area: its text is read now
-
         previous_assistant = next((m for m in reversed(history[:-1]) if m["role"] == "assistant"), None)
         previous_text = previous_assistant["content"] if previous_assistant else ""
         said = strip_thoughts(user_msg["content"])  # NPC-visible part of the player's message
@@ -867,7 +840,7 @@ class ChatEngine:
         recent = [m["content"] for m in reversed(history)]  # newest first, for the lorebook keyword scan
         card = compiled_card(scenario)
         lore = select_entries(card.get("lorebook"), recent, int(int(settings["context_window"]) * 0.1))
-        rules, house, rules_now = await self._rules_for(scenario, query, settings, fighting=bool((state.get("combat") or {}).get("active")))
+        rules, house, rules_now = await self._rules_for(scenario, query, settings, fighting=bool((state.get("fight") or {}).get("active")))
         tpl = self._status_template(scenario, settings)  # the card's INFO block, kept by the app
         messages, debug = self.prompts.build(
             scenario=card, state=state, npcs=npcs, summary=conv["summary"], memories=memories,
@@ -956,9 +929,6 @@ class ChatEngine:
             if kept:
                 meta["moves"] = kept
         asked = find_checks(reply)  # "Make a DEX (Stealth) check, DC 13" becomes a roll button
-        fight_now = (self.repo.get_state(conv_id).get("combat") or {})
-        if asked and fight_now.get("active") and fight_now.get("reaction_round") == fight_now.get("round"):
-            asked = []  # one check per round in a fight: the reaction is spent
         if asked:
             meta["checks"] = asked
         offers = find_offers(reply, scenario.get("currency") or "gold")  # "a lantern (5 gold)" becomes a buy button
@@ -972,22 +942,9 @@ class ChatEngine:
         ended = story_ended(reply) and bool(scenario.get("ending") or scenario.get("length", "open") != "open")
         if ended:
             meta["finished"] = True
-        adv = scenario.get("adventure") or {}
-        if adv.get("scenes") and not is_gm_message(user_msg["content"]):
-            st = self.repo.get_state(conv_id)
-            went = adventure.move(adv, st, adventure.follow_story(adv, st, reply))
-            if went:
-                st["adventure"]["fresh"] = ""  # the story already walked in: no need to read the box again
-                self.repo.save_state(conv_id, st)
-                meta["scene"] = went  # shown under the reply: "📍 Goblin Ambush"
-            offer = adventure.fight_offer(adv, st, user_msg["content"], reply)
-            if offer:
-                meta["fight"] = offer  # "⚔ A fight! 4 × Goblin [Start the fight]" under the reply
-                meta.pop("checks", None)  # the fight starts instead: attacks are rolled by the app, not dodged with checks
         assistant_msg = self.repo.add_message(conv_id, "assistant", reply, meta)
         st = self.repo.get_state(conv_id)
         moved = routes.advance(st, scenario.get("route"), (card.get("information") or {}).get("description") or "")  # next beat
-        moved = adventure.narrated(st) or moved
         if ended:
             st["finished"] = True  # the card's ending happened: the chat offers the epilogue
         if moved or ended:
@@ -1261,10 +1218,6 @@ class ChatEngine:
             updates["new_locations"] = []
         if mode == "character":
             updates["new_npcs"] = []
-        if (state.get("combat") or {}).get("active") or any("\u2694" in u for u, _ in exchanges):
-            updates["hp_change"] = 0  # in a fight the app already applied the damage
-            # a sword "clattering from your grasp" is dropped, not lost: in a fight only used-up things leave the bag
-            updates["inventory_remove"] = [i for i in updates["inventory_remove"] if USED_UP.search(str(i.get("name", "")))]
         if any(is_trade(u) for u, _ in exchanges):  # the app already moved the money and the items
             updates["gold_change"] = 0
             updates["inventory_add"] = updates["inventory_remove"] = []
@@ -1279,20 +1232,14 @@ class ChatEngine:
         new_state["untracked"] = 0
         if status_lines:
             changes += statusbook.apply_changes(new_state, tpl, updates.get("status_changes", []))
-        if res_line and not any(resources.is_ability(u) or "\u2694" in u for u, _ in exchanges):
-            changes += resources.apply_tracker(new_state, updates.get("resource_changes", []))  # the app counted ✨/⚔ turns
+        if res_line and not any(resources.is_ability(u) for u, _ in exchanges):
+            changes += resources.apply_tracker(new_state, updates.get("resource_changes", []))  # the app counted \u2728 turns
         if sys_line and new_state.get("systems"):
             day = (new_state.get("clock") or {}).get("minutes", 0) // 1440 + 1
             changes += systems.apply_changes(sys_def, new_state["systems"],
                                              [{**c, "day": day} if c.get("step") else c for c in updates.get("system_changes", [])])
         if cal_on:
             changes += self._move_clock(new_state, cal, updates)
-        adv = scenario.get("adventure") or {}
-        if adv.get("scenes") and updates.get("location"):
-            st_adv = new_state.get("adventure") or {}
-            went = adventure.move(adv, new_state, adventure.match_scene(adv, updates["location"], reply, st_adv.get("scene", "")))
-            if went:
-                changes.append(f"📍 Scene: {went}")
         self.repo.save_state(conv_id, new_state)
 
         for npc in updates["new_npcs"]:

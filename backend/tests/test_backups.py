@@ -80,5 +80,20 @@ class CaliopeFileTests(unittest.TestCase):
         self.assertFalse((root / "evil.png").exists())
 
 
+class BeforeVersionTests(unittest.TestCase):
+    def test_the_saves_are_copied_once_before_a_major_version(self):
+        folder = Path(tempfile.mkdtemp())
+        db = folder / "rpg.db"
+        conn = sqlite3.connect(db)
+        conn.execute("CREATE TABLE t(x)")
+        conn.execute("INSERT INTO t VALUES (1)")
+        conn.commit()
+        conn.close()
+        kept = backups.keep_before(db, "3.0")
+        self.assertEqual(sqlite3.connect(kept).execute("SELECT x FROM t").fetchone(), (1,))
+        self.assertIsNone(backups.keep_before(db, "3.0"))  # never overwritten
+        self.assertIsNone(backups.keep_before(folder / "missing.db", "3.0"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -20,14 +20,6 @@ from .config import APP_HOME, DB_PATH, FRONTEND_DIST
 from .conversations import NotFound
 from .drafts import draft_card_field, draft_player
 from .exporting import export_markdown
-from .combat import AreaRisk, CombatError, bonus_intent, combat_intent, end_intent, find_target, player_defaults, split_turn, suggest_fight
-from .combat import _picture_geometry as combat_geometry
-from .dnd5e import fight as fight5e
-from .maps import FEATURES as MAP_FEATURES
-from .maps import TILES as MAP_TILES
-from .maps import TYPES as MAP_TYPES
-from .maps import MapError, generate as generate_map
-from .maps import clean_tiles as clean_map_tiles
 from .jukebox import MOODS as MUSIC_MOODS
 from .jukebox import MusicError
 from .rulebooks import RulebookError, ocr_available, read_pdf, read_text
@@ -44,7 +36,7 @@ from .playerlore import parse_suggestions, suggest_prompt
 from .checks import roll_line
 from . import shop
 from . import resources
-from . import adventure, bestiary, mappaint, party, sheets, statusbook, wikiresearch
+from . import sheets, statusbook, wikiresearch
 from . import systems, worldtime
 from .engine import BusyError
 from .llm import LLMError
@@ -59,6 +51,10 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(messag
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    try:  # 3.0 removed the tabletop mode: the saves as they were are kept aside before it first opens them
+        backups.keep_before(DB_PATH, "3.0")
+    except Exception:  # noqa: BLE001 - a full disk must not stop the app from opening
+        logging.getLogger("rpg").exception("Could not copy the saves before the update")
     app.state.svc = Services()
     app.state.tasks = set()
     use_own_models(app.state.svc.settings)
@@ -294,18 +290,6 @@ async def scenario_start_sheet(scenario_id: int):
     return statusbook.start_sheet(scenario["data"])
 
 
-@app.post("/api/scenarios/{scenario_id}/companions")
-async def save_companions(scenario_id: int, body: dict[str, Any] = Body(...)):
-    """"Keep them on the card": the start screen's companion setup (names, looks, pictures) saved into the card."""
-    from .party import apply_companion_edits
-    scenario = svc().scenarios.get(scenario_id)
-    if not scenario:
-        raise NotFound(f"Scenario {scenario_id} not found")
-    data = {**scenario["data"], "name": scenario["name"]}
-    data["npcs"] = apply_companion_edits(data.get("npcs") or [], body.get("companions"))
-    return svc().scenarios.update(scenario_id, data)
-
-
 @app.post("/api/scenarios/{scenario_id}/systems/find")
 async def find_systems(scenario_id: int):
     """🔍 Find systems: the card's own sheet proposed from its text (catalog parsed, the rest read by the AI)."""
@@ -340,471 +324,11 @@ async def update_scenario(scenario_id: int, data: dict[str, Any] = Body(...)):
 _LIBRARY: dict = {}
 
 
-def library5e():
-    """The 5e library (SRD built in + the user's files in data/compendium/dnd5e), loaded on first use."""
-    from .dnd5e.library import default_library
-    if "lib" not in _LIBRARY:
-        lib = default_library(Path(DB_PATH).parent)
-        lib.load()
-        _LIBRARY["lib"] = lib
-    return _LIBRARY["lib"]
-
-
-@app.get("/api/library/5e")
-async def library_search(type: str = Query("spell"), q: str = Query(""), edition: str = Query("2014"), limit: int = Query(60), category: str = Query(""),
-                         hidden: bool = Query(False), cls: str = Query(""), max_level: int = Query(-1)):
-    lib = await asyncio.to_thread(library5e)
-    return {"results": lib.search(type, q, "2024" if edition == "2024" else "2014", max(1, min(500, limit)), category, include_hidden=hidden,
-                                  cls=cls, max_level=None if max_level < 0 else max_level)}
-
-
-@app.get("/api/library/5e/choices")
-async def library_choices():
-    """Your Library choices: hidden entries (kind|name|source) and the rules list of each book (2014, 2024 or both)."""
-    lib = await asyncio.to_thread(library5e)
-    return {**lib.choices, "books": lib.info.get("books", [])}
-
-
-@app.put("/api/library/5e/choices")
-async def library_save_choices(body: dict[str, Any] = Body(...)):
-    lib = await asyncio.to_thread(library5e)
-    return {**await asyncio.to_thread(lib.save_choices, body), "books": lib.info.get("books", [])}
-
-
-@app.get("/api/library/5e/details")
-async def library_details(type: str = Query(...), source: str = Query(...), name: str = Query(...)):
-    """What a class gives at each level, a race's traits, a background's skills, equipment and feature."""
-    from .dnd5e import details
-    return details.describe(await asyncio.to_thread(library5e), type, name, source)
-
-
-@app.get("/api/library/5e/entry")
-async def library_entry(type: str = Query(...), source: str = Query(...), name: str = Query(...)):
-    got = (await asyncio.to_thread(library5e)).get(type, source, name)
-    if not got:
-        raise NotFound("That entry is not in the library.")
-    return got
-
-
-@app.get("/api/library/5e/status")
-async def library_status():
-    lib = await asyncio.to_thread(library5e)
-    return {**lib.info, "folder": str(Path(DB_PATH).parent / "compendium" / "dnd5e")}
-
-
-@app.post("/api/library/5e/reload")
-async def library_reload():
-    _LIBRARY.pop("lib", None)
-    return await library_status()
-
-
-def _sheet_reply(state: dict, who: str = "") -> dict:
-    from .dnd5e.character import derive
-    from .dnd5e.store import char_of
-    char = char_of(state, who)
-    return {"character": char, "sheet": derive(char, library5e()) if char else None, "player": state.get("player"),
-            "who": who, "party": state.get("party"), "party5e_sheet": state.get("party5e_sheet")}
-
-
-def _edition(s, conv_id: int) -> str:
-    return "2024" if s.conversations.get(conv_id)["scenario"].get("system") == "dnd5e-2024" else "2014"
-
-
-def _check_who(s, conv_id: int, state: dict, who: str) -> None:
-    if who and who not in (state.get("party") or {}):
-        raise ValueError(f"{who} is not in your party.")
-
-
-@app.get("/api/conversations/{conv_id}/character")
-async def get_character(conv_id: int, who: str = Query("")):
-    s = svc()
-    s.conversations.get(conv_id)
-    from .dnd5e.store import pull_hp
-    state = s.conversations.get_state(conv_id)
-    pull_hp(state, who)
-    return await asyncio.to_thread(_sheet_reply, state, who)
-
-
-@app.patch("/api/conversations/{conv_id}/character")
-async def change_character(conv_id: int, body: dict[str, Any] = Body(...), who: str = Query("")):
-    """Add from the Library (drag and drop), remove, equip, pick, set: the numbers are worked out again.
-    who = a companion's name changes that companion's sheet."""
-    from .dnd5e import store
-    from .dnd5e.character import new_character
-    s = svc()
-    s.conversations.get(conv_id)
-    not_busy(conv_id)
-    state = s.conversations.get_state(conv_id)
-    _check_who(s, conv_id, state, who)
-    lib = await asyncio.to_thread(library5e)
-    store.pull_hp(state, who)
-    base = store.char_of(state, who) or new_character(_edition(s, conv_id))
-    store.put_char(state, who, store.apply_change(base, body.get("change") or {}, lib), lib)
-    s.conversations.save_state(conv_id, state)
-    return _sheet_reply(state, who)
-
-
-@app.get("/api/conversations/{conv_id}/character/builder")
-async def character_builder(conv_id: int, who: str = Query("")):
-    from .dnd5e import build, store
-    from .dnd5e.character import new_character
-    s = svc()
-    char = store.char_of(s.conversations.get_state(conv_id), who) or new_character(_edition(s, conv_id))
-    return {"steps": await asyncio.to_thread(build.builder_steps, char, library5e()), "methods": build.ABILITY_METHODS}
-
-
-@app.get("/api/conversations/{conv_id}/character/starting")
-async def character_starting(conv_id: int, who: str = Query("")):
-    """The class's and background's starting gear to choose from (or the class's gold instead), and your money."""
-    from .dnd5e import equipment, store
-    from .dnd5e.character import new_character
-    s = svc()
-    char = store.char_of(s.conversations.get_state(conv_id), who) or new_character(_edition(s, conv_id))
-    return await asyncio.to_thread(equipment.starting_options, library5e(), char)
-
-
-@app.get("/api/conversations/{conv_id}/character/levelup")
-async def character_levelup_plan(conv_id: int, who: str = Query("")):
-    from .dnd5e import build, store
-    char = store.char_of(svc().conversations.get_state(conv_id), who)
-    if not char:
-        raise ValueError("This sheet is not a 5e sheet yet.")
-    return await asyncio.to_thread(build.level_up_plan, char, library5e())
-
-
-@app.get("/api/conversations/{conv_id}/character/levels")
-async def character_levels(conv_id: int, who: str = Query("")):
-    """📜 The 20 levels of this character's class: features, proficiency, slots, the class's columns, spells and uses."""
-    from .dnd5e import levels, store
-    char = store.char_of(svc().conversations.get_state(conv_id), who)
-    if not char:
-        raise ValueError("This sheet is not a 5e sheet yet.")
-    return await asyncio.to_thread(levels.progression, char, library5e())
-
-
-@app.post("/api/conversations/{conv_id}/character/levelup")
-async def character_levelup(conv_id: int, body: dict[str, Any] = Body(...), who: str = Query("")):
-    """Level up: HP (average or a roll), the class table's new features, and the player's choices."""
-    from .dnd5e import build, store
-    s = svc()
-    not_busy(conv_id)
-    state = s.conversations.get_state(conv_id)
-    store.pull_hp(state, who)
-    char = store.char_of(state, who)
-    if not char:
-        raise ValueError("This sheet is not a 5e sheet yet.")
-    lib = await asyncio.to_thread(library5e)
-    store.put_char(state, who, build.apply_level_up(char, body.get("answers") or {}, lib), lib)
-    s.conversations.save_state(conv_id, state)
-    return _sheet_reply(state, who)
-
-
-@app.post("/api/conversations/{conv_id}/character/convert")
-async def character_convert(conv_id: int):
-    """Turn a game's free-form sheet into a 5e sheet: class, race, background and items matched in the Library."""
-    from .dnd5e import store
-    s = svc()
-    not_busy(conv_id)
-    state = s.conversations.get_state(conv_id)
-    lib = await asyncio.to_thread(library5e)
-    store.put_char(state, "", store.convert(state, lib, _edition(s, conv_id)), lib)
-    s.conversations.save_state(conv_id, state)
-    return _sheet_reply(state)
-
-
-@app.post("/api/conversations/{conv_id}/character/party/auto")
-async def character_party_auto(conv_id: int, body: dict[str, Any] = Body(default={})):
-    """The system builds the companions' 5e sheets around the hero (front-liner, healer, spellcaster, support).
-    name = only that companion; otherwise every companion still without a sheet (or all, with "all": true)."""
-    from . import party
-    from .dnd5e import party5e, store
-    s = svc()
-    not_busy(conv_id)
-    conv = s.conversations.get(conv_id)
-    state = s.conversations.get_state(conv_id)
-    if state.get("party_mode") != "companions":
-        raise ValueError("This game is played solo.")
-    hero = state.get("character5e")
-    if not hero or not hero.get("cls"):
-        raise ValueError("Build your own hero first: the companions are chosen around your class.")
-    lib = await asyncio.to_thread(library5e)
-    only = str(body.get("name") or "")
-    comps = [c for c in party.companions(conv["scenario"]) if c["name"] in (state.get("party") or {})]
-    keep = {} if body.get("all") else {c["name"]: store.char_of(state, c["name"]) for c in comps}
-    for name, char in party5e.auto_build_all(comps, hero, lib, only=only, keep=keep).items():
-        store.put_char(state, name, char, lib)
-    s.conversations.save_state(conv_id, state)
-    return _sheet_reply(state)
-
-
-@app.post("/api/conversations/{conv_id}/character/use")
-async def use_character_feature(conv_id: int, body: dict[str, Any] = Body(...)):
-    """A feature with uses (Second Wind, Action Surge, Rage…): spent, applied, and told to the Aedo."""
-    from .dnd5e import store
-    s = svc()
-    s.conversations.get(conv_id)
-    lib = await asyncio.to_thread(library5e)
-
-    def prepare(st):
-        if not st.get("character5e"):
-            raise ValueError("This game has no 5e sheet.")
-        store.pull_hp(st, "")
-        st["character5e"], line = store.use_feature(st["character5e"], str(body.get("name", "")), lib,
-                                                    amount=as_int(body.get("amount"), 0) or None)  # points from a pool (Lay on Hands, Ki)
-        store.sync_player(st, lib)
-        return st, line
-
-    return stream_response(s.engine.send(conv_id, "", prepare=prepare))
-
-
-@app.post("/api/scenarios/{scenario_id}/companions/draft")
-async def draft_companions(scenario_id: int):
-    """✨ Write companions: 3 new characters who fit the card, with fight sheets (you edit them before saving)."""
-    card = svc().scenarios.get(scenario_id)
-    if not card:
-        raise NotFound(f"Scenario {scenario_id} not found")
-    got = await party.draft(svc().llm, {**card["data"], "name": card["name"]})
-    if not got:
-        raise ValueError("The model did not write usable companions. Try again.")
-    return {"companions": got}
-
-
 @app.delete("/api/scenarios/{scenario_id}")
 async def delete_scenario(scenario_id: int):
     if not svc().scenarios.delete(scenario_id):
         raise NotFound(f"Scenario {scenario_id} not found")
     return {"deleted": True}
-
-
-# ------------------------------------------------------------------ combat
-@app.get("/api/conversations/{conv_id}/combat/defaults")
-async def combat_defaults(conv_id: int, system: str = Query("d20")):
-    """The player's fight numbers taken from the sheet (the start form shows them so you can change them)."""
-    return player_defaults(svc().conversations.get_state(conv_id), system)
-
-
-@app.post("/api/conversations/{conv_id}/combat/suggest")
-async def combat_suggest(conv_id: int, body: dict[str, Any] = Body(default={})):
-    """The AI reads the last messages and proposes the enemies (you confirm them in the form)."""
-    s = svc()
-    system = body.get("system", "d20")
-    adv = s.conversations.get(conv_id)["scenario"].get("adventure") or {}
-    state = s.conversations.get_state(conv_id)
-    scene_foes = adventure.combat_enemies(adv, state)
-    if scene_foes and system == "d20":  # the adventure says who is here: no need to ask the model
-        battle = adventure.battle_map(adv, state)
-        if battle is None and adventure.get_scene(adv, (state.get("adventure") or {}).get("scene", "")):
-            battle = (await asyncio.to_thread(_paint_scene_map, conv_id))["battle"]  # no map for this scene: paint one
-        return {"system": system, "enemies": scene_foes, "map": None, "battle": battle, "from_scene": True}
-    msgs = s.conversations.list_messages(conv_id)[-6:]
-    scene = "\n\n".join(f"{'PLAYER' if m['role'] == 'user' else 'GM'}: {m['content']}" for m in msgs)
-    rules = ""
-    scenario = s.conversations.get(conv_id)["scenario"]
-    ids = s.rulebooks.ready_ids(scenario.get("rulebooks") or [])
-    if ids:
-        found = await s.rulebooks.search(ids, msgs[-1]["content"] if msgs else "", k=2)
-        rules = "\n\n".join(f"{f['heading']}: {f['text']}" for f in found)
-    return {"system": system, **(await suggest_fight(s.llm, system, scene, rules))}
-
-
-@app.post("/api/conversations/{conv_id}/combat")
-async def combat_action(conv_id: int, body: dict[str, Any] = Body(...)):
-    """start | act | enemies | end. The app rolls, updates the fight, and sends the result to the GM, who narrates it."""
-    s = svc()
-    action = body.get("action")
-    if action == "start":
-        fight_map = body.get("map") if isinstance(body.get("map"), dict) else None
-        if fight_map and fight_map.get("tiles") and not fight_map.get("background"):
-            fight_map = await asyncio.to_thread(_paint_fight_map, fight_map)  # the little tile map becomes a painted picture
-
-        def prepare(st):
-            card = s.conversations.get(conv_id)["scenario"]
-            allies = (body.get("allies") or []) + party.allies(st, card)  # companions always join
-            new, line = s.combat.start(st, body.get("system", "d20"), BESTIARY.enrich(body.get("enemies") or []),
-                                       allies, body.get("player") or {}, body.get("grid") or {},
-                                       fight_map,
-                                       body.get("near") if isinstance(body.get("near"), list) else None)
-            if body.get("scene"):  # this scene's fight happened: the chat stops offering it
-                adv_st = new.setdefault("adventure", {"scene": "", "visited": [], "xp_given": []})
-                adv_st.setdefault("fought", []).append(str(body["scene"])[:60])
-            fight5e.auto_reactions(new, library5e())  # 🛡 Shield / 🌀 Uncanny Dodge on enemy turns, when the sheet has them
-            return new, line
-    elif action == "act":
-        def prepare(st):
-            out = s.combat.player_action(st, body.get("move", "attack"), str(body.get("target", "")),
-                                         str(body.get("advantage", "")), str(body.get("ability", "")))
-            fight5e.settle_auto(out[0], library5e())
-            return out
-    elif action == "step":  # one part of the player's turn (attack, bonus strike, dodge…): rolled at once, no reply yet
-        not_busy(conv_id)
-        state = s.conversations.get_state(conv_id)
-        if body.get("move") == "use":  # an option from the 5e list (Dash, Grapple, Second Wind, a spell…)
-            state, line = await asyncio.to_thread(_use_option, s, state, str(body.get("option", "")), str(body.get("target", "")),
-                                                  str(body.get("advantage", "")), as_int(body.get("slot"), 0) or None,
-                                                  as_int(body.get("amount"), 0) or None, body.get("risk") is True)
-        else:
-            state, line = s.combat.player_step(state, str(body.get("move", "attack")), str(body.get("target", "")),
-                                               str(body.get("advantage", "")), str(body.get("ability", "")))
-        s.conversations.save_state(conv_id, state)
-        return {"state": state, "line": line}
-    elif action == "describe":  # "Want to describe it?": the player's words under the part of the turn just played
-        not_busy(conv_id)
-        state = s.combat.describe_last(s.conversations.get_state(conv_id), str(body.get("text", "")))
-        s.conversations.save_state(conv_id, state)
-        return {"state": state}
-    elif action == "move":  # the player walks on the map (own turn, up to their speed); no reply from the GM
-        not_busy(conv_id)
-        state = s.combat.move_player(s.conversations.get_state(conv_id), body.get("x"), body.get("y"))
-        s.conversations.save_state(conv_id, state)
-        return {"state": state}
-    elif action == "auto":  # turn an automatic reaction on or off (🛡 Shield, 🌀 Uncanny Dodge)
-        not_busy(conv_id)
-        state = s.conversations.get_state(conv_id)
-        auto = (state.get("combat") or {}).setdefault("auto_reactions", {})
-        if str(body.get("key")) in ("shield", "uncanny"):
-            auto[str(body["key"])] = bool(body.get("on"))
-        s.conversations.save_state(conv_id, state)
-        return {"state": state}
-    elif action == "enemies":
-        def prepare(st):
-            out = s.combat.enemies_act(st)
-            fight5e.settle_auto(out[0], library5e())
-            return out
-    elif action == "end":
-        prepare = lambda st: s.combat.end(st, str(body.get("reason", "")))  # noqa: E731
-    else:
-        raise CombatError("Unknown combat action.")
-    return stream_response(s.engine.send(conv_id, str(body.get("text", "")), prepare=prepare))
-
-
-def _use_option(s, state: dict, option_id: str, target: str, advantage: str, slot: int | None = None, amount: int | None = None,
-                risk: bool = False):
-    return fight5e.cast_in_fight(s.combat, state, library5e(), option_id, target, advantage, slot, amount, risk)
-
-
-@app.get("/api/conversations/{conv_id}/combat/options")
-async def combat_options(conv_id: int):
-    """The 5e options for this turn, by cost (action, bonus action, reaction, free), and what is already spent."""
-    from .dnd5e import actions
-    from .dnd5e.character import derive as derive5e
-    state = svc().conversations.get_state(conv_id)
-    char = state.get("character5e")
-    if not char:
-        return {"groups": None}
-    combat = state.get("combat") or {}
-    lib = library5e()
-    sheet = await asyncio.to_thread(derive5e, char, lib)
-    return {"groups": await asyncio.to_thread(actions.options, char, lib), "spent": combat.get("spent") or {},
-            "extra_actions": combat.get("extra_actions", 0), "reaction_used": combat.get("reaction_round") == combat.get("round"),
-            "slots_left": sheet.get("slots_left", {}), "pact_left": sheet.get("pact_left", 0),
-            "pact_level": (sheet.get("pact") or {}).get("level", 0), "auto": combat.get("auto_reactions") or {},
-            "can_smite": bool((combat.get("last_hit") or {}).get("melee"))}
-
-
-def _guess_kind(tiles: list[str]) -> str:
-    text = "".join(tiles)
-    count = {ch: text.count(ch) for ch in "#T~:"}
-    if count[":"]:
-        return "road"
-    if count["~"] > len(text) // 20:
-        return "river"
-    if count["#"] > len(text) // 3:
-        return "dungeon"
-    return "forest" if count["T"] > len(text) // 8 else "field"
-
-
-def _paint_fight_map(fight_map: dict) -> dict:
-    """Paint a tile map (Combat tab's generated or saved map) as a picture lined up with its squares."""
-    try:
-        tiles = clean_map_tiles(fight_map["tiles"])
-        kind = str(fight_map.get("type") or "")
-        kind = kind if kind in MAP_TYPES else _guess_kind(tiles)
-        url = f"/api/uploads/{save_upload(mappaint.paint(tiles, kind, len(''.join(tiles))), UPLOAD_DIR)}"
-    except Exception:  # noqa: BLE001 - a picture is a nicety: the fight still runs on the plain tiles
-        logging.getLogger("rpg").exception("could not paint the battle map")
-        return fight_map
-    return {**fight_map, "tiles": tiles, "background": url, "geom": mappaint.geometry(tiles), "painted": True}
-
-
-def _paint_scene_map(conv_id: int, kind: str = "", seed: int | None = None, scene_id: str = "") -> dict:
-    """Paint a map for an adventure scene that has none, and keep it in the card (and this game) as the scene's map."""
-    import random as _r
-    s = svc()
-    conv = s.conversations.get(conv_id)
-    adv = conv["scenario"].get("adventure") or {}
-    state = s.conversations.get_state(conv_id)
-    scene = adventure.get_scene(adv, scene_id or (state.get("adventure") or {}).get("scene", ""))
-    if not scene:
-        raise HTTPException(404, "There is no adventure scene to paint a map for.")
-    kind = kind if kind in MAP_TYPES else adventure.pick_kind(scene)
-    seed = seed if isinstance(seed, int) else _r.randrange(1_000_000)
-    tiles = generate_map(kind, 24, 16, seed)
-    url = f"/api/uploads/{save_upload(mappaint.paint(tiles, kind, seed), UPLOAD_DIR)}"
-    new_adv = adventure.add_painted_map(adv, scene["id"], kind, tiles, url, mappaint.geometry(tiles))
-    s.conversations.set_adventure(conv_id, new_adv)
-    if conv.get("scenario_id"):
-        card = s.scenarios.get(conv["scenario_id"])
-        if card:
-            card_adv = card["data"].get("adventure") or {}
-            if adventure.get_scene(card_adv, scene["id"]):
-                s.scenarios.update(card["id"], {**card["data"], "name": card["name"],
-                                                "adventure": adventure.add_painted_map(card_adv, scene["id"], kind, tiles, url,
-                                                                                       mappaint.geometry(tiles))})
-    return {"battle": adventure.battle_map(new_adv, state), "kind": kind, "seed": seed, "scene": scene["id"]}
-
-
-@app.post("/api/conversations/{conv_id}/adventure/paint-map")
-async def adventure_paint_map(conv_id: int, body: dict[str, Any] = Body(default={})):
-    """🎨 Paint a map for the current scene (or a new one: 🎲), like the map sites do, and use it for the fight."""
-    seed = body.get("seed")
-    return await asyncio.to_thread(_paint_scene_map, conv_id, str(body.get("kind") or ""),
-                                   int(seed) if str(seed or "").isdigit() else None, str(body.get("scene") or ""))
-
-
-@app.post("/api/conversations/{conv_id}/combat/paint-map")
-async def combat_paint_map(conv_id: int, body: dict[str, Any] = Body(default={})):
-    """A fight running on a plain grid gets a painted map: everyone is placed again on it."""
-    s = svc()
-    if s.engine.is_busy(conv_id):
-        raise CombatError("Wait for the current reply to finish.")
-    state = s.conversations.get_state(conv_id)
-    combat = state.get("combat") or {}
-    if not combat.get("active"):
-        raise CombatError("There is no fight going on.")
-    adv = s.conversations.get(conv_id)["scenario"].get("adventure") or {}
-    if adventure.get_scene(adv, (state.get("adventure") or {}).get("scene", "")):
-        battle = (await asyncio.to_thread(_paint_scene_map, conv_id, str(body.get("kind") or "")))["battle"]
-        state = s.conversations.get_state(conv_id)
-        combat = state["combat"]
-    else:
-        import random as _r
-        kind = str(body.get("kind") or "")
-        g = combat["grid"]
-        tiles = g.get("tiles") or generate_map(kind if kind in MAP_TYPES else "field", min(24, g["w"]), min(24, g["h"]),
-                                               _r.randrange(1_000_000))
-        battle = await asyncio.to_thread(_paint_fight_map, {"tiles": tiles, "type": kind, "name": g.get("name") or ""})
-    tiles = battle.get("tiles") or []
-    w, h = (len(tiles[0]), len(tiles)) if tiles else (battle["w"], battle["h"])
-    combat["grid"] = {"w": w, "h": h, "tiles": tiles, "background": battle.get("background", ""),
-                      "name": str(battle.get("name") or "")[:60], "painted": bool(battle.get("painted")),
-                      **combat_geometry(battle)}
-    for c in combat["combatants"]:
-        c["x"], c["y"] = -1, -1
-    near = battle.get("near")
-    s.combat._place(combat["combatants"], w, h, tiles, tuple(near) if near else None)
-    s.conversations.save_state(conv_id, state)
-    return {"state": state}
-
-
-@app.patch("/api/conversations/{conv_id}/combat/{cid}")
-async def combat_edit(conv_id: int, cid: str, body: dict[str, Any] = Body(...)):
-    """Change HP, conditions or a position by hand (no message is sent)."""
-    s = svc()
-    if s.engine.is_busy(conv_id):
-        raise CombatError("Wait for the current reply to finish.")
-    state = s.combat.edit(s.conversations.get_state(conv_id), cid, body.get("hp"), body.get("conditions"), body.get("x"), body.get("y"))
-    s.conversations.save_state(conv_id, state)
-    return state
 
 
 # ------------------------------------------------------------------ jukebox
@@ -880,57 +404,6 @@ async def music_file(name: str):
     if not path:
         raise HTTPException(status_code=404, detail="Song not found")
     return FileResponse(path, headers={"Cache-Control": "public, max-age=31536000, immutable", "Accept-Ranges": "bytes"})
-
-
-# ------------------------------------------------------------------ battle maps
-@app.exception_handler(MapError)
-async def _map_error(_: Request, exc: MapError):
-    return JSONResponse({"detail": str(exc)}, status_code=400)
-
-
-@app.get("/api/maps")
-async def list_maps():
-    """Your saved maps, plus what the editor and generators offer."""
-    return {"maps": svc().maps.list(), "types": list(MAP_TYPES), "features": list(MAP_FEATURES),
-            "tiles": {k: v["name"] for k, v in MAP_TILES.items()}}
-
-
-@app.post("/api/maps/generate")
-async def make_map(body: dict[str, Any] = Body(default={})):
-    """A map made by code from a type (forest, dungeon...). Same seed, same map."""
-    import random as _r
-    seed = body.get("seed")
-    seed = int(seed) if str(seed or "").lstrip("-").isdigit() else _r.randrange(1_000_000)
-    tiles = generate_map(str(body.get("type", "field")), int(body.get("w", 12) or 12), int(body.get("h", 8) or 8), seed,
-                         [f for f in body.get("features", []) if isinstance(f, str)])
-    return {"tiles": tiles, "seed": seed}
-
-
-@app.post("/api/maps")
-async def create_map(body: dict[str, Any] = Body(...)):
-    return svc().maps.save(body)
-
-
-@app.put("/api/maps/{map_id}")
-async def update_map(map_id: int, body: dict[str, Any] = Body(...)):
-    return svc().maps.save(body, map_id)
-
-
-@app.delete("/api/maps/{map_id}")
-async def delete_map(map_id: int):
-    svc().maps.delete(map_id)
-    return {"deleted": True}
-
-
-@app.exception_handler(CombatError)
-async def _combat_error(_: Request, exc: CombatError):
-    return JSONResponse({"detail": str(exc)}, status_code=400)
-
-
-@app.exception_handler(AreaRisk)
-async def _area_risk(_: Request, exc: AreaRisk):
-    """The spell's area would catch the caster or an ally: the page asks, then sends it again with `risk`."""
-    return JSONResponse({"detail": str(exc), "confirm": "risk", "who": exc.who}, status_code=409)
 
 
 # ------------------------------------------------------------------ rulebooks
@@ -1215,160 +688,6 @@ async def recap(conv_id: int):
     return {"text": await svc().cantos.recap(conv_id, conv["title"], conv["summary"], language)}
 
 
-BESTIARY = bestiary.Bestiary(Path(DB_PATH).parent / "bestiary")
-
-
-@app.get("/api/bestiary")
-async def bestiary_list():
-    """🐉 Every monster sheet (backend/data/bestiary, one file per monster)."""
-    return {"monsters": BESTIARY.list(), "books": BESTIARY.books(), "folder": str(BESTIARY.folder)}
-
-
-@app.get("/api/bestiary/find")
-async def bestiary_find(name: str = Query("")):
-    """The sheet for an enemy's name ("Goblins" finds Goblin), with the numbers a fight uses."""
-    m = BESTIARY.find(name)
-    return {"monster": m, "combat": bestiary.combat_numbers(m) if m else None}
-
-
-@app.post("/api/bestiary")
-async def bestiary_save(body: dict[str, Any] = Body(...)):
-    return BESTIARY.save(body.get("monster") or {}, str(body.get("old_id") or ""))
-
-
-@app.post("/api/bestiary/open")
-async def bestiary_open(body: dict[str, Any] = Body(default={})):
-    """Open the Bestiary's folder (or one book's) in Windows Explorer."""
-    folder = BESTIARY.folder / bestiary.book_folder(str(body.get("book") or ""))
-    folder.mkdir(parents=True, exist_ok=True)
-    if os.name == "nt":
-        os.startfile(str(folder))  # noqa: S606
-    return {"folder": str(folder)}
-
-
-@app.delete("/api/bestiary/{monster_id:path}")
-async def bestiary_delete(monster_id: str):
-    BESTIARY.delete(monster_id)
-    return {"deleted": True}
-
-
-@app.post("/api/bestiary/import")
-async def bestiary_import(request: Request, replace: bool = Query(False), book: str = Query("")):
-    """Read stat blocks from a text, Markdown or PDF (a book's monster appendix). Sheets already here are kept unless
-    `replace`."""
-    data = await read_body(request, "rulebook")
-    if data[:5] == b"%PDF-":
-        pages, _ = await asyncio.to_thread(read_pdf, data)
-        text = "\n".join(pages)
-    else:
-        text = "\n".join(read_text(data))
-    return _store_monsters(text, replace, book)
-
-
-def _store_monsters(text: str, replace: bool = False, book: str = "") -> dict:
-    """Every stat block in the text, saved in the book's own folder (bestiary/<book>/)."""
-    added, kept = [], []
-    book = bestiary.book_folder(book)
-    have = {(m["book"], bestiary.slug(m["name"])) for m in BESTIARY.list()}
-    for m in bestiary.parse_statblocks(text):
-        if (book, bestiary.slug(m["name"])) in have and not replace:
-            kept.append(m["name"])
-            continue
-        BESTIARY.save({**m, "book": book})
-        added.append(m["name"])
-    return {"added": added, "kept": kept, "book": book}
-
-
-@app.post("/api/scenarios/{scenario_id}/adventure/import")
-async def import_adventure(scenario_id: int, request: Request, part: str = Query(""), filename: str = Query("")):
-    """A published adventure (PDF, .txt or .md as the raw body, or pasted text) split into scenes and added to the card.
-    The book stays on this PC; the card editor then shows the scenes for checking."""
-    s = svc()
-    card = s.scenarios.get(scenario_id)
-    if not card:
-        raise NotFound(f"Scenario {scenario_id} not found")
-    data = await read_body(request, "rulebook")
-    if not data.strip():
-        raise HTTPException(400, "The text is empty.")
-    if data[:5] == b"%PDF-" or filename.lower().endswith(".pdf"):
-        pages, _info = await asyncio.to_thread(read_pdf, data)
-        text = "\n".join(pages)
-    else:
-        text = "\n".join(read_text(data))
-    found = await asyncio.to_thread(adventure.split_adventure, text, part.strip()[:80])
-    book = re.sub(r"\.(md|txt|pdf)$", "", filename, flags=re.I) if filename and filename != "pasted.txt" else card["name"]
-    monsters = await asyncio.to_thread(_store_monsters, text, False, book)  # the book's stat blocks: bestiary/<book>/
-    for sc in found["scenes"]:
-        sc["enemies"] = [{**e, **{k: v for k, v in bestiary.combat_numbers(m).items() if k in ("hp", "ac", "attack_bonus", "damage", "init_bonus")}}
-                         if (m := BESTIARY.find(e["name"])) else e for e in sc["enemies"]]
-    if not found["scenes"] and not found["background"]:
-        raise HTTPException(422, "No scenes were found in this text. Headings like '1. Cave Mouth' or 'Goblin Ambush' are needed.")
-    d = dict(card["data"])
-    d["adventure"] = adventure.merge(d.get("adventure"), found, title=card["name"])
-    names = {n["name"].lower() for n in d.get("npcs") or []}
-    added = []
-    for n in found["npcs"]:
-        if n["name"].lower() not in names:
-            d.setdefault("npcs", []).append({"name": n["name"], "description": n["description"], "met": False})
-            added.append(n["name"])
-    first = next((x for x in found["scenes"] if x["read_aloud"]), None)
-    if first and not str(d.get("opening_message") or "").strip():
-        d["opening_message"] = first["read_aloud"]
-    updated = s.scenarios.update(scenario_id, {**d, "name": card["name"]})
-    return {"card": updated, "report": {
-        "scenes": len(found["scenes"]), "read_aloud": sum(1 for x in found["scenes"] if x["read_aloud"]),
-        "checks": sum(len(x["checks"]) for x in found["scenes"]), "enemies": sum(len(x["enemies"]) for x in found["scenes"]),
-        "npcs": added, "background": bool(found["background"]), "monsters": len(monsters["added"])}}
-
-
-@app.post("/api/conversations/{conv_id}/adventure/scene")
-async def adventure_scene(conv_id: int, data: dict[str, Any] = Body(...)):
-    """Go to a scene by hand (the Adventure tab's "Go here")."""
-    s = svc()
-    adv = s.conversations.get(conv_id)["scenario"].get("adventure") or {}
-    state = s.conversations.get_state(conv_id)
-    if not adventure.get_scene(adv, str(data.get("scene") or "")):
-        raise HTTPException(404, "This card has no such scene.")
-    adventure.move(adv, state, str(data["scene"]))
-    s.conversations.save_state(conv_id, state)
-    return {"state": state}
-
-
-@app.post("/api/conversations/{conv_id}/adventure/no-fight")
-async def adventure_no_fight(conv_id: int, data: dict[str, Any] = Body(...)):
-    """"Not now" on a fight offer: this scene's fight is not offered again (it can still start from the Combat tab)."""
-    s = svc()
-    state = s.conversations.get_state(conv_id)
-    st = state.setdefault("adventure", {"scene": "", "visited": [], "xp_given": []})
-    scene = str(data.get("scene") or "")[:60]
-    if scene and scene not in st.setdefault("fought", []):
-        st["fought"].append(scene)
-    s.conversations.save_state(conv_id, state)
-    return {"state": state}
-
-
-@app.post("/api/conversations/{conv_id}/adventure/xp")
-async def adventure_xp(conv_id: int, data: dict[str, Any] = Body(...)):
-    """Give a scene's XP award once: it is added to the sheet's XP field."""
-    s = svc()
-    adv = s.conversations.get(conv_id)["scenario"].get("adventure") or {}
-    scene = adventure.get_scene(adv, str(data.get("scene") or ""))
-    if not scene or not scene["xp"]:
-        raise HTTPException(404, "This scene has no XP award.")
-    state = s.conversations.get_state(conv_id)
-    st = state.setdefault("adventure", {"scene": "", "visited": [], "xp_given": []})
-    if scene["id"] in st.setdefault("xp_given", []):
-        return {"state": state, "xp": 0}
-    status = state.setdefault("card_status", {})
-    key = next((k for k in status if k.strip().lower() in ("xp", "exp", "experience")), "XP")
-    try:
-        before = int(re.sub(r"[^0-9-]", "", str(status.get(key) or "0")) or 0)
-    except ValueError:
-        before = 0
-    status[key] = str(before + scene["xp"])
-    st["xp_given"].append(scene["id"])
-    s.conversations.save_state(conv_id, state)
-    return {"state": state, "xp": scene["xp"], "total": status[key]}
 
 
 @app.get("/api/sheet-templates")
@@ -1970,10 +1289,8 @@ async def create_conversation(body: dict[str, Any] = Body(default={})):
     player = body.get("player") if isinstance(body.get("player"), dict) else None
     conv = svc().conversations.create(scenario, title=str(body.get("title", "")), player_name=body.get("player_name"),
                                       start=str(body.get("start") or ""),
-                                      party_mode=str(body.get("party") or ""),
                                       player=player, setup=str(body.get("setup") or ""),
                                       card_status=body.get("card_status") if isinstance(body.get("card_status"), dict) else None,
-                                      companions=body.get("companions") if isinstance(body.get("companions"), list) else None,
                                       abilities=body.get("abilities") if isinstance(body.get("abilities"), list) else None,
                                       systems_state=body.get("systems_state") if isinstance(body.get("systems_state"), dict) else None,
                                       player_lore=body.get("player_lore") if isinstance(body.get("player_lore"), list) else None,
@@ -2191,21 +1508,7 @@ async def delete_conversation(conv_id: int):
 async def chat(conv_id: int, body: dict[str, Any] = Body(...)):
     s = svc()
     s.conversations.get(conv_id)
-    text = str(body.get("content", ""))
-    combat = s.conversations.get_state(conv_id).get("combat") or {}
-    intent = combat_intent(combat, text)
-    if intent:  # "I swing at the goblin's neck" / "/attack goblin 2": the app rolls it, the GM narrates it in the player's words
-        move, target, words = intent  # a typed message is the whole turn: the action, a bonus strike if named, then the turn ends
-        moves, bonus_target = [move], ""
-        if move == "attack" and bonus_intent(text):
-            act_words, bonus_words = split_turn(words)
-            target = find_target(combat, act_words) or target
-            bonus_target = find_target(combat, bonus_words) if bonus_words else ""
-            moves.append("bonus_attack")
-        return stream_response(s.engine.send(conv_id, words, prepare=lambda st: s.combat.player_turn(st, moves, target, "", bonus_target)))
-    if combat.get("active") and end_intent(text):  # "/end" or "I end my turn": the parts already played are narrated, others act
-        return stream_response(s.engine.send(conv_id, text, prepare=lambda st: s.combat.player_action(st, "end")))
-    return stream_response(s.engine.send(conv_id, text))
+    return stream_response(s.engine.send(conv_id, str(body.get("content", ""))))
 
 
 @app.post("/api/conversations/{conv_id}/check")
@@ -2222,9 +1525,6 @@ async def roll_check(conv_id: int, body: dict[str, Any] = Body(...)):
     mode = str(body.get("mode", ""))
     not_busy(conv_id)
     state = s.conversations.get_state(conv_id)
-    if (state.get("combat") or {}).get("active"):
-        s.combat.use_reaction(state)  # one check per round in a fight
-        s.conversations.save_state(conv_id, state)
     line = roll_line(s.dice, state, asked[index], mode if mode in ("advantage", "disadvantage") else "")
     return stream_response(s.engine.send(conv_id, line))
 
@@ -2261,8 +1561,6 @@ async def use_ability(conv_id: int, body: dict[str, Any] = Body(...)):
     """Use an ability from the sheet outside a fight: the app pays its cost, rolls it and tells the GM."""
     s = svc()
     state = s.conversations.get_state(conv_id)
-    if (state.get("combat") or {}).get("active"):
-        raise ValueError("A fight is going on: use the ability from the Combat tab.")
     ability = next((a for a in state.get("abilities") or [] if a["id"] == str(body.get("ability", ""))), None)
     if not ability:
         raise ValueError("That ability is not on your sheet.")

@@ -3,7 +3,6 @@ import random
 import unittest
 
 from app import resources as R
-from app.combat import CombatEngine
 from app.dice import DiceRoller
 from app.state import new_state, normalize_state
 from tests.test_core import FakeLLM, collect, make_services, new_game
@@ -53,40 +52,6 @@ class PoolTests(unittest.TestCase):
         self.assertEqual(R.apply_tracker(st, [{"resource": "aura", "delta": -4, "reason": "barrier"}]), ["Aura -4 → 6/10 (barrier)"])
         self.assertEqual(R.apply_tracker(st, [{"resource": "Aura", "delta": 50}]), ["Aura +4 → 10/10"])
         self.assertIn("Out of", R.gm_notes({"resources": {"Ki": {"current": 0, "max": 5}}}, []))
-
-
-class CombatTests(unittest.TestCase):
-    def setUp(self):
-        self.engine = CombatEngine(DiceRoller(random.Random(4)), random.Random(4))
-        self.st = player_state()
-
-    def start(self, enemies):
-        st, _ = self.engine.start(self.st, "d20", enemies, player={"init_bonus": 20})
-        return st
-
-    def test_player_ability_spends_and_hits(self):
-        st = self.start([{"name": "Wolf", "hp": 30, "ac": 5, "attack_bonus": 0, "damage": "1d2"}])
-        wolf = next(c for c in st["combat"]["combatants"] if c["side"] == "enemy")
-        st, text = self.engine.player_action(st, "ability", wolf["id"], "", st["abilities"][0]["id"])
-        self.assertIn("Kaela uses Fire Bolt on Wolf", text)
-        self.assertEqual(st["resources"]["Mana"]["current"], 15 + 1)  # 5 spent, then 1 back at the new round
-        self.assertIn("\U0001F504 Mana 16/20", text)
-        st["resources"]["Mana"]["current"] = 2
-        with self.assertRaises(ValueError):
-            self.engine.player_action(st, "ability", wolf["id"], "", st["abilities"][0]["id"])
-
-    def test_enemy_caster_spends_then_falls_back(self):
-        st = self.start([{"name": "Cultist", "hp": 50, "ac": 30, "attack_bonus": 30, "damage": "1d2", "range": 12, "mp": 6,
-                          "spell": {"name": "Shadow Bolt", "cost": 4, "damage": "1d4", "range": 12}}])
-        st["player"]["hp"] = {"current": 500, "max": 500}
-        me = next(c for c in st["combat"]["combatants"] if c["side"] == "player")
-        me["hp"] = me["max_hp"] = 500
-        st, first = self.engine.player_action(st, "dodge")
-        self.assertIn("casts Shadow Bolt at Kaela", first)
-        self.assertIn("(Mana 2/6)", first)
-        st, second = self.engine.player_action(st, "dodge")
-        self.assertNotIn("casts Shadow Bolt", second)
-        self.assertIn("no more Shadow Bolt", second)
 
 
 class GameTests(unittest.IsolatedAsyncioTestCase):

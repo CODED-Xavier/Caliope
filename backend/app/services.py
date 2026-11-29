@@ -10,9 +10,7 @@ from .util import set_chars_per_token
 from .dice import DiceRoller
 from .engine import ChatEngine
 from .llm import LLMClient
-from .combat import CombatEngine
 from .jukebox import MusicLibrary
-from .maps import MapRepository
 from .memory import MemoryManager
 from .rulebooks import RulebookRepository
 from .runtime import EngineManager
@@ -39,8 +37,6 @@ class Services:
         self.skills = SkillManager(self.db, Path(skills_dir), self.llm, self.settings.all)
         self.dice = DiceRoller()
         self.rulebooks = RulebookRepository(self.db, self.llm, self.settings.all)
-        self.combat = CombatEngine(self.dice)
-        self.maps = MapRepository(self.db)
         self.music = MusicLibrary(self.db, Path(db_path).parent / "music")
         self.runtime = EngineManager(self.settings.all)
         self.muse = Muse(self.db, self.llm, self.settings.all)

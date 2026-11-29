@@ -20,7 +20,6 @@ from .db import Database
 from .portraits import _url, normalize_portraits  # noqa: F401  (kept here for older imports)
 from .routes import normalize_default, normalize_starts
 from .places import normalize_places
-from .adventure import normalize_adventure
 from .status import split_template
 from .util import extract_json, now, slugify, truncate
 from .worldtime import normalize_calendar
@@ -113,7 +112,6 @@ STORY_LENGTHS = {"open": "", "one-shot": "a one-shot (one sitting, about 15-30 r
                  "short": "a short story (about 30-60 replies)", "long": "a long campaign (many chapters)"}
 
 
-SYSTEMS = ("dnd5e-2014", "dnd5e-2024")
 
 
 def _systems(raw):
@@ -149,10 +147,9 @@ def normalize_scenario(raw: dict, default_mode: str = "gm_world") -> dict:
         )
         if str(n.get("route") or "").strip():  # only in this start (route) of the card, e.g. the cult's students
             npcs[-1]["route"] = truncate(str(n["route"]).strip(), 60)
-        if n.get("companion") and sum(1 for x in npcs if x.get("companion")) < 3:  # app/party.py: up to 3 companions
-            from .party import normalize_sheet
+        if n.get("companion"):  # tabletop companions were removed: the mark and sheet are kept as they were
             npcs[-1]["companion"] = True
-            npcs[-1]["sheet"] = normalize_sheet(n.get("sheet"))
+            npcs[-1]["sheet"] = n.get("sheet") if isinstance(n.get("sheet"), dict) else {}
 
     # Skills are card add-ons: up to 3, always part of the prompt. (Older cards stored them as "pinned".)
     skills = raw.get("skills") if isinstance(raw.get("skills"), dict) else {}
@@ -168,9 +165,7 @@ def normalize_scenario(raw: dict, default_mode: str = "gm_world") -> dict:
         "name": truncate(str(raw.get("name") or "Untitled scenario").strip(), 100),
         "mode": mode,
         "kind": raw.get("kind") if raw.get("kind") in KINDS else default_kind(mode),
-        # Adventure cards are tied to a game system whose rules never change (app/dnd5e); role-play cards have none.
-        "system": (raw.get("system") if raw.get("system") in SYSTEMS else "dnd5e-2014")
-        if (raw.get("kind") if raw.get("kind") in KINDS else default_kind(mode)) == "adventure" else "",
+        "system": str(raw.get("system") or "")[:20],  # tabletop rule systems were removed: kept as it was
         "features": normalize_features(raw.get("features")),
         "description": truncate(str(raw.get("description", "")), 400),
         "language": raw.get("language") if raw.get("language") in ("en", "pt-BR", "auto") else "",
@@ -194,7 +189,7 @@ def normalize_scenario(raw: dict, default_mode: str = "gm_world") -> dict:
         "fixed_facts": _clip(raw.get("fixed_facts"), 3000),
         "relations": _clip(raw.get("relations"), 6000),  # app/canon.py: "Name + Name: tie", one per line
         "sheet_template": _clip(raw.get("sheet_template"), 2000),
-        "adventure": normalize_adventure(raw.get("adventure")),  # a published adventure split into scenes (app/adventure.py)  # a sheet from the library (app/sheets.py), edited freely
+        "adventure": raw.get("adventure") if isinstance(raw.get("adventure"), dict) else {},  # removed feature, kept
         "known_at_start": _clip(raw.get("known_at_start"), 3000),
         "secrets": _clip(raw.get("secrets"), 3000),
         "length": str(raw.get("length") or "open") if str(raw.get("length") or "open") in STORY_LENGTHS else "open",
