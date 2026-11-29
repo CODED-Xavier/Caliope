@@ -1095,3 +1095,6 @@ button.s5-ability:hover:not(:disabled) { border-color: var(--accent); }
 .tab-body.folds { padding-top: 0; }
 .wait-bar { height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; margin: 4px 0; }
 .wait-bar > span { display: block; height: 100%; background: var(--accent); transition: width 1s linear; }
+/* six tabs always fit: no sideways scrolling */
+.side-panel .tab-strip > .tab { flex: 1 1 0; min-width: 0; padding-left: 2px; padding-right: 2px; }
+.side-panel .tab-strip > .tab .tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }

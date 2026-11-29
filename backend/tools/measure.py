@@ -102,7 +102,10 @@ def new_game(s: Services, card: str, args) -> int:
 
 async def play(s: Services, conv: int, text: str) -> str:
     reply = ""
+    bars = 0
     async for event in s.engine.send(conv, text):
+        if event["type"] == "progress":
+            bars += 1
         if event["type"] == "assistant_message":
             reply = event["message"]["content"]
         elif event["type"] == "error":
@@ -110,6 +113,8 @@ async def play(s: Services, conv: int, text: str) -> str:
     pending = [t for t in asyncio.all_tasks() if t is not asyncio.current_task()]
     if pending:
         await asyncio.wait(pending, timeout=600)
+    if bars:
+        print(f"   reading progress reported {bars} times", flush=True)
     return reply
 
 
@@ -133,10 +138,7 @@ async def bench(args) -> None:
     import httpx
     for stage in ("cold", "restored"):
         started = time.time()
-        runtime.SLOT_DIR = db.parent / "slots"  # never next to your saves
-    runtime.SLOT_DIR.mkdir()
-    s.engine.runtime = None  # the tool runs its own engine
-    proc, log, command = start_server(s.settings.all(), extra, folder, args.cache_reuse, args.slots)
+        proc, log, command = start_server(s.settings.all(), extra, folder, args.cache_reuse, args.slots)
         load = time.time() - started
         if stage == "restored":
             t0 = time.time()

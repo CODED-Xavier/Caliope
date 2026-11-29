@@ -40,8 +40,6 @@ export function JukeboxPlayer({ game, tracks, onOpenLibrary }) {
   const active = useRef("a");
   const fadeTimer = useRef(null);
   const lastMood = useRef("");
-  const wasFighting = useRef(false);
-  const victoryUntilEnd = useRef(false);
 
   const savePrefs = (p) => { setPrefs(p); try { localStorage.setItem("jukebox", JSON.stringify(p)); } catch { /* private mode */ } };
   const el = () => (active.current === "a" ? a.current : b.current);
@@ -74,25 +72,22 @@ export function JukeboxPlayer({ game, tracks, onOpenLibrary }) {
     }).catch(() => { setBlocked(true); setCurrent(track); }); // the browser waits for a first click before playing sound
   }, [prefs.volume]); // eslint-disable-line
 
-  // Auto mode: change song when the mood changes (a won fight plays a victory song once).
+  // Auto mode: change song when the mood changes.
   useEffect(() => {
     if (!prefs.auto || !tracks.length || !game || (prefs.loop && current && playing)) return; // a looped song stays
-    let want = mood;
-    if (wasFighting.current && !fighting) { want = "victory"; victoryUntilEnd.current = true; }
-    wasFighting.current = fighting;
+    const want = mood;
     if (want === lastMood.current) return;
     lastMood.current = want;
     const t = pickTrack(tracks, want, cardId, current?.id);
     if (t && (!current || !current.tags.includes(want))) play(t);
-  }, [mood, fighting, won, prefs.auto, tracks, cardId]); // eslint-disable-line
+  }, [mood, prefs.auto, tracks, cardId]); // eslint-disable-line
 
   useEffect(() => { lastMood.current = ""; }, [game?.conversation?.id]);
   useEffect(() => { const e = el(); if (e && !fadeTimer.current) e.volume = prefs.volume; else if (e) e.volume = prefs.volume; }, [prefs.volume]); // eslint-disable-line
 
-  const ended = () => { // next song of the same mood (or back to the scene after the victory song)
+  const ended = () => { // next song of the same mood
     if (prefs.loop && current) { const e = el(); e.currentTime = 0; e.play().catch(() => setBlocked(true)); return; }
-    const want = victoryUntilEnd.current ? mood : (prefs.auto ? mood : current?.tags[0]);
-    victoryUntilEnd.current = false;
+    const want = prefs.auto ? mood : current?.tags[0];
     lastMood.current = want;
     play(pickTrack(tracks, want, cardId, current?.id) || current);
   };
