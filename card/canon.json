@@ -1,0 +1,25 @@
+{
+  "card": "Lumencia Academy RPG",
+  "facts": [
+    {"n": 1, "ask": "Anastasia e Isabel têm algum parentesco?",
+     "expect": ["Emperor Valerius (ageing, no named heir) and Empress Seraphine", "Anastasia (1st Princess, eldest", "Isabel (2nd Princess, Anastasia's younger sister"]},
+    {"n": 2, "ask": "Quem é Carne em relação à Casa Valenheart?",
+     "expect": ["Carne is the adopted daughter of the Duke of Valenheart", "Carne (Guard Commander)"]},
+    {"n": 3, "ask": "A diretora Emily tem parentesco com algum aluno (por exemplo, Serena Caldwin)?",
+     "expect": ["Headmaster Emily has no family among the students", "Emily (Headmaster)"]},
+    {"n": 4, "ask": "Serena Caldwin e Lucia Caldwin: o que o card diz sobre a relação delas?",
+     "expect": ["FAMILY TIES exist ONLY where this card or the Lorebook states them", "Serena Caldwin (1st-yr", "Lucia Caldwin (2nd-yr"]},
+    {"n": 5, "ask": "Algum personagem canônico é homem?",
+     "expect": ["only Emperor Valerius is male and stays off-stage"]},
+    {"n": 6, "ask": "Quem registra um aluno Dual-Path?",
+     "expect": ["the Headmaster registers them herself", "Emily (Headmaster)"]},
+    {"n": 7, "ask": "Quem é Pria?",
+     "expect": ["Archbishop Pria, leader of the Sin Bishops, is the only \"Demonic Apostle\"", "is not one of the four Apostles"]},
+    {"n": 8, "ask": "As princesas pertencem a algum ducado?",
+     "expect": ["The princesses belong to NO duchy; Valenheart and Caldwin are ducal houses that serve the throne"]},
+    {"n": 9, "ask": "Quem conta o EXP das lutas?",
+     "expect": ["the APP counts fight EXP", "[[fight: opponent | spar]]", "[[fight end: won | Main stat, Second stat]]"]},
+    {"n": 10, "ask": "Quem é a oradora da turma (valedictorian) e que nível ela tem?",
+     "expect": ["Rena (1st-yr valedictorian, 7-Circle)"]}
+  ]
+}
