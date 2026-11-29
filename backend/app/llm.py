@@ -270,6 +270,19 @@ class LLMClient:
             raise LLMError("Unexpected response format from the model server.") from exc
         return strip_think(text).strip()
 
+    async def slot(self, action: str, filename: str) -> bool:
+        """Built-in engine only: save the story's memory slot to a file, or restore it ("save" / "restore")."""
+        import httpx
+
+        client = await self._http()
+        try:
+            resp = await client.post(f"{self._base().removesuffix('/v1')}/slots/0?action={action}",
+                                     json={"filename": filename}, headers=self._headers(), timeout=60.0)
+        except httpx.HTTPError as exc:
+            log.info("Could not %s the story's memory: %s", action, exc)
+            return False
+        return resp.status_code == 200
+
     # -------------------------------------------------------------- embeddings
     async def embed(self, texts: list[str]) -> list[list[float]] | None:
         """Return one vector per text, or None if embeddings are unavailable."""

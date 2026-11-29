@@ -8,6 +8,7 @@ Everything is yielded as small event dicts so the API layer can stream them to t
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import random
 import re
@@ -17,7 +18,7 @@ from typing import AsyncIterator
 
 from .appearance import appearance_line, appearance_seed
 from .checks import find_checks
-from . import arsenal, adventure, canon, fights, aedo_desk, reputation, resources, routes, sheetchat, systems
+from . import arsenal, adventure, canon, fights, aedo_desk, reputation, resources, routes, runtime, sheetchat, systems
 from .places import find_place, place_picture
 from .shop import find_offers, is_trade
 from . import statusbook
@@ -123,6 +124,9 @@ CONTINUE_PROMPT = ("[Continue your last reply exactly where it stopped. Do not r
 USED_UP = re.compile(r"\b(potion|po[cç][aã]o|scroll|pergaminho|arrow|flecha|bolt|virote|dart|dardo|ration|ra[cç][aã]o|torch|tocha|"
                      r"oil|[oó]leo|bomb|bomba|flask|frasco|herb|erva|bandage|bandagem|antidote|ant[ií]doto|javelin|dagger)s?\b", re.I)
 
+KEPT_PREFIXES = 3  # games whose beginning stays saved on disk
+
+
 class BusyError(Exception):
     """The conversation is generating a reply right now."""
 
@@ -172,6 +176,8 @@ class ChatEngine:
         return self._locks.setdefault(conv_id, asyncio.Lock())
 
     _warming: dict = {}
+    runtime = None  # the built-in engine manager (set by Services)
+    _prefix: tuple | None = None  # (engine start, saved beginning) the story's memory slot holds
 
     # ------------------------------------------------------------------ public
     async def send(self, conv_id: int, text: str, prepare=None, kind: str = "combat") -> AsyncIterator[dict]:
@@ -571,15 +577,40 @@ class ChatEngine:
         self._warming[conv_id] = True
         try:
             messages = await self._story_prompt(conv_id, settings, extra_user="…")
+            save_as = await self._restore_prefix(settings, messages)
             async with aclosing(self.llm.stream_chat(messages, max_tokens=1, story=True)) as pieces:
                 async for _ in pieces:
                     pass
+            if save_as:
+                await self._save_prefix(save_as)
         except Exception as exc:  # only a head start: nothing is lost if it fails
             log.info("Warm-up skipped: %s", exc)
             return False
         finally:
             self._warming.pop(conv_id, None)
         return True
+
+    async def _restore_prefix(self, settings: dict, messages: list[dict]) -> str | None:
+        """A card's beginning saved on disk is loaded back instead of being read again (0.5 s instead of a minute).
+        Returns the file to write after this warm-up, when there is none yet for this beginning."""
+        if not settings.get("engine_keep_prefix", True) or self.runtime is None or not messages or not hasattr(self.llm, "slot"):
+            return None
+        fixed = messages[0]["content"].split("## Story so far")[0]  # the summary changes; the card does not
+        key = hashlib.sha1((str(settings.get("engine_model_path")) + str(settings.get("context_window")) + fixed)
+                           .encode("utf-8")).hexdigest()[:16]
+        name = f"{key}.bin"
+        saved = (runtime.SLOT_DIR / name).exists()
+        if saved and self._prefix != (self.runtime.generation, key):
+            if await self.llm.slot("restore", name):
+                (runtime.SLOT_DIR / name).touch()
+        self._prefix = (self.runtime.generation, key)
+        return None if saved else name
+
+    async def _save_prefix(self, name: str) -> None:
+        if await self.llm.slot("save", name):  # a few hundred MB each: only the newest few are kept
+            files = sorted(runtime.SLOT_DIR.glob("*.bin"), key=lambda p: p.stat().st_mtime, reverse=True)
+            for old in files[KEPT_PREFIXES:]:
+                old.unlink(missing_ok=True)
 
     async def _sheet_from_text(self, conv_id: int, text: str, tpl: str | None) -> tuple[dict, list[str]]:
         """Read a character sheet written in the chat into the Sheet tab and the card's status block."""

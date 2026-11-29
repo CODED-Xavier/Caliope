@@ -81,6 +81,7 @@ def timings(log: Path, start: int) -> list[tuple[int, str, float, int]]:
 
 
 def new_game(s: Services, card: str, args) -> int:
+    """A game of the card in the copy, with the files given on the command line laid over it."""
     row = next((x for x in s.scenarios.list() if x["name"] == card), None)
     if not row:
         raise SystemExit("No card called " + card + ". Cards: " + ", ".join(x["name"] for x in s.scenarios.list()))
@@ -112,6 +113,53 @@ async def play(s: Services, conv: int, text: str) -> str:
     return reply
 
 
+def ask(messages: list[dict], max_tokens: int = 120) -> None:
+    import httpx
+    httpx.post(f"http://127.0.0.1:{PORT}/v1/chat/completions", timeout=900,
+               json={"messages": messages, "max_tokens": max_tokens, "temperature": 0, "id_slot": 0, "cache_prompt": True})
+
+
+async def bench(args) -> None:
+    """One cold read of the game's real prompt and a short reply; then the same after saving the memory slot to disk,
+    restarting the engine and loading it back."""
+    db = copy_db()
+    s = Services(db_path=db)
+    s.settings.update({"ai_engine": "builtin", "engine_port": PORT})
+    runtime.SLOT_DIR = db.parent  # never next to your saves
+    folder = Path(tempfile.mkdtemp(prefix="caliope-measure-"))
+    extra = f"{args.server} --slot-save-path {folder.as_posix()}"
+    conv = new_game(s, args.card, args)
+    messages = await s.engine._story_prompt(conv, s.settings.all(), extra_user="I look around.")
+    import httpx
+    for stage in ("cold", "restored"):
+        started = time.time()
+        runtime.SLOT_DIR = db.parent / "slots"  # never next to your saves
+    runtime.SLOT_DIR.mkdir()
+    s.engine.runtime = None  # the tool runs its own engine
+    proc, log, command = start_server(s.settings.all(), extra, folder, args.cache_reuse, args.slots)
+        load = time.time() - started
+        if stage == "restored":
+            t0 = time.time()
+            r = httpx.post(f"http://127.0.0.1:{PORT}/slots/0?action=restore", json={"filename": "slot.bin"}, timeout=300)
+            print(f"restore: {r.status_code} in {time.time() - t0:.1f}s")
+        ask(messages)
+        for slot, kind, secs, n in timings(log, 0):
+            print(f"{stage}: {kind} {n} tokens in {secs:.1f}s ({n / max(secs, 0.001):.1f} t/s)")
+        print(f"{stage}: engine ready in {load:.1f}s | {command.split('--no-webui')[1]}")
+        if stage == "cold":
+            r = httpx.post(f"http://127.0.0.1:{PORT}/slots/0?action=save", json={"filename": "slot.bin"}, timeout=300)
+            size = (folder / "slot.bin").stat().st_size / 1e6 if (folder / "slot.bin").exists() else 0
+            print(f"saved slot: {r.status_code}, {size:.0f} MB")
+        for line in log.read_text("utf-8", "replace").splitlines():
+            if "buffer size" in line and ("KV" in line or "compute" in line):
+                print("   ", line.split("] ")[-1].split(" I ")[-1].strip())
+        proc.terminate()
+        proc.wait(20)
+    s.db.close()
+    shutil.rmtree(folder, ignore_errors=True)
+    shutil.rmtree(db.parent, ignore_errors=True)
+
+
 async def run(args) -> dict:
     db = copy_db()
     s = Services(db_path=db)
@@ -120,8 +168,11 @@ async def run(args) -> dict:
     for pair in args.set:
         key, value = pair.split("=", 1)
         s.settings.update({key: json.loads(value)})
+    runtime.SLOT_DIR = db.parent / "slots"  # never next to your saves
+    runtime.SLOT_DIR.mkdir()
+    s.engine.runtime = None  # the tool runs its own engine
     proc, log, command = start_server(s.settings.all(), args.server, db.parent, args.cache_reuse, args.slots)
-    out: dict = {"command": command, "turns": [], "folder": str(db.parent)}
+    out: dict = {"command": command, "turns": []}
     try:
         conv = new_game(s, args.card, args)
         if args.mode == "turns":
@@ -159,7 +210,9 @@ async def run(args) -> dict:
         proc.terminate()
         proc.wait(20)
         s.db.close()
-        shutil.copy(log, Path(args.out).with_suffix(".log")) if args.out else None
+        if args.out:
+            shutil.copy(log, Path(args.out).with_suffix(".log"))
+        shutil.rmtree(db.parent, ignore_errors=True)
     if args.out:
         Path(args.out).write_text(json.dumps(out, ensure_ascii=False, indent=1), "utf-8")
     return out
@@ -167,7 +220,7 @@ async def run(args) -> dict:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("mode", choices=["turns", "canon"])
+    p.add_argument("mode", choices=["turns", "canon", "bench"])
     p.add_argument("--card", required=True)
     p.add_argument("--turns", type=int, default=6)
     p.add_argument("--name", default="Aria")
@@ -182,7 +235,8 @@ def main() -> None:
     p.add_argument("--description", default="", help="file in card/ used as the card's description")
     p.add_argument("--out", default="", help="write the full result (JSON) here")
     sys.stdout.reconfigure(encoding="utf-8")
-    asyncio.run(run(p.parse_args()))
+    args = p.parse_args()
+    asyncio.run(bench(args) if args.mode == "bench" else run(args))
 
 
 if __name__ == "__main__":

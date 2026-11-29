@@ -1,5 +1,9 @@
 {
 "exact": {
+"Fast game opening": "Abrir jogos mais rápido",
+"The engine saves what it already read of a game (its card and settings) to disk and loads it back, instead of reading it all again.": "O motor salva no disco o que já leu de um jogo (o card e as configurações) e carrega de volta, em vez de ler tudo outra vez.",
+"Leave it on. Turn it off if disk space is short.": "Deixe ligado. Desligue se faltar espaço no disco.",
+"A few hundred MB on disk for each of the last three games. Opening one takes seconds instead of about a minute.": "Algumas centenas de MB no disco para cada um dos três últimos jogos. Abrir um deles leva segundos em vez de cerca de um minuto.",
 "Family and ties (one per line)": "Parentescos e laços (um por linha)",
 "Anna Vale + Isa Vale: sisters, Anna is the eldest": "Anna Vale + Isa Vale: irmãs, Anna é a mais velha",
 "Compiled card": "Card compilado",

@@ -28,6 +28,9 @@ log = logging.getLogger("rpg.runtime")
 ENGINE_DIR = APP_HOME / "engine"
 LOG_PATH = DATA_DIR / "engine.log"
 PID_PATH = DATA_DIR / "engine.pid"
+SLOT_DIR = DATA_DIR / "slots"  # a card's already-read beginning, saved by the engine (engine.warm)
+# The engine's working memory at 8 bits: measured on an RX 580, about 19% faster writing and half that video memory.
+COMPACT_MEMORY = ["-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0"]
 RELEASES_API = "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10"
 PINNED_TAG = "b12380"  # known-good fallback
 ASSET = "llama-{tag}-bin-win-vulkan-x64.zip"
@@ -87,7 +90,7 @@ def out_of_memory(log_text: str) -> bool:
 
 
 def build_command(binary: Path, model: str, ctx: int, port: int, gpu_layers: str, embedding: bool = False,
-                  slots: int = SLOTS) -> list[str]:
+                  slots: int = SLOTS, compact: bool = True) -> list[str]:
     cmd = [str(binary), "-m", model, "--host", "127.0.0.1", "--port", str(port), "-ngl", str(gpu_layers or "auto"),
            "--no-webui"]
     if embedding:
@@ -96,7 +99,9 @@ def build_command(binary: Path, model: str, ctx: int, port: int, gpu_layers: str
         # Two slots, each with the full context: slot 0 only ever holds the story, slot 1 the helpers (tracker,
         # summaries, the Aedo's answers outside the story). So the story's long, unchanged beginning stays in memory
         # between turns and only the new part is read: the first word comes in seconds instead of a minute.
-        cmd += ["-c", str(int(ctx) * slots), "-np", str(slots), "--cache-reuse", "256"]
+        cmd += ["-c", str(int(ctx) * slots), "-np", str(slots), "--cache-reuse", "256", "--slot-save-path", str(SLOT_DIR)]
+        if compact:
+            cmd += COMPACT_MEMORY
     return cmd
 
 
@@ -148,6 +153,7 @@ class EngineManager:
         self._lock = asyncio.Lock()
         self._http_get = http_get
         self._fit: dict = {}  # (model, context, layers) -> the start that fit the video memory this session
+        self.generation = 0  # goes up with every start: the engine's memory is empty again
 
     # ---- status
     def status(self, with_log: bool = True) -> dict:
@@ -229,24 +235,34 @@ class EngineManager:
         if not wait:
             await self._launch(binary, model, ctx, port, *tries[0])
             return self.status()
-        for i, (slots, lay) in enumerate(tries):
-            await self._launch(binary, model, ctx, port, slots, lay)
+        i, compact = 0, True
+        while i < len(tries):
+            slots, lay = tries[i]
+            await self._launch(binary, model, ctx, port, slots, lay, compact)
             if await self.wait_ready():
                 self._fit[key] = (slots, lay)
                 return self.status()
-            if i + 1 < len(tries) and out_of_memory(self._log_tail()):
+            full = out_of_memory(self._log_tail())
+            if full and i + 1 < len(tries):
                 log.info("Not enough video memory with %s slot(s), %s GPU layers: trying a lighter start", slots, lay)
                 self._set("starting", "Not enough video memory: trying a lighter start…")
-                continue
-            break
+                i += 1
+            elif compact and not full:  # a video card or driver without the 8-bit memory: the ordinary start
+                log.info("The engine did not start with 8-bit memory: trying without it")
+                compact = False
+                self._set("starting", "Trying a plainer start…")
+            else:
+                break
         return self.status()
 
-    async def _launch(self, binary, model: str, ctx: int, port: int, slots: int, layers: str) -> None:
+    async def _launch(self, binary, model: str, ctx: int, port: int, slots: int, layers: str, compact: bool = True) -> None:
         async with self._lock:
             if self.chat and self.chat.poll() is None:
                 self.chat.terminate()
                 await asyncio.to_thread(self.chat.wait, 10)
-            self.chat = self._spawn(build_command(binary, model, ctx, port, layers, slots=slots))
+            SLOT_DIR.mkdir(parents=True, exist_ok=True)
+            self.generation += 1
+            self.chat = self._spawn(build_command(binary, model, ctx, port, layers, slots=slots, compact=compact))
             PID_PATH.write_text(json.dumps([p.pid for p in (self.chat, self.embed) if p]))
 
     def _log_tail(self) -> str:

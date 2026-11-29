@@ -47,6 +47,7 @@ DEFAULT_SETTINGS: dict = {
     "engine_embedding_path": "",  # optional .gguf embedding model (memory search by meaning)
     "engine_port": 8091,
     "engine_gpu_layers": "auto",  # auto | all | a number (lower it when video memory runs out)
+    "engine_keep_prefix": True,   # save each game's already-read beginning to disk (a cold start in seconds)
     # --- Behaviour ---
     "response_language": "en",     # "en", "pt-BR" or "auto"
     "ui_language": "en",           # the interface: "en" or "pt-BR"

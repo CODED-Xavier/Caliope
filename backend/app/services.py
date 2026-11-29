@@ -51,6 +51,7 @@ class Services:
         self.voice = VoiceManager()
         self.personas = PersonaStore(self.db)
         self.engine.cantos = self.cantos
+        self.engine.runtime = self.runtime
 
     async def close(self) -> None:
         for key in list(self.models.downloads):

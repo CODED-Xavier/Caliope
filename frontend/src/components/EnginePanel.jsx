@@ -60,6 +60,9 @@ export default function EnginePanel({ s, set, Row }) {
       <Row label="GPU layers" help="engine_gpu_layers">
         <input className="field num" value={s.engine_gpu_layers} onChange={(e) => set("engine_gpu_layers", e.target.value)} />
       </Row>
+      <Row label="Fast game opening" help="engine_keep_prefix">
+        <input type="checkbox" checked={s.engine_keep_prefix !== false} onChange={(e) => set("engine_keep_prefix", e.target.checked)} />
+      </Row>
       <div className="row gap">
         <button className="btn small" disabled={busy || !st?.installed || state === "downloading"} onClick={() => act(api.engineStart)}>{state === "ready" ? "Restart" : "Start"}</button>
         <button className="btn small" disabled={busy || state === "stopped"} onClick={() => act(api.engineStop)}>Stop</button>
