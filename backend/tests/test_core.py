@@ -724,7 +724,27 @@ class SpeedAndMemoryTests(unittest.IsolatedAsyncioTestCase):
         s.settings.update({"reply_length": "short"})
         await collect(s.engine.send(cid, "Look around"))
         self.assertEqual(llm.stream_kwargs[0]["max_tokens"], 250)
-        self.assertIn("1 to 2 short paragraphs", llm.stream_calls[0][0]["content"])
+        self.assertIn("1-2 short paragraphs (~80-120 words); finish the last sentence.", llm.stream_calls[0][0]["content"])
+        self.assertNotIn("usually 1-4 paragraphs", llm.stream_calls[0][0]["content"])
+        tracker_msgs = s.engine.prompts.analysis_messages(
+            scenario={"mode": "gm_world"},
+            state={"player": {"hp": {"current": 10, "max": 10}}, "gold": 0, "inventory": [], "location": "Town"},
+            npcs=[],
+            exchanges=[("Look", "x" * 3000)],
+            tracker="full",
+        )
+        self.assertLess(len(tracker_msgs[1]["content"]), 3200)
+        st_before = s.conversations.get_state(cid)
+        st_before["player"]["name"] = "Hero"
+        st_before.setdefault("locations", []).append({"name": "Town", "description": "Starting town", "connects_to": [], "connections": []})
+        s.conversations.save_state(cid, st_before)
+        s.conversations.add_npc(cid, "Bram", description="Guard", personality="Gruff")
+        llm.analysis = {"new_npcs": [{"name": "bram", "description": "dup", "personality": ""}, {"name": "Hero", "description": "self", "personality": ""}, {"name": "Lyra", "description": "Bard", "personality": "Cheerful"}, {"name": "Lyra", "description": "dup2", "personality": ""}], "new_locations": [{"name": "Town", "description": "dup", "connects_to": []}, {"name": "Harbor", "description": "Docks", "connects_to": ["Town"]}]}
+        res = await s.engine._analyze(cid, {"mode": "gm_world"}, [("Hi", "Lyra waves from the Harbor.")], 1, s.settings.all(), "full")
+        self.assertEqual([n["name"] for n in res["npcs"]], ["Bram", "Lyra"])
+        loc_names = [l["name"] for l in res["state"]["locations"]]
+        self.assertEqual(loc_names, ["Town", "Harbor"])
+        self.assertEqual(loc_names.count("Town"), 1)
         timing = s.conversations.list_messages(cid)[-1]["meta"]["timing"]
         for key in ("first_word_s", "write_s", "tokens_per_s", "prompt_tokens", "tracker_s", "total_s"):
             self.assertIn(key, timing)
@@ -760,6 +780,7 @@ class CardTypeAndAppearanceTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_roleplay_tracker_runs_every_second_turn_and_reads_both_exchanges(self):
         llm = FakeLLM()
+        llm.reply = "She opens her eyes slowly and looks around."  # no mood keywords → guess_mood returns ""
         llm.analysis = {"hp_change": -9, "gold_change": 50,
                         "relationship_changes": [{"npc": "Wren", "delta": 8, "reason": "kind words"}],
                         "memories": [{"text": "Wren trusts the investigator more now", "importance": 3, "characters": ["Wren"]}]}

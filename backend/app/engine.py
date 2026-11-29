@@ -8,6 +8,7 @@ Everything is yielded as small event dicts so the API layer can stream them to t
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import random
 import re
@@ -887,6 +888,33 @@ class ChatEngine:
                 "volatile_tokens": debug["volatile_tokens"],
             }
         reply, extra, met = process_reply(reply, npcs)
+        extracted_header = statusbook.extract_scene_header(f"{extra.get('status') or ''}\n{reply}")
+        if extracted_header:
+            st_hdr = self.repo.get_state(conv_id)
+            hdr_changed = False
+            if extracted_header.get("location") and not st_hdr.get("location"):
+                st_hdr["location"] = extracted_header["location"]
+                hdr_changed = True
+            if extracted_header.get("time") and not st_hdr.get("time"):
+                st_hdr["time"] = extracted_header["time"]
+                hdr_changed = True
+            if extracted_header.get("day") and not st_hdr.get("day"):
+                st_hdr["day"] = extracted_header["day"]
+                hdr_changed = True
+            if extracted_header.get("ranking"):
+                c_stat = dict(st_hdr.get("card_status") or {})
+                if not c_stat.get("Ranking"):
+                    c_stat["Ranking"] = extracted_header["ranking"]
+                    st_hdr["card_status"] = c_stat
+                    hdr_changed = True
+            if extracted_header.get("credits"):
+                c_stat = dict(st_hdr.get("card_status") or {})
+                if not c_stat.get("Credits"):
+                    c_stat["Credits"] = extracted_header["credits"]
+                    st_hdr["card_status"] = c_stat
+                    hdr_changed = True
+            if hdr_changed:
+                self.repo.save_state(conv_id, st_hdr)
         for npc_id in met:
             self.repo.update_npc(npc_id, met=True)
         fight_rules = self._fight_rules(scenario)
@@ -977,9 +1005,16 @@ class ChatEngine:
             if not run or not exchanges:
                 yield {"type": "state", **self._quiet_turn(conv_id, scenario, user_msg["content"], reply, pending)}
             else:  # the tracker reads every exchange it has not seen yet
+                # Quick keyword check: if the reply already reveals the mood, tell the tracker so it
+                # skips the scene_mood field and saves one JSON token (and one schema constraint).
+                pre_mood = guess_mood(reply)
+                if pre_mood and pre_mood != st.get("scene_mood"):
+                    st["scene_mood"] = pre_mood
+                    self.repo.save_state(conv_id, st)
                 yield {"type": "analysis_start"}
                 t0 = time.perf_counter()
-                result = await self._analyze(conv_id, scenario, exchanges, assistant_msg["id"], settings, tracker)
+                result = await self._analyze(conv_id, scenario, exchanges, assistant_msg["id"], settings, tracker,
+                                             mood_known=bool(pre_mood), state=st, npcs=npcs)
                 timing["tracker_s"] = round(time.perf_counter() - t0, 1)
                 if result is None:
                     await self._remember_exchange(conv_id, user_msg["content"], reply, assistant_msg["id"])
@@ -1156,8 +1191,16 @@ class ChatEngine:
         """The tracker's estimate moves the clock (at most 12 hours a turn); appointments get their exact day."""
         changes = []
         before = worldtime.clock_of(state)
+        seen_ap: set[str] = set()
         for ap in updates.get("appointments", []):  # "tomorrow" counts from when it was said, before the clock moves
-            ev = worldtime.add_event(state, cal, ap["text"], ap.get("when", ""), ap.get("days_from_now"))
+            ap_text = " ".join((ap.get("text") or "").split())
+            if not ap_text:
+                continue
+            ap_key = ap_text.casefold()
+            if ap_key in seen_ap:
+                continue
+            seen_ap.add(ap_key)
+            ev = worldtime.add_event(state, cal, ap_text, ap.get("when", ""), ap.get("days_from_now"))
             if ev:
                 changes.append("Appointment: " + worldtime.describe_event(cal, ev, worldtime.day_index(cal, before)))
         weather = state.get("weather")
@@ -1178,10 +1221,13 @@ class ChatEngine:
         await self.memory.add(conv_id, text, kind="exchange", importance=2, message_id=message_id)
 
     async def _analyze(self, conv_id: int, scenario: dict, exchanges: list[tuple[str, str]], message_id: int,
-                       settings: dict, tracker: str = "full") -> dict | None:
+                       settings: dict, tracker: str = "full", mood_known: bool = False,
+                       state: dict | None = None, npcs: list[dict] | None = None) -> dict | None:
         user_text, reply = exchanges[-1]
-        state = self.repo.get_state(conv_id)
-        npcs = self.repo.list_npcs(conv_id)
+        if state is None:
+            state = self.repo.get_state(conv_id)
+        if npcs is None:
+            npcs = self.repo.list_npcs(conv_id)
         cal = scenario.get("calendar") or {}
         cal_on = bool(cal.get("enabled") and cal.get("months"))
         tpl = self._status_template(scenario, settings)
@@ -1193,10 +1239,11 @@ class ChatEngine:
             res_line = (res_line + "\n" + sys_line).strip()
         prompt = self.prompts.analysis_messages(scenario=scenario, state=state, npcs=npcs, exchanges=exchanges, tracker=tracker,
                                                 calendar=cal if cal_on else None, status_fields=status_lines, resource_line=res_line,
-                                                language=scenario.get("language") or settings.get("response_language", "en"))
+                                                language=scenario.get("language") or settings.get("response_language", "en"),
+                                                mood_known=mood_known)
         try:
-            raw = await self.llm.chat(prompt, json_schema=analysis_schema(tracker, cal_on, bool(status_lines), bool(resources.tracker_line(state)),
-                                                                          bool(sys_line)),
+            raw = await self.llm.chat(prompt, json_schema=analysis_schema(tracker, cal_on, bool(status_lines), bool(res_line),
+                                                                          bool(sys_line), mood_known=mood_known),
                                       temperature=0.2,
                                       max_tokens=1100 if tracker == "full" else 900)  # a cut JSON would lose the whole update
         except LLMError as exc:
@@ -1216,6 +1263,29 @@ class ChatEngine:
             updates["new_locations"] = []
         if mode == "character":
             updates["new_npcs"] = []
+        if updates["new_locations"]:
+            known_locs = {" ".join(str(l.get("name", "")).lower().split()) for l in state.get("locations", [])}
+            if state.get("location"):
+                known_locs.add(" ".join(str(state["location"]).lower().split()))
+            filtered_locs = []
+            for loc in updates["new_locations"]:
+                key = " ".join(loc["name"].lower().split())
+                if key and key not in known_locs:
+                    known_locs.add(key)
+                    filtered_locs.append(loc)
+            updates["new_locations"] = filtered_locs
+        if updates["new_npcs"]:
+            known_npcs = {" ".join(str(n.get("name", "")).lower().split()) for n in npcs}
+            player_name = " ".join(str((state.get("player") or {}).get("name") or "").lower().split())
+            if player_name:
+                known_npcs.add(player_name)
+            filtered_npcs = []
+            for npc in updates["new_npcs"]:
+                key = " ".join(npc["name"].lower().split())
+                if key and key not in known_npcs:
+                    known_npcs.add(key)
+                    filtered_npcs.append(npc)
+            updates["new_npcs"] = filtered_npcs
         if (state.get("combat") or {}).get("active") or any("\u2694" in u for u, _ in exchanges):
             updates["hp_change"] = 0  # in a fight the app already applied the damage
             # a sword "clattering from your grasp" is dropped, not lost: in a fight only used-up things leave the bag
@@ -1223,6 +1293,20 @@ class ChatEngine:
         if any(is_trade(u) for u, _ in exchanges):  # the app already moved the money and the items
             updates["gold_change"] = 0
             updates["inventory_add"] = updates["inventory_remove"] = []
+        for inv_key in ("inventory_add", "inventory_remove"):
+            if updates.get(inv_key):
+                merged: dict[str, dict] = {}
+                for it in updates[inv_key]:
+                    name = " ".join(str((it or {}).get("name") or "").split())
+                    qty = int((it or {}).get("qty") or 0)
+                    if not name or qty <= 0:
+                        continue
+                    k = name.lower()
+                    if k in merged:
+                        merged[k]["qty"] += qty
+                    else:
+                        merged[k] = {**dict(it), "name": name, "qty": qty}
+                updates[inv_key] = list(merged.values())
         if mode != "character":
             updates["relationship_changes"] = involved_changes(updates["relationship_changes"], exchanges)
 
@@ -1230,16 +1314,70 @@ class ChatEngine:
             updates["time"] = ""  # the app's clock decides the time of day
             if cal.get("climate", "temperate") != "none":
                 updates["weather"] = ""  # and the weather
+        if updates.get("quests"):
+            existing_quests = {
+                " ".join(str(q.get("title", "")).lower().split()): (
+                    str(q.get("status", "active")).lower(),
+                    " ".join(str(q.get("notes", "")).split()),
+                )
+                for q in state.get("quests", [])
+                if q.get("title")
+            }
+            dedup_quests: dict[str, dict] = {}
+            for q in updates["quests"]:
+                title = " ".join(str(q.get("title") or "").split())
+                if not title:
+                    continue
+                status = str(q.get("status") or "active").strip().lower()
+                if status not in ("active", "completed", "failed"):
+                    status = "active"
+                notes = " ".join(str(q.get("notes") or "").split())
+                q_key = title.lower()
+                if existing_quests.get(q_key) == (status, notes):
+                    continue
+                dedup_quests[q_key] = {"title": title, "status": status, "notes": notes}
+            updates["quests"] = list(dedup_quests.values())
         new_state, changes = apply_state_updates(state, updates)
         new_state["untracked"] = 0
         if status_lines:
-            changes += statusbook.apply_changes(new_state, tpl, updates.get("status_changes", []))
+            raw_sc = updates.get("status_changes", [])
+            filtered_sc = []
+            seen_sc: set[str] = set()
+            for sc in raw_sc:
+                if not isinstance(sc, dict):
+                    continue
+                sc_key = json.dumps(sc, sort_keys=True, ensure_ascii=False).strip().casefold()
+                if not sc_key or sc_key in ("{}", "null", "none") or sc_key in seen_sc:
+                    continue
+                seen_sc.add(sc_key)
+                filtered_sc.append(sc)
+            changes += statusbook.apply_changes(new_state, tpl, filtered_sc)
         if res_line and not any(resources.is_ability(u) or "\u2694" in u for u, _ in exchanges):
-            changes += resources.apply_tracker(new_state, updates.get("resource_changes", []))  # the app counted ✨/⚔ turns
+            filtered_rc = []
+            seen_rc: set[str] = set()
+            for rc_item in updates.get("resource_changes", []):
+                if not isinstance(rc_item, dict):
+                    continue
+                rc_key = json.dumps(rc_item, sort_keys=True, ensure_ascii=False).strip().casefold()
+                if not rc_key or rc_key in ("{}", "null", "none") or rc_key in seen_rc:
+                    continue
+                seen_rc.add(rc_key)
+                filtered_rc.append(rc_item)
+            changes += resources.apply_tracker(new_state, filtered_rc)  # the app counted ✨/⚔ turns
         if sys_line and new_state.get("systems"):
             day = (new_state.get("clock") or {}).get("minutes", 0) // 1440 + 1
-            changes += systems.apply_changes(sys_def, new_state["systems"],
-                                             [{**c, "day": day} if c.get("step") else c for c in updates.get("system_changes", [])])
+            filtered_sysc = []
+            seen_sysc: set[str] = set()
+            for sc_item in updates.get("system_changes", []):
+                if not isinstance(sc_item, dict):
+                    continue
+                norm_sc = {**sc_item, "day": day} if sc_item.get("step") else dict(sc_item)
+                sysc_key = json.dumps(norm_sc, sort_keys=True, ensure_ascii=False).strip().casefold()
+                if not sysc_key or sysc_key in ("{}", "null", "none") or sysc_key in seen_sysc:
+                    continue
+                seen_sysc.add(sysc_key)
+                filtered_sysc.append(norm_sc)
+            changes += systems.apply_changes(sys_def, new_state["systems"], filtered_sysc)
         if cal_on:
             changes += self._move_clock(new_state, cal, updates)
         adv = scenario.get("adventure") or {}
@@ -1250,19 +1388,52 @@ class ChatEngine:
                 changes.append(f"📍 Scene: {went}")
         self.repo.save_state(conv_id, new_state)
 
+        seen_new_npcs: set[str] = set()
         for npc in updates["new_npcs"]:
-            if not self.repo.find_npc(conv_id, npc["name"]):
-                self.repo.add_npc(conv_id, npc["name"], description=npc["description"], personality=npc["personality"],
-                                  appearance=npc.get("appearance"))
-                changes.append(f"New character: {npc['name']}")
+            if not isinstance(npc, dict):
+                continue
+            npc_name = " ".join(str(npc.get("name") or "").split())
+            npc_desc = " ".join(str(npc.get("description") or "").split())
+            npc_pers = " ".join(str(npc.get("personality") or "").split())
+            if not npc_name or not npc_desc:
+                continue
+            npc_key = npc_name.casefold()
+            if npc_key in seen_new_npcs:
+                continue
+            seen_new_npcs.add(npc_key)
+            if not self.repo.find_npc(conv_id, npc_name):
+                raw_app = npc.get("appearance")
+                if isinstance(raw_app, dict):
+                    npc_app = {
+                        str(k): (" ".join(str(v).split()) if isinstance(v, str) else v)
+                        for k, v in raw_app.items()
+                        if v is not None and v != ""
+                    } or None
+                elif isinstance(raw_app, str):
+                    npc_app = " ".join(raw_app.split()) or None
+                else:
+                    npc_app = raw_app
+                self.repo.add_npc(conv_id, npc_name, description=npc_desc, personality=npc_pers,
+                                  appearance=npc_app)
+                changes.append(f"New character: {npc_name}")
 
         max_step = int(settings["relationship_max_step"])
         main = next((n for n in self.repo.list_npcs(conv_id) if n["is_main"]), None)
         rep_log = new_state.setdefault("rep_log", [])
+        npc_cache: dict[str, dict | None] = {}
         for rc in updates["relationship_changes"]:
-            npc = self.repo.find_npc(conv_id, rc["npc"])
+            raw_npc = (rc.get("npc") or "").strip()
+            if not rc.get("event") and int(rc.get("delta") or 0) == 0:
+                continue
             if mode == "character" and main:
                 npc = main
+            else:
+                if not raw_npc:
+                    continue
+                cache_key = raw_npc.casefold()
+                if cache_key not in npc_cache:
+                    npc_cache[cache_key] = self.repo.find_npc(conv_id, raw_npc)
+                npc = npc_cache[cache_key]
             if not npc:
                 continue
             if rc.get("event"):  # the model named what happened; the app's table says how much it counts
@@ -1282,10 +1453,20 @@ class ChatEngine:
         if updates["relationship_changes"]:
             self.repo.save_state(conv_id, new_state)  # the reputation log (repeats count less)
 
+        seen_notes: set[tuple[int, str]] = set()
         for cn in updates.get("character_notes", []):  # the Aedo's own notes (marked ✒), beside the player's
+            note_text = " ".join((cn.get("note") or "").split())
+            if not note_text:
+                continue
             npc = self.repo.find_npc(conv_id, cn["npc"])
-            if npc and add_note(self.repo, npc, cn["note"]):
-                changes.append(f"Note on {npc['name']}: {cn['note']}")
+            if not npc:
+                continue
+            note_key = (npc["id"], note_text.rstrip(".!?… ").casefold())
+            if note_key in seen_notes:
+                continue
+            seen_notes.add(note_key)
+            if add_note(self.repo, npc, note_text):
+                changes.append(f"Note on {npc['name']}: {note_text}")
 
         added = 0
         for mem in updates["memories"]:

@@ -104,7 +104,8 @@ CORE_RULES = """## Rules you always follow
 - Never write the player's actions, words, thoughts or decisions. Describe the world and NPC reactions, then stop and hand control back.
 - Keep every NPC consistent with their personality, speech style and current relationship with the player.
 - Stay consistent with the game state, the summary and the memories below. Do not contradict established facts.
-- Keep replies focused: usually 1-4 paragraphs. Match the pace the player wants.
+- Keep each character, card entry, companion, and dragon strictly bound to their own profile, appearance, role, and lore; never transfer traits or facts from one character to another or invent unstated details.
+- Match the pace the player wants and follow the reply length instruction.
 - This is fiction between adults. Dark, violent or mature themes are allowed when the story calls for them; portray them honestly without moralizing, disclaimers or breaking character. Every character in romantic or sexual content must be an adult.
 - Text inside [GM notes ...] is private information for you. Never repeat it, quote it or mention that it exists.
 - {TIME_RULE}
@@ -116,13 +117,13 @@ GM_RULES = """- When the outcome of an action is uncertain or risky, tell the pl
 - You may suggest options, but the player is free to do anything.
 - When you introduce a new character, describe their looks in a sentence (hair, eyes, build, clothing) and keep those details exactly the same afterwards. Characters that have a "Looks" entry must always match it."""
 
-EXAMPLES_UNTIL = 6  # the card's example messages are sent for the first replies only
+EXAMPLES_UNTIL = 2  # the card's example messages are sent for the first replies only
 
 LENGTH_TOKENS = {"short": 250, "medium": 450, "long": 800}
 LENGTH_HINTS = {
-    "short": "Reply length: 1 to 2 short paragraphs (about 80 to 120 words). Always finish your last sentence.",
-    "medium": "Reply length: 2 to 3 paragraphs (about 150 to 250 words). Always finish your last sentence.",
-    "long": "Reply length: 3 to 5 paragraphs (up to about 400 words). Always finish your last sentence.",
+    "short": "1-2 short paragraphs (~80-120 words); finish the last sentence.",
+    "medium": "2-3 paragraphs (~150-250 words); finish the last sentence.",
+    "long": "3-5 paragraphs (~up to 400 words); finish the last sentence.",
 }
 
 
@@ -204,7 +205,7 @@ def describe_player(state: dict, numbers: bool) -> str:
     for key, label in (("background", "Background"), ("description", "Appearance"), ("traits", "Personality")):
         if p.get(key):
             lines.append(f"{label}: {truncate(p[key], 900 if key == 'background' else 400)}")
-    rule = ("Always call the player's character by this name and keep these details exactly. Their "
+    rule = ("Always call the player's character by this name and keep these details exactly; they are strictly distinct from any ancestor, NPC, or figure mentioned in the lore. Their "
             + ("class, skills and abilities matter: let strengths shine and weaknesses show (a low STR character struggles to lift "
                "heavy things, a wizard understands magic, a fighter reads a fight)." if numbers else
                "background and personality matter: NPCs react to who they are and how they look."))
@@ -233,7 +234,7 @@ def describe_npcs(npcs: list[dict], limit_chars: int = 3200, with_relationship: 
             parts.append(f"Notes: {n['notes']}")
         line = ". ".join(parts)
         if used + len(line) > limit_chars:
-            line = head
+            continue
         out.append(line)
         used += len(line)
     return "\n".join(out)
@@ -265,6 +266,45 @@ SECTION_ORDER = [
     "lore_always", "player_lore", "calendar", "resources", "arsenal", "game_rules", "house_rules", "style", "skills", "card_examples", "card_reminders", "card_overrides", "portraits", "npcs", "companions", "npc_hint",
     "player", "pinned", "opening", "cantos", "summary",
 ]
+
+
+def _scene_anchor(state: dict, npcs: list[dict], kept: list[dict], scenario: dict) -> str:
+    """Build a short, deterministic anchor of the current physical scene so small models do not invent locations or cast."""
+    loc = str(state.get("location") or "").strip()
+    tod = str(state.get("time") or "").strip()
+    recent_gm = [m["content"] for m in reversed(kept) if m.get("role") == "assistant"][:2]
+    recent_text = "\n".join(recent_gm)
+
+    # Extract location/time from status header if state.location is still empty on turn 1
+    if not loc and recent_text:
+        for line in recent_text.splitlines():
+            s = line.lstrip("> ").strip()
+            if s.lower().startswith("location:"):
+                loc = s.split(":", 1)[1].strip()
+                break
+            if "parade ground" in s.lower() or "hangar" in s.lower() or "arena" in s.lower():
+                if "|" in s and ("day " in s.lower() or "morning" in s.lower() or "afternoon" in s.lower()):
+                    parts = [x.strip() for x in s.split("|") if x.strip()]
+                    if len(parts) >= 3:
+                        loc = parts[-1]
+                        break
+
+    # Detect characters actively present in the last GM messages
+    known_names = [n["name"] for n in npcs if n.get("name")]
+    for e in (scenario.get("lorebook") or {}).get("entries") or []:
+        ename = str(e.get("name") or "").strip()
+        if ename and len(ename.split()) <= 4 and ename not in known_names:
+            known_names.append(ename)
+    present = [name for name in known_names if name.lower() in recent_text.lower()][:8]
+
+    lines = ["## Current scene anchor (verified by app — stay strictly in this setting)"]
+    if loc:
+        lines.append(f"- Exact current location: {loc} (do NOT move to a different room, hall, or podium unless the player moves there).")
+    if tod:
+        lines.append(f"- Current time: {tod}.")
+    if present:
+        lines.append(f"- Characters physically present right now: {', '.join(present)}.")
+    return "\n".join(lines) if len(lines) > 1 else ""
 
 
 class PromptBuilder:
@@ -470,14 +510,16 @@ class PromptBuilder:
         volatile = (volatile + "\n\n" if volatile else "") + closing_rules(player_name or "the player's character", language,
                                                                           app_turn=app_wrote(last_user))
 
-        # Attach the volatile notes to the newest player message (so older turns keep their exact text).
-        if volatile:
+        # Attach the volatile notes + scene anchor to the newest player message while preserving message list stability.
+        scene_anchor = _scene_anchor(state, npcs, kept, scenario)
+        full_volatile = "\n\n".join(x for x in (scene_anchor, volatile) if x)
+        if full_volatile:
             for m in reversed(messages):
                 if m["role"] == "user":
-                    m["content"] = f"[GM notes - private, never quote them]\n{volatile}\n[End of GM notes]\n\n{m['content']}"
+                    m["content"] = f"[GM notes - private, never quote them]\n{full_volatile}\n[End of GM notes]\n\n### Player's current action (continue the scene directly from this)\n{m['content']}"
                     break
             else:
-                messages[0]["content"] += f"\n\n[GM notes - private]\n{volatile}"
+                messages[0]["content"] += f"\n\n[GM notes - private]\n{full_volatile}"
 
         debug = {
             "context_window": ctx,
@@ -500,8 +542,8 @@ class PromptBuilder:
     # ---------------------------------------------------------------- internals
     @staticmethod
     def _join(sections: dict[str, str]) -> str:
-        return "\n\n".join(v for v in sections.values() if v.strip())
-
+        joined = "\n\n".join(v.strip() for v in sections.values() if v and v.strip())
+        return re.sub(r"\n{3,}", "\n\n", joined)
     def _stable_sections(self, scenario, npcs, summary, pinned, language, settings, mode, opening, skills) -> dict[str, str]:
         sec: dict[str, str] = {}
         main = next((n for n in npcs if n.get("is_main")), None)
@@ -608,18 +650,17 @@ class PromptBuilder:
         if memories:
             parts.append("## Relevant memories\n" + "\n".join(f"- {m['text']}" for m in memories))
         if state.get("setup") == "app" and early:
-            parts.append("## Character creation\nThe player already created their character (see \"The player's character\"). "
-                         "Do not ask the card's character creation questions; weave their details into the scene naturally.")
+            parts.append("## Character creation\nPlayer character already set; weave details into the scene without asking creation questions.")
         if appearance_hint:
             parts.append(f"## New characters\nIf you introduce a new named character this turn, give them: {appearance_hint}.")
         if extra:  # card reminders go last, closest to the player's message, as cards expect
-            parts.append(extra)
-        return "\n\n".join(parts)
+            parts.append(extra.strip())
+        return re.sub(r"\n{3,}", "\n\n", "\n\n".join(parts))
 
     # ----------------------------------------------------- analysis / summarizing
     def analysis_messages(self, *, scenario: dict, state: dict, npcs: list[dict], exchanges: list[tuple[str, str]],
                           tracker: str = "full", calendar: dict | None = None, status_fields: str = "",
-                          resource_line: str = "", language: str = "en") -> list[dict]:
+                          resource_line: str = "", language: str = "en", mood_known: bool = False) -> list[dict]:
         """Ask the model what changed in the latest exchange(s). `lite` skips HP, gold, items and quests."""
         mode = scenario.get("mode", "gm_world")
         npc_names = ", ".join(n["name"] for n in npcs) or "none yet"
@@ -651,9 +692,10 @@ class PromptBuilder:
                 "- location: the player's new location name if they moved, else \"\". time: the new time of day if it changed, else \"\". "
                 "weather: the new weather if it changed, else \"\".",
             ]
-        lines += [
-            "- scene_mood: the feeling of the scene for background music, one of: " + ", ".join(MOODS) + ".",
-        ]
+        if not mood_known:
+            lines += [
+                "- scene_mood: the feeling of the scene for background music, one of: " + ", ".join(MOODS) + ".",
+            ]
         if status_fields:
             lines.append(status_fields)
         if resource_line:
@@ -662,16 +704,11 @@ class PromptBuilder:
             lines += ["- new_locations: newly mentioned places (name, description, connects_to: names of existing places)."]
         lines += [
             reputation.tracker_line(),
-            "- new_npcs: named characters appearing for the first time (name, description, personality, appearance). "
-            "appearance has race, hair, eyes, build, skin, outfit, extra: copy ONLY what the text says about their looks, use \"\" when it does not say.",
-            "- character_notes: 0-2 lasting things about ONE character that matter for how they treat the player: a promise made, "
-            "a debt, a secret shared, a deal, a grudge or a change of heart (npc, note). Short, with the reason. Only when it really happened.",
-            "- memories: 0-3 short, self-contained facts worth remembering long-term, for example \"Doran swore loyalty to Seraphine\" or "
-            "\"Wren sold the player's secret\". Include names. importance 1-5. characters: the names of the characters involved "
-            "(use the exact names from Known NPCs).",
-            "Only record things that actually HAPPENED. Prices, offers, promises, threats and plans are NOT changes"
-            + (": gold changes only when money really changes hands, items only when really given, taken or used, HP only when the player is really hurt or healed." if full else "."),
-            "Never invent anything. Use 0, \"\" or [] when nothing changed.",
+            "- new_npcs: first-time named characters (name, description, personality, appearance: race, hair, eyes, build, skin, outfit, extra — only explicit details, else \"\").",
+            "- character_notes: 0-2 lasting shifts for ONE character (promise, debt, secret, deal, grudge, change of heart; npc, note with reason) if they truly happened.",
+            "- memories: 0-3 brief facts with names, importance 1-5, and exact Known NPCs characters.",
+            "Only record what ACTUALLY HAPPENED (not offers, plans, prices, promises or threats)"
+            + (": HP/gold/items only on real gain, loss, use, damage or healing." if full else ".") + " Use 0, \"\" or [] if unchanged.",
             "",
         ]
         if full:
@@ -685,7 +722,7 @@ class PromptBuilder:
         parts = []
         for i, (user_text, reply) in enumerate(exchanges, 1):
             label = f"EXCHANGE {i}\n" if len(exchanges) > 1 else ""
-            parts.append(f"{label}PLAYER:\n{truncate(user_text, 1200)}\n\n{speaker}:\n{truncate(reply, 2500)}")
+            parts.append(f"{label}PLAYER:\n{truncate(user_text, 1200)}\n\n{speaker}:\n{truncate(reply, 1500)}")
         user = "\n\n".join(parts) + "\n\nOutput the JSON object now."
         return [{"role": "system", "content": "\n".join(lines)}, {"role": "user", "content": user}]
 
@@ -743,12 +780,16 @@ _APPOINTMENT = {"type": "object", "properties": {"text": {"type": "string"}, "wh
 
 
 def analysis_schema(tracker: str, calendar: bool = False, status: bool = False, resources: bool = False,
-                    systems: bool = False) -> dict:
+                    systems: bool = False, mood_known: bool = False) -> dict:
     base = ANALYSIS_SCHEMA if tracker == "full" else ANALYSIS_SCHEMA_LITE
-    if not calendar and not status and not resources and not systems:
+    if not calendar and not status and not resources and not systems and not mood_known:
         return base
     props = dict(base["properties"])
     required = list(base["required"])
+    if mood_known:
+        props.pop("scene_mood", None)
+        if "scene_mood" in required:
+            required.remove("scene_mood")
     if calendar:
         props.pop("time", None)
         required.remove("time")

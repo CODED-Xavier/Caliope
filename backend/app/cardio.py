@@ -68,6 +68,26 @@ def parse_characters(entries: list[dict]) -> list[dict]:
                     found[key]["portraits"] = portraits
                 continue
             found[key] = npc
+    # Fallback: index standalone character lorebook entries when bullet syntax wasn't used
+    if not found:
+        for entry in entries:
+            if not entry.get("enabled", True) or entry.get("constant"):
+                continue
+            ename = str(entry.get("name") or "").strip()
+            content = str(entry.get("content") or "").strip()
+            if not ename or len(ename) > 45 or not content:
+                continue
+            # Heuristic: entry title looks like a proper name (1-4 capitalized words) and describes a person/character
+            words = ename.split()
+            if 1 <= len(words) <= 4 and all(w[0].isupper() for w in words if w[0].isalpha()):
+                if re.search(r"(age|eyes|hair|personality|appearance|he |she |they |pilot|cadet|heir|mother|father|sister|brother|professor|student|knight|mage)", content, re.I):
+                    key = ename.lower()
+                    if key not in found:
+                        found[key] = {
+                            "name": ename, "description": content[:600], "personality": "", "speech_style": "",
+                            "appearance": _looks(content, ""), "portraits": {"default": "", "moods": []},
+                            "in_prompt": False, "met": False, "relationship": 0, "active": True,
+                        }
     return list(found.values())
 
 

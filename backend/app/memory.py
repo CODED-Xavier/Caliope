@@ -67,8 +67,11 @@ class MemoryManager:
         text = " ".join((text or "").split())[:600]
         if len(text) < 8:
             return None
+        norm_text = text.rstrip(".!?… ").casefold()
         dup = self.db.query_one(
-            "SELECT id FROM memories WHERE conversation_id = ? AND lower(text) = lower(?)", (conv_id, text)
+            "SELECT id FROM memories WHERE conversation_id = ? AND "
+            "(lower(text) = lower(?) OR lower(rtrim(text, '.!?… ')) = ?)",
+            (conv_id, text, norm_text),
         )
         if dup:
             return None
@@ -249,5 +252,7 @@ class MemoryManager:
                     people = set()
                 if people & wanted:
                     scores[mem_id] *= 1.4
+                elif people:
+                    scores[mem_id] *= 0.65
         ordered = sorted(items, key=lambda i: scores[i], reverse=True)[:k]
         return [{**items[i], "score": round(scores[i], 5)} for i in ordered]
