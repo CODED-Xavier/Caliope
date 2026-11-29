@@ -1,6 +1,7 @@
 """Builds what the model actually sees each turn, and fits it into the context window."""
 from __future__ import annotations
 
+import logging
 import re
 
 from .appearance import appearance_line
@@ -20,6 +21,8 @@ from .places import places_section
 from . import reputation
 from .reputation import level, scale_text
 from .adventure import adventure_background, scene_section
+
+log = logging.getLogger(__name__)
 
 LANGUAGE_DIRECTIVES = {
     "en": "Write everything in English.",
@@ -258,6 +261,74 @@ def fit_memories(memories: list[dict], char_budget: int) -> list[dict]:
     return kept
 
 
+def token_breakdown(text: str) -> dict[str, int]:
+    """Estimated tokens of each "## heading" block of a prompt part (for the budget report in caliope.log)."""
+    out: dict[str, int] = {}
+    for part in re.split(r"(?m)^(?=## )", text or ""):
+        if not part.strip():
+            continue
+        title = part.splitlines()[0].lstrip("# ").strip()[:60] if part.startswith("## ") else "(start)"
+        out[title] = out.get(title, 0) + estimate_tokens(part)
+    return out
+
+
+def _top(sizes: dict[str, int], n: int = 12) -> str:
+    ranked = sorted(sizes.items(), key=lambda kv: kv[1], reverse=True)[:n]
+    return ", ".join(f"{k} {v}" for k, v in ranked) or "-"
+
+
+HISTORY_FLOOR = 1800      # tokens the recent story always keeps (about three rounds); other parts give way first
+VOLATILE_ALLOWANCE = 0.15  # share of the window the per-turn notes may use; fixed, so the stable part never changes between turns
+SHED_TOLERANCE = 60        # tokens: a smaller shortfall is not worth dropping anything for
+
+
+def fit_lore(entries: list[dict], token_budget: int) -> list[dict]:
+    """Keep the lorebook entries that came up, in the order given, while they fit the token budget.
+    A first entry bigger than the whole budget is shortened from its end (a copy: the card is not changed)."""
+    kept, used = [], 0
+    for e in entries:
+        content = e.get("content") or ""
+        cost = estimate_tokens(content)
+        if kept and used + cost > token_budget:
+            continue
+        if cost > token_budget:
+            e = {**e, "content": cut_at_paragraph(content, int(len(content) * (token_budget - 1) / cost))}
+            cost = estimate_tokens(e["content"])
+        kept.append(e)
+        used += cost
+    return kept
+
+
+def cut_at_paragraph(text: str, max_chars: int) -> str:
+    if len(text) <= max_chars:
+        return text
+    head = text[:max_chars]
+    for sep in ("\n\n", "\n", ". "):
+        i = head.rfind(sep)
+        if i >= max_chars * 0.6:
+            return head[:i + (1 if sep == ". " else 0)].rstrip()
+    return head.rstrip()
+
+
+def shed_for_history(sections: dict[str, str], need: int) -> list[str]:
+    """Free about `need` estimated tokens from the stable part so the story's recent messages keep their room.
+
+    Order: the card's example messages, then the portrait format (the app shows pictures by itself when the
+    model forgets it). The card's description is never cut: its end often holds the cast and the world's rules,
+    and a model that loses them invents them. Returns what was done."""
+    done: list[str] = []
+    for key in ("card_examples", "portraits"):
+        if need <= SHED_TOLERANCE:
+            break
+        text = sections.pop(key, "")
+        if text:
+            need -= estimate_tokens(text)
+            done.append(f"{key} dropped")
+    if need > SHED_TOLERANCE and sections.get("card_description"):
+        log.warning("The story gets about %d tokens less room than it should: shorten the card's description", need)
+    return done
+
+
 WINDOW_STEP = 6  # messages (3 rounds): see build()
 
 SECTION_ORDER = [
@@ -356,10 +427,11 @@ class PromptBuilder:
             sections["summary"] = truncate(sections["summary"], 900)
             dropped.append("summary (shortened)")
         system_text = self._join(sections)
+        section_tokens = {k: estimate_tokens(v) for k, v in sections.items() if v.strip()}
 
         used_memories = fit_memories(memories, mem_budget)
         met = [n for n in npcs if n.get("met", True)]
-        extra = self._card_volatile(scenario, lore[1], status_due, macro, app_status)
+        extra = self._card_volatile(scenario, fit_lore(lore[1], int(ctx * 0.10)), status_due, macro, app_status)
         res_notes = resource_notes(state, state.get("abilities") or [])
         if res_notes:
             extra = "## Resources (kept by the app)\n" + res_notes + ("\n\n" + extra if extra else "")
@@ -423,6 +495,17 @@ class PromptBuilder:
             extra = ref + ("\n\n" + extra if extra else "")
         early = sum(1 for h in history if h["role"] == "user") <= 2  # the first turns of a game
         volatile = self._volatile(state, met, used_memories, mode, appearance_hint, extra, early, app_status is not None)
+        # The recent story must keep room. The amount cut depends only on the stable part (not on this turn's notes),
+        # so the stable part stays identical from turn to turn and the engine keeps reusing what it already read.
+        need = (estimate_tokens(system_text) + reserve + min(HISTORY_FLOOR, ctx // 4)
+                + int(ctx * VOLATILE_ALLOWANCE) + 120 - ctx)  # 120: the closing rules added below
+        if need > SHED_TOLERANCE:
+            shed = shed_for_history(sections, need)
+            if shed:
+                dropped += shed
+                system_text = self._join(sections)
+                section_tokens = {k: estimate_tokens(v) for k, v in sections.items() if v.strip()}
+                log.warning("Prompt too big for the window: to keep the story's recent messages, %s", "; ".join(shed))
         budget = ctx - reserve - estimate_tokens(system_text) - estimate_tokens(volatile)
 
         kept: list[dict] = []
@@ -441,8 +524,10 @@ class PromptBuilder:
         if start > 0:
             step_start = min(-(-start // WINDOW_STEP) * WINDOW_STEP, len(history) - 2)
             if step_start > start:
-                kept = history[step_start:]
-                used = sum(estimate_tokens(m["content"]) + 6 for m in kept)
+                stepped = history[step_start:]
+                stepped_used = sum(estimate_tokens(m["content"]) + 6 for m in stepped)
+                if stepped_used >= min(HISTORY_FLOOR, ctx // 4):  # in a tight window the story's room wins over reuse
+                    kept, used = stepped, stepped_used
 
         # Facts that repeat text still visible in the kept history are redundant: drop them.
         if kept and used_memories:
@@ -494,7 +579,14 @@ class PromptBuilder:
             "lore_entries": [e["name"] or (e["keys"][:1] or ["?"])[0] for e in lore[0] + lore[1]] + [e["name"] for e in lore_hits],
             "status_due": bool(status_due),
             "rules": [f"{r['book']} p.{r['page']} {r['heading']}".strip() for r in (rules or [])],
+            "section_tokens": section_tokens,
+            "volatile_parts": token_breakdown(volatile),
         }
+        log.info("Prompt budget: window %d | system %d | volatile %d | history %d (%d messages, %d trimmed) | estimated total %d",
+                 ctx, debug["system_tokens"], debug["volatile_tokens"], used, len(kept), debug["trimmed_messages"],
+                 debug["prompt_tokens"])
+        log.info("Prompt budget, system by section: %s", _top(section_tokens))
+        log.info("Prompt budget, volatile by block: %s", _top(debug["volatile_parts"]))
         return messages, debug
 
     # ---------------------------------------------------------------- internals
