@@ -1,8 +1,9 @@
 import unittest
 
 from app import compiler
-from app.lorebook import entry_triggered
+from app.lorebook import entry_triggered, select_entries
 from app.scenarios import normalize_scenario
+from tests.test_core import FakeLLM, collect, make_services, new_game
 
 LINES = ("[Role: Narrator of a quiet harbour town. Never decide what the player does.]\n"
          "[Harbour: The old lighthouse of Port Salt is kept by Mirela Dunn, who owes money to the Tide Guild.]\n"
@@ -80,9 +81,73 @@ class StorageTests(unittest.TestCase):
         made = compiler.draft(LINES)
         data = normalize_scenario({"name": "Harbour", "information": {"description": LINES}, "compiled": made})
         self.assertEqual(data["information"]["description"], LINES)
-        self.assertEqual(data["compiled"], made)
+        self.assertEqual(data["compiled"], {**made, "use": True})
         self.assertNotIn("compiled", normalize_scenario({"name": "Plain"}))
         self.assertNotIn("compiled", normalize_scenario({"name": "Plain", "compiled": {"blocks": []}}))
+
+
+def card(**extra) -> dict:
+    made = compiler.draft(LINES)
+    for i, b in enumerate(made["blocks"]):
+        b["keep"] = i == 0
+    return normalize_scenario({"name": "Harbour", "information": {"description": LINES}, "compiled": made, **extra})
+
+
+class AppliedTests(unittest.TestCase):
+    def test_the_short_description_goes_in_and_the_rest_waits_as_lore(self):
+        data = card()
+        out = compiler.applied(data)
+        self.assertEqual(out["information"]["description"], LINES.split("\n")[0])
+        self.assertEqual([e["content"] for e in out["lorebook"]["entries"]], LINES.split("\n")[1:])
+        self.assertEqual(data["information"]["description"], LINES)  # the saved card is untouched
+        self.assertEqual(data["lorebook"]["entries"], [])
+
+    def test_the_cards_own_lore_comes_before_compiled_blocks(self):
+        data = card(lorebook={"entries": [{"name": "Own", "keys": ["Oskar"], "content": "Oskar limps."}]})
+        _, hit = select_entries(compiler.applied(data)["lorebook"], ["Where is Oskar?"], 800)
+        self.assertEqual(hit[0]["name"], "Own")
+        self.assertGreater(len(hit), 1)
+
+    def test_the_original_is_used_when_switched_off_out_of_date_or_empty(self):
+        off, stale, empty = card(), card(), card()
+        off["compiled"]["use"] = False
+        stale["information"]["description"] = LINES + "\n[New: a storm.]"
+        for b in empty["compiled"]["blocks"]:
+            b["keep"] = False
+        for data in (off, stale, empty, normalize_scenario({"name": "Plain"})):
+            self.assertIs(compiler.applied(data), data)
+
+    def test_the_switch_is_saved_with_the_card_and_is_on_by_default(self):
+        data = card()
+        self.assertTrue(data["compiled"]["use"])
+        data["compiled"]["use"] = False
+        self.assertFalse(normalize_scenario(data)["compiled"]["use"])
+
+
+class GameTests(unittest.IsolatedAsyncioTestCase):
+    async def test_a_game_sends_the_short_description_and_the_block_a_keyword_woke(self):
+        llm = FakeLLM()
+        s = make_services(llm)
+        cid = new_game(s, information={"description": LINES}, compiled=card()["compiled"], lorebook={"entries": []})
+        for messages in (await s.engine._story_prompt(cid, s.settings.all(), "I ask about Mirela Dunn."),
+                         await self._sent(s, llm, cid, "I ask about Mirela Dunn.")):
+            text = "\n".join(m["content"] for m in messages)
+            self.assertIn("Never decide what the player does", messages[0]["content"])
+            self.assertNotIn("owes money", messages[0]["content"])
+            self.assertIn("owes money", text)
+            self.assertNotIn("wear green", text)
+
+    async def _sent(self, s, llm, cid, said):
+        seen = []
+        real = llm.stream_chat
+
+        def spy(messages, **kw):
+            seen.append(messages)
+            return real(messages, **kw)
+
+        llm.stream_chat = spy
+        await collect(s.engine.send(cid, said))
+        return seen[0]
 
 
 if __name__ == "__main__":

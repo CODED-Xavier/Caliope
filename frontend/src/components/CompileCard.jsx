@@ -32,17 +32,18 @@ export default function CompileCard({ description, value, onChange }) {
   return (
     <details>
       <summary className="muted small">Compiled card <HelpTip id="compiled_card" /> {value && <span className="tiny">({blocks.length} blocks)</span>}</summary>
-      <p className="muted tiny">The compiled version is saved with the card. The game still uses the original description for now.</p>
+      <p className="muted tiny">The compiled version is saved with the card. After saving, games already running get it with ⟳ Update from card.</p>
       <div className="row gap center">
         <button type="button" className="btn small" onClick={compile} disabled={busy || !text.trim()}>{value ? "Compile again" : "🗜 Compile card"}</button>
         {value && <button type="button" className="btn small" onClick={() => onChange(null)}>Remove compiled version</button>}
       </div>
       {error && <div className="error-text tiny">{error}</div>}
+      {value && <label className="check small"><input type="checkbox" checked={value.use !== false} onChange={(e) => onChange({ ...value, use: e.target.checked })} />Use the compiled version in the game</label>}
       {value && report && (
         <div className="small">
           <div className={report.description_tokens > report.limit ? "error-text" : ""}>{`Always in the prompt: ${report.description_tokens} of ${report.limit} tokens (original: ${report.original_tokens})`}</div>
           <div className="muted">{`Lore blocks waiting for a keyword: ${report.entries}`}</div>
-          {report.stale && <div className="error-text">The description changed after this was compiled. Compile again.</div>}
+          {report.stale && <div className="error-text">The description changed after this was compiled, so the game uses the original. Compile again.</div>}
           {report.no_keys.length > 0 && <div className="error-text"><span>Never seen by the Aedo (no keywords and not ticked):</span> {names(report.no_keys)}</div>}
           {report.too_big.length > 0 && <div className="error-text"><span>Too big to fit as lore, shorten or tick:</span> {names(report.too_big)}</div>}
           {report.missing.length > 0

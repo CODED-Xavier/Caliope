@@ -1,10 +1,11 @@
 """Card compiler: split a card's long description into "always in the prompt" blocks and keyword lore blocks.
 
 No model is involved: every block is a copy of the card's own lines, so nothing can be invented. The result is
-kept next to the card (data["compiled"]) and the original description is never changed.
+kept next to the card (data["compiled"]) and the original description is never changed: applied() swaps the
+short version in only while a game builds its prompt.
 
     {"source": hash of the description it came from, "override": the owner's own short description or "",
-     "blocks": [{"name", "keys", "text", "keep"}]}
+     "use": the owner's switch (on by default), "blocks": [{"name", "keys", "text", "keep"}]}
 """
 from __future__ import annotations
 
@@ -184,7 +185,7 @@ def draft(description: str) -> dict:
         if used + cost <= DESCRIPTION_LIMIT:
             blocks[i]["keep"] = True
             used += cost
-    return {"source": source_hash(description), "override": "", "blocks": blocks}
+    return {"source": source_hash(description), "override": "", "use": True, "blocks": blocks}
 
 
 def normalize_compiled(raw) -> dict | None:
@@ -204,7 +205,8 @@ def normalize_compiled(raw) -> dict | None:
     override = str(raw.get("override") or "")[:20000]
     if not blocks and not override.strip():
         return None
-    return {"source": str(raw.get("source") or "")[:40], "override": override, "blocks": blocks}
+    return {"source": str(raw.get("source") or "")[:40], "override": override, "use": raw.get("use") is not False,
+            "blocks": blocks}
 
 
 def description_of(compiled: dict) -> str:
@@ -219,6 +221,27 @@ def entries_of(compiled: dict) -> list[dict]:
              "content": b["text"], "enabled": True, "constant": False, "selective": False, "case_sensitive": False,
              "priority": 0, "insertion_order": i}
             for i, b in enumerate(compiled.get("blocks", [])) if not b.get("keep") and b.get("keys")]
+
+
+def applied(scenario: dict) -> dict:
+    """The scenario as the prompt sees it: the short description, and the other blocks as lore behind the card's own.
+
+    The scenario itself comes back when the switch is off, the description changed after compiling, or the short
+    version is empty. Nothing is saved: this is a copy."""
+    compiled = scenario.get("compiled") or {}
+    info = scenario.get("information") or {}
+    if not compiled or compiled.get("use") is False or compiled.get("source") != source_hash(info.get("description", "")):
+        return scenario
+    short = description_of(compiled).strip()
+    if not short:
+        return scenario
+    book = scenario.get("lorebook") or {}
+    own = book.get("entries") or []
+    # lore is picked by priority, then insertion order: the card's own entries must win the budget
+    last = max((int(e.get("insertion_order", 0)) for e in own), default=0) + 1
+    extra = [{**e, "insertion_order": last + e["insertion_order"]} for e in entries_of(compiled)]
+    return {**scenario, "information": {**info, "description": short},
+            "lorebook": {**book, "entries": own + extra}}
 
 
 def _flat(text: str) -> str:

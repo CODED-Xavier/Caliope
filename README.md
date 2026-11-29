@@ -442,7 +442,10 @@ In the card editor, **Compiled card → 🗜 Compile card** cuts a long descript
 AI writes any of it, so nothing is invented). Ticked blocks (up to about 1,200 tokens) are meant to be always in the
 prompt; the others get keywords and become lore. Adjust ticks and keywords, or paste your own short description, then
 **Save** the card. A check lists any sentence of the original that would be lost and any block no keyword can reach.
-The original description is never changed, and the game does not use the compiled version yet.
+The original description is never changed. While **Use the compiled version in the game** is on (it is by default),
+the game reads the short version, and the other blocks come in as lore when a keyword is said (the card's own lore
+entries go first; the lore budget fits only a few blocks per turn). A game already running needs **⟳ Update from card**.
+The original is used when the switch is off, when the description changed after compiling, or when nothing is ticked.
 
 ## 8. Rulebooks and skills
 

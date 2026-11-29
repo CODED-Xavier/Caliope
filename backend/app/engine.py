@@ -30,6 +30,7 @@ from .llm import LLMError
 from .jukebox import guess_mood
 from .scenes import new_seed, picture_url, pixai_url, write_prompt
 from .lorebook import select_entries
+from .compiler import applied as compiled_card
 from .memory import MemoryManager
 from .portraits import process_reply
 from .prompts import PromptBuilder, analysis_schema, reply_token_limit
@@ -539,11 +540,12 @@ class ChatEngine:
         if extra_user is not None:
             history = [*history, {"role": "user", "content": extra_user, "meta": {}}]
         recent = [m["content"] for m in reversed(history)]
-        lore = select_entries(scenario.get("lorebook"), recent, int(int(settings["context_window"]) * 0.1))
+        card = compiled_card(scenario)  # app/compiler.py: short description + keyword lore
+        lore = select_entries(card.get("lorebook"), recent, int(int(settings["context_window"]) * 0.1))
         _, house, _ = await self._rules_for(scenario, "", settings)
         tpl = self._status_template(scenario, settings)
         messages, _debug = self.prompts.build(
-            scenario=scenario, state=state, npcs=npcs, summary=conv["summary"], memories=[],
+            scenario=card, state=state, npcs=npcs, summary=conv["summary"], memories=[],
             skills=self.skills.attached((scenario.get("skills") or {}).get("attached", [])),
             history=history if tpl else with_latest_status(history), settings=settings,
             app_status=statusbook.render(tpl, state, npcs) if tpl else None, pinned=conv.get("pinned_memory", ""),
@@ -826,11 +828,12 @@ class ChatEngine:
             hint = appearance_seed(self.rng, scenario.get("species") or [])
 
         recent = [m["content"] for m in reversed(history)]  # newest first, for the lorebook keyword scan
-        lore = select_entries(scenario.get("lorebook"), recent, int(int(settings["context_window"]) * 0.1))
+        card = compiled_card(scenario)
+        lore = select_entries(card.get("lorebook"), recent, int(int(settings["context_window"]) * 0.1))
         rules, house, rules_now = await self._rules_for(scenario, query, settings, fighting=bool((state.get("combat") or {}).get("active")))
         tpl = self._status_template(scenario, settings)  # the card's INFO block, kept by the app
         messages, debug = self.prompts.build(
-            scenario=scenario, state=state, npcs=npcs, summary=conv["summary"], memories=memories,
+            scenario=card, state=state, npcs=npcs, summary=conv["summary"], memories=memories,
             skills=skills, history=history if tpl else with_latest_status(history), settings=settings,
             app_status=statusbook.render(tpl, state, npcs) if tpl else None, pinned=conv.get("pinned_memory", ""), player_lore=conv.get("player_lore"),
             appearance_hint=hint, lore=lore, status_due=None if tpl else self._status_due(conv_id, scenario),
