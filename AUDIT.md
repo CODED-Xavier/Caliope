@@ -1,3 +1,35 @@
+# Audit 3: Calíope 3.0 (November 2026)
+
+Scope: the roleplay-first restructuring (docs/PLANO-CALIOPE-2.md). Method: the test suite, the real model on an
+RX 580 8 GB (Stheno 8B Q4, window 8192) on a copy of the saves, and a click-through of the screens on a copy of the app.
+
+## Measured
+| What | Before | After |
+|---|---|---|
+| Tokens read by a normal turn | 1,500 to 2,000 (22 to 30 s) | about 140 (2.7 s) |
+| Writing speed | 12.1 tokens/s | 14.4 tokens/s |
+| Opening a game (5,500 tokens) | 61 s | 0.5 s once saved to disk |
+| Tracker | about 1,300 read, 600 to 900 written | about 570 to 900 read, 300 written |
+| Canon questions (10) | card facts never reached the question | 9/10 by words, about 8/10 read by hand |
+| Built interface | 1,577 KB | about 800 KB |
+
+## Found and fixed
+- The tracker copied its own example ("the festival is on Sunday") into real appointments and re-reported known
+  characters with invented details.
+- A question to the Aedo could save the model's own invention as a story fact.
+- Starting a game blanked the screen after combat was removed (music player). `frontend/check-names.mjs` now checks.
+- The warm-up read a prompt that the next turn could not reuse.
+
+## Not done or not verified
+- The 30-turn game of the plan's exit criteria was not played; figures come from 2 to 5 turn runs.
+- Tracker instructions are about 400 tokens but its input with the card's fields is still above 400.
+- The canon target (9 of 10, strict) is not met reliably; story temperature was left as it was.
+- A reply that speaks for a character who is not in the scene is not checked (only the player's lines are cut).
+- The README is about 42 KB, above the plan's 25 to 30 KB.
+- The GitHub workflows have not run yet.
+
+---
+
 # Audit 2: v2.0 to v2.11 (November 2026)
 
 Scope: everything added since v2.0. On the backend that covers cards with starts and routes, picture folders, R2, .caliope
@@ -39,7 +71,7 @@ Each fix below has a regression test. The full suite passes: 245 tests here, plu
 
 ---
 
-# Auditoria: code review (v1.0, November 2026)
+# Audit 1: code review (v1.0, November 2026)
 
 Scope: the whole backend (FastAPI, SQLite, prompts, engine, memory, rulebooks, images, built-in engine, model downloads,
 calendar) and the main frontend paths (chat streaming, settings, models, journal). Each finding was checked against the code,

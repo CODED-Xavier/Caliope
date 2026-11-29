@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 
 from .cardio import export_card, parse_card
 from .cards import resolve_features
-from .config import APP_HOME, DB_PATH, FRONTEND_DIST
+from .config import APP_HOME, APP_VERSION, DB_PATH, FRONTEND_DIST
 from .conversations import NotFound
 from .drafts import draft_card_field, draft_player
 from .exporting import export_markdown
@@ -110,7 +110,7 @@ def background(coro) -> None:
     task.add_done_callback(app.state.tasks.discard)
 
 
-app = FastAPI(title="Calíope", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Calíope", version=APP_VERSION, lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000", "http://127.0.0.1:3000"],
@@ -196,7 +196,7 @@ def stream_response(events: AsyncIterator[dict]) -> StreamingResponse:
 # ------------------------------------------------------------------ health/models
 @app.get("/api/health")
 async def health():
-    return {"backend": "ok", "llm": await svc().llm.health(), "skills": len(svc().skills.list()),
+    return {"backend": "ok", "version": APP_VERSION, "llm": await svc().llm.health(), "skills": len(svc().skills.list()),
             "engine": svc().runtime.status(with_log=False)}
 
 

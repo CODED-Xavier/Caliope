@@ -204,6 +204,7 @@ export default function SettingsModal({ onClose, onSaved, onTour }) {
           <Row label="Repeat penalty" help="repeat_penalty"><input className="field num" value={s.repeat_penalty} onChange={num("repeat_penalty")} /></Row>
         </div>
       )}
+      {health?.version && <div className="muted tiny">{`Calíope ${health.version}`}</div>}
     </Modal>
   );
 }

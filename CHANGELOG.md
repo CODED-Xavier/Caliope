@@ -1,0 +1,110 @@
+# Calíope: version history
+
+Newest first.
+
+| Version | What came |
+|---|---|
+| **3.0.0** | **Roleplay first.** Tabletop (D&D) mode removed. Faster turns (the notes are read ahead, ~140 tokens read per turn instead of ~1,500), games open from disk, 8-bit engine memory, a short capped tracker. Fixed scenes chosen by your sheet, one step at a time. Family-ties table with a warning for invented ones; no lines in your name; questions to the Aedo read the card. Six game tabs, folding card editor, reading progress and prompt list. |
+| 2.51 (never tagged) | Prompt budget with a floor for the recent story; card compiler and canon check |
+| 2.50.2 | Audit fixes: fight EXP the Aedo also wrote in its block is no longer paid twice; Continue hides and keeps fight and technique marks; switching Origin back on the start screen resets the gold; a resent message during a fight still counts its exchange |
+| 2.50.1 | Mission board: grade names up to 24 letters ("Outskirts", "Expedition" were cut to 8) |
+| 2.50.0 | Compendium part 2: ⚔ Fight EXP in rule sets: narrated fights counted by the app (exchanges, kind, result), EXP paid into the sheet's bars with bonus, daily streak and grade-ups; Lumencia's numbers in one click |
+| 2.49.0 | Prettier menus and loading window: a starry home with glowing icons and an ornament line, hub doors that rise in, glow and lift on hover, a glowing Continue button; the loading window is now a card with a violet glow, ornamented corners, a violet-to-orange bar with its percentage and little tips |
+| 2.48.0 | Jukebox: songs tagged by their names (✨ Tag by name, suggestions), four new moods (academy, festival, night, training), Portuguese scenes read for the mood, search, Untagged filter, tag many songs at once, choose the mood by hand with Auto off |
+| 2.47.0 | 📚 Compendium: rule sets written in Calíope, ticked per card, sent always, only in fights and shows of power, or on trigger words |
+| 2.46.0 | 🔗 The Muse drafts a card from any web pages you give (not only fan wikis): world, characters and lore |
+| 2.45.0 | 🌐 The story language per game (an English card played in Portuguese, its opening translated) and Portuguese copies of whole cards and adventures; a card's number can start from a choice (Lumencia's gold by origin) |
+| 2.44.0 | ✴ Arsenal: named techniques and spells of the player and the characters are kept (your [brackets], the Aedo's call-outs), reused with the same name and look, their power following the user's tier; an Arsenal tab to edit them |
+| 2.43.1 | Pictures follow the feeling: shown before a character's first line and again only when their mood changes (back to Standard too), never repeated in the same mood; up to six characters per reply instead of two |
+| 2.43.0 | The card's default start can have its own name, framing and fixed scenes, like the other starts; characters keep longer texts (description 1500 characters, looks 200 per field) |
+| 2.42.0 | ⟳ Update from the card: a running game takes the card's new characters, lore, rules, calendar and sheet, keeping its story, relationships and changes |
+| 2.41.2 | 12 more race emblems: gnoll, grimlock, hadozee, harengon, hexblood, hobgoblin, kalashtar, kenku, khenra, khoravar, reborn, firbolg |
+| 2.41.1 | New PixelLab emblems: 16 more races (aarakocra, aetherborn, aven, bugbear, bullywug, centaur, changeling, duergar, genasi, flamekin, giff, gith, githyanki, githzerai, grung, kithkin, half-elf) and 9 background types (acolyte, criminal, noble, sage, soldier, sailor, outlander, artisan, hermit) shown in the character builder |
+| 2.41.0 | Characters of one route: a card character can be set to appear only in one start (the cult's Seminary students stay out of the academy route); a Rainy climate (four seasons, rain and fog much more often) |
+| 2.40.3 | `/correction <fact>` (or `/correção`): the Aedo's last story reply is written again with your fix, the story goes on from there, and the fix is kept as a story fact; a half-elf emblem, and related races borrow a kin's emblem |
+| 2.40.2 | Risky blasts: a spell area that would catch you or an ally asks "Cast it anyway?" instead of refusing; Sculpt Spells (Evocation) spares you and your allies |
+| 2.40.1 | Code audit: a refused spell or option no longer spends your action or slot; opportunity attacks need reach; the chat reader ignores questions, "if…" sentences and "I don't use…"; spell names aren't translated; spell-count formulas from homebrew files are read safely; odd class tables and calendars no longer break a sheet or card; 160 server messages now in Portuguese; dead code removed; a test that starts the web server and calls its endpoints |
+| 2.40.0 | 5e level-up: new cantrips and spells chosen at level-up (spells known, spellbook, Mystic Arcanum), checked against your class list and slots; "What changes at level N" (proficiency, HP, slots, the class table's columns, uses, spells); 📜 Levels table of all 20 levels; spells known / prepared counted on the sheet, spellbook spells ticked as prepared; feature texts read Cover and filter links correctly |
+| 2.39.0 | 5e resources and fights: a Resources section (uses, pools with amounts, spell slots by level, pact slots, spell DC and attack); features and spells named in the chat are spent on the sheet (English or Portuguese); spells in fights spend the slot you choose and roll (attacks, saves with half damage, areas, healing); Divine Smite after a melee hit; Rage and Sneak Attack change the numbers; Shield and Uncanny Dodge taken for you on enemy turns |
+| 2.38.0 | 5e creation: the class's and background's starting packages (pick a or b, choose the weapon or focus), or the class's starting gold (roll or average) and a shop at the Library's prices (return what you bought); spells only from your class's list (SRD lists built in, or your 5e.tools sources.json), and classes without magic get none |
+| 2.37.0 | Battle map tools: 📏 measure (5 ft per square, 5e or 5-10-5 diagonals, walking cost and movement left), 🔥 areas of effect (spheres, cones, lines, cubes; your spells fill in their own shape; everyone inside listed, allies flagged), 🗺 the map big in the middle of the screen |
+| 2.36.0 | Card sheets grow: a shop (parts you own; buy with the card's money by price tier; wager and mission parts are won, not bought), a bounty board (jobs drafted by the Aedo each week, pay and level by grade, accept / done / failed, mission log), a ranking ladder (duel results move you up; protection days; last 3 duels) and a step ladder (romance, one step a day); the tracker reports purchases, parts won and ladder steps; Black Sheep set up |
+| 2.35.1 | Characters who speak get their picture even when the model forgets the tag (mood read from the text, two per reply); /fix keeps a corrected story fact for good (and the Aedo saves the facts you correct); 📌 facts listed in the Sheet tab |
+| 2.35.0 | Sheets from any card: a card's own stats, XP → level and a loadout from its catalogue, on the start screen and the Sheet tab, checked and computed by the app (budget, level locks, net modifiers, speed, derived maximums); the tracker reports changes; 🧩 Card sheet in the card editor with 🔍 Find systems (reads the card's lorebook); Black Sheep set up |
+| 2.34.1 | Your picture on the start screen: clear 📁 From this PC and 🔗 Link buttons, or click the picture |
+| 2.34.0 | Portuguese all the way: round cards, flavour lines, ✨ uses, dice, rests and update lines translated on screen; the tracker's reasons and notes in the story's language; the last untranslated screen lines |
+| 2.33.1 | Your skills on the start screen and in the Sheet tab, always in front of the Aedo, used by naming them in the story (cost paid by the app); your character's picture on the start screen and big on the Sheet tab |
+| 2.33.0 | Companions with faces: "Set up your companions" on the start screen (name, background, appearance, personality, pictures with named moods; kept on the card or for one game); their Standard picture on their first turn in a fight; mood pictures in the story |
+| 2.32.0 | Cards with their own sheet (Lumencia) are filled on the start screen like a D&D sheet; Stats with EXP bars that raise the grade when full; the card's rule text (">=8") is never taken as a value; no tracker strip over role-play stories |
+| 2.31.0 | The new home: four illustrated doors (Games, Library, Calíope settings, The Muse); the Library by system (D&D 5e: compendium folders, bestiary, rulebooks); quick links on the left bar (Home, Continue, Games, Saves, Library, Muse, Models); ornaments in both themes |
+| 2.30.0 | 📦 Export on every card tile and in the card editor; "Want to describe it?" after each part of your turn; the round card told by turns with your words and companion flavour; portrait tokens on the battle map; companion pictures on their sheets; 18 more race emblems (Goliath, Halfling, Minotaur, Kobold, Lizardfolk, Satyr, Vampire…) |
+| 2.29.1 | A book's placeholder classes are left out of the builder; hide repeated entries and choose each book's rules list (2014, 2024 or both) in the Library |
+| 2.29.0 | Your turn by the 5e rules (action, bonus action, movement, reaction, End turn) with the option list sorted by cost; companions with 5e sheets built by the system around your hero or step by step; class and race emblems; ▸ details on classes, races and backgrounds; equipment categories; one Sheet tab (Status merged into it); the sheet owns gear and notes; fight damage reaches the sheet; the Aedo no longer acts for you when the app starts a fight; personas bring their world additions |
+| 2.28.0 | The D&D 5e sheet kept by the app: drag and drop from the Library with rules checks, the builder, level-ups, features with Use buttons, convert an old sheet; fights and checks read it |
+| 2.27.0 | The new look (rail, top bar chips, party / tracker strip, bigger tabs, both themes); the D&D 5e Library (SRD built in + your own 5e.tools files); adventure cards tied to a system |
+| 2.26.0 | Companions (up to 3 per card, the Aedo voices them, Calíope plays them in fights, healers heal), Play solo with fights scaled to one hero, 5e death saving throws |
+| 2.25.3 | Click a story picture to see it big; card pictures reach running games; the face follows the text when the Aedo forgets the mood |
+| 2.25.2 | Enemies find their way on wide plain grids; tests skip when a test-only package is missing |
+| 2.25.1 | The start screen's AC counts armour and shield (chain mail + shield = 18, not 10 + DEX); fights wait for the ⚔ button again by default; a sword knocked away in a fight stays in the bag |
+| 2.25 | Fights by the rules: faster enemies act at once, typed attacks (and /attack, /dodge) are rolled by the app and update the fight, you move on your own turn by clicking the lit squares, checks show their DC before the roll, one roll per reply and one check per round, adventure fights start by themselves |
+| 2.24.1 | ↺ Restart: start a game over from the card's opening with the same character (full HP), keeping or deleting the old run |
+| 2.24 | Painted battle maps: Calíope paints a map (Watabou style, grid lined up) for scenes and fights that have none, keeps it in the card, and can repaint a plain-grid fight mid-fight |
+| 2.23.2 | The adventure's scene changes show under the reply (📍 Scene: Goblin Ambush) |
+| 2.23.1 | Starts on the main menu (Settings: *Continue from the last played card*); the top bar fits narrow windows instead of spilling over the side panel |
+| 2.23 | Bestiary: a folder per book (imports go to bestiary/<book>/, 📂 Open folder, filter by book); adventures: the story walks into the next scene by itself, and a **⚔ A fight!** offer under the reply starts the scene's fight in one click |
+| 2.22.5 | The side panel's tab row scrolls sideways (mouse wheel, drag, or the ‹ › arrows); the open tab stays in view |
+| 2.22.4 | The top bar no longer moves when the mouse is over the music controls; the game's title stays on one line (full name on hover) |
+| 2.22.3 | Fix: the Status tab blanked the screen before the first reply; an error in one part of the screen no longer blanks the whole app |
+| 2.22.2 | Fix: the app window froze at start (the F11 helper exposed the whole window to the page) |
+| 2.22.1 | Big map pictures (20+ MB PNGs) are turned into WebP when uploaded |
+| 2.22 | 🐉 Bestiary (Create monster, import stat blocks, fights use the sheets); Markdown books (headings and read-aloud boxes); the Status shows from the start; the window opens maximized, F11 full screen; the icon is back on the game window |
+| 2.21 | Reputation as a system: the tracker names the event, the app gives fixed values (repeats count less, capped per reply); defined effects for each relationship level; the reasons in the People tab |
+| 2.20 | Main menu with all your cards; loading screen and no black window (Caliope.vbs); 🔍 Find the grid on adventure maps (Foundry/Roll20-style), fights on the map's own squares, fog of war |
+| 2.19 | The Muse researches a work on its fan wiki (📚 Research a work); 🔁 loop a song in the music controls; adventure Parts list |
+| 2.18 | Adventures: import a published adventure (PDF or text) as scenes with read-aloud text, GM notes, checks with DC, enemies, treasure, XP and maps; the 📕 Adventure tab; fights on the adventure's map; dark route for Lumencia |
+| 2.17 | Sheet library: ready character sheets (D&D 5e, Pathfinder 2e, Tormenta20, Vampire V5, Call of Cthulhu, Cyberpunk RED, academy, slice of life) for the Status tab, per card or per game |
+| 2.16 | Pictures: a new place is described in detail first (architecture, light, air, weather, people there; no more empty white backgrounds), and 🖼 on a reply paints that exact moment with the characters' saved looks and poses |
+| 2.15 | Cards: what the player knows from the start, fixed facts, secrets (never handed out), story length and ending with THE END and an epilogue; ✨ Wishes for the story on the Sheet tab; the Aedo answers only what your character could know; The Hollow Crown rewritten |
+| 2.14 | Group 1 of the playtest notes: never speaking for your character, the story language next to every message, reputation only from your actions, speaking modes under the text box (and `mestre,` questions), a first-model card on the home screen, summaries in the background, roomier card titles; each card has its own Pictures folder with 🔍 Search |
+| 2.13 | Calíope runs its models itself (own models folder, LM Studio's copies moved in, LM Studio never opened), desktop and Start menu shortcuts, faster replies (story read ahead, card reminders read once, window moves in steps), your sheet in the chat fills the card's Status (📋 on any of your messages to read it again) |
+| 2.12.3 | Engine: unloads LM Studio's models first, and falls back to a lighter start when video memory runs out |
+| 2.12.2 | The black window hides while Calíope's window is open (messages in `backend\data\caliope.log`); the desktop shortcut starts it minimized |
+| 2.12 | Beta feedback: the Aedo answers `/questions` outside the story, two memory slots for much faster replies, Load gets the engine by itself (no LM Studio), interactive tour, Calíope's icon on the window, the Sheet tab on every card, help popups stay on screen |
+| 2.11.1 | Audit 2 fixes (see AUDIT.md): start names, Places in .caliope files, repeated place pictures, safer imports |
+| 2.11 | The interface in English and Português (Brasil), switched in Settings or in the tour |
+| 2.10 | A real app window (pywebview), and Calíope's own question boxes instead of the browser's "127.0.0.1 says…" popups |
+| 2.9 | First-run tour, PC scan with the best model for it, Stheno offer, ✨ correct my text |
+| 2.8 | The Muse adds characters to an existing card |
+| 2.7 | Character boxes filled from the card (once), sheet from your first answer, pictures right before speech and on mood changes, Places with fixed pictures |
+| 2.6 | Columns hide fully, no scrollbars, spell check, character notes (yours and the Aedo's), Personas, new characters from a picture folder |
+| 2.5 | Narration voice |
+| 2.4 | Daily backups and .caliope card files |
+| 2.3 | Cantos, recap, map bag |
+| 2.2 | The Muse |
+| 2.1 | Card starts (routes), character preview, pictures from a folder, private R2 |
+| **2.0** | **Calíope**: new name, violet and orange themes, API key, PixAI option |
+| 1.12 | Browse this PC for models |
+| 1.11 | The pixel-art icon |
+| 1.10 | Audit leftovers: faster memory search, re-send undoes old results, upload limits |
+| 1.9 | Collapsible sidebars, big pictures, the "met" fix |
+| 1.8 | Story colours |
+| 1.7 | Its own window |
+| 1.6 | Resources and powers |
+| 1.5 | The app does the counting: checks, shop, INFO block, quiet turns |
+| 1.4 | Code audit: performance, security and fixes |
+| 1.3 | World calendar with real time |
+| 1.2 | Your world additions (player lorebook) |
+| 1.1 | Models window (Hugging Face search, downloads, load and unload) |
+| 1.0 | Built-in llama.cpp engine and the Windows program |
+| 0.13 | Scene pictures |
+| 0.12 | Jukebox |
+| 0.11 | Combat with dice by code, battle maps, terrain and cover |
+| 0.10 | Rulebooks with OCR, search and house rules |
+| 0.9 | One-click `Play.bat` |
+| 0.8 | Pictures beside messages, moods and the mood editor |
+| 0.7 | Start screens, writing marks, time and weather, Aa menu, search, export, save points |
+| 0.6 | Character card import with lorebook, big portraits, Status tab, Continue |
+| 0.5 | Roleplay and Adventure cards, skills as add-ons, character looks |
+| 0.4 | Speed and memory: pinned memory box, rounds window, reply length |
+| 0.3 | Edit, rewind, delete and re-send messages |
+| 0.2 | Backend and web interface |
