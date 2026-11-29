@@ -4,6 +4,7 @@ import unittest
 from app import canon
 from app.scenarios import normalize_scenario
 from app.util import estimate_tokens
+from tests.test_core import FakeLLM, collect, make_services, new_game
 
 TABLE = """Anna Vale + Isa Vale: sisters, Anna is the eldest
 Carne + Duke Vale: Carne is the Duke's adopted daughter
@@ -67,6 +68,20 @@ class PlayerSpeechTests(unittest.TestCase):
 
     def test_no_player_name_changes_nothing(self):
         self.assertEqual(canon.cut_player_speech("Player says hi", ""), "Player says hi")
+
+
+class DeskTests(unittest.IsolatedAsyncioTestCase):
+    async def test_a_question_never_saves_a_fact_and_a_correction_still_does(self):
+        llm = FakeLLM()
+        s = make_services(llm)
+        cid = new_game(s, information={"description": "Anna and Isa Vale are sisters."})
+        llm.reply = "Rena is Rena Bright.
+FACT: Rena is called Rena Bright"
+        await collect(s.engine.send(cid, "/who is Rena?"))
+        self.assertFalse(s.conversations.get_state(cid).get("corrections"))
+        self.assertIn("Anna and Isa Vale are sisters.", llm.stream_calls[-1][0]["content"])  # the desk reads the card
+        await collect(s.engine.send(cid, "/Rena is called Rena Bright"))
+        self.assertTrue(s.conversations.get_state(cid)["corrections"])
 
 
 if __name__ == "__main__":

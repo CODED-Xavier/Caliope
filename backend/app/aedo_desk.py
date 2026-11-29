@@ -9,6 +9,9 @@ from __future__ import annotations
 
 import re
 
+from . import canon
+from .lorebook import select_entries
+from .status import split_template
 from .util import truncate
 from .writing import gm_question, is_gm_message
 
@@ -94,6 +97,19 @@ def _sheet(state: dict) -> str:
 def build_messages(*, scenario: dict, state: dict, npcs: list[dict], summary: str, history: list[dict],
                    question: str, language: str, player_lore: list | None = None) -> list[dict]:
     parts = [f"## The card\n{scenario.get('name', '')}: {truncate(scenario.get('description') or '', 800)}"]
+    # The world's facts: the same card text the story reads, the ties table and the lore the question wakes. Without
+    # them the model answered questions about the cast by guessing.
+    info = scenario.get("information") or {}
+    world = "\n\n".join(x for x in (str(info.get("description") or "").strip(),
+                                    split_template(info.get("post_history") or "")[0].strip()) if x)
+    if world:
+        parts.append(f"## The world (the card's text; only share what the character could know)\n{truncate(world, 9000)}")
+    ties = canon.section(scenario.get("relations") or "", [n["name"] for n in npcs], [question])
+    if ties:
+        parts.append(ties)
+    always, woken = select_entries(scenario.get("lorebook"), [question], 600)
+    if always or woken:
+        parts.append("## World info\n" + "\n\n".join(truncate(e["content"], 1500) for e in [*always, *woken][:4]))
     for key, label in (("known_at_start", "What the player's character knows from the start"), ("fixed_facts", "Fixed facts")):
         if str(scenario.get(key) or "").strip():
             parts.append(f"## {label}\n{truncate(scenario[key], 1500)}")
@@ -119,4 +135,8 @@ def build_messages(*, scenario: dict, state: dict, npcs: list[dict], summary: st
             f"{'Player' if m['role'] == 'user' else 'Story'}: {truncate(m['content'], 700)}" for m in story))
     system = SYSTEM.format(lang=LANGS.get(language, LANGS["en"])) + "\n\n" + "\n\n".join(parts)
     q = gm_question(question) or question
-    return [{"role": "system", "content": system}, {"role": "user", "content": q}]
+    # Repeated next to the question, where a small model looks: without it, it narrates or pads with invented facts.
+    ask = (f"{q}\n\n(Out of character. Answer only this question, in one to four sentences, with facts written above. If they "
+           "do not say, answer that the card does not say. Add nothing else: no story, no extra details, no invented names or "
+           "family.)")
+    return [{"role": "system", "content": system}, {"role": "user", "content": ask}]

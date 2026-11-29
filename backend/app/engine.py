@@ -355,13 +355,13 @@ class ChatEngine:
             yield {"type": "assistant_message", "message": self.repo.get_message(msg["id"])}
             return
         messages = aedo_desk.build_messages(
-            scenario=scenario, state=self.repo.get_state(conv_id), npcs=self.repo.list_npcs(conv_id),
+            scenario=compiled_card(scenario), state=self.repo.get_state(conv_id), npcs=self.repo.list_npcs(conv_id),
             summary=conv["summary"], history=self.repo.list_messages(conv_id, after_id=conv["summary_upto"])[:-1],
             question=user_msg["content"], language=language, player_lore=conv.get("player_lore"))
         partial: list[str] = []
         t_first = None
         try:
-            async with aclosing(self.llm.stream_chat(messages, max_tokens=900, temperature=0.4)) as pieces:
+            async with aclosing(self.llm.stream_chat(messages, max_tokens=900, temperature=0.2)) as pieces:
                 async for piece in pieces:
                     t_first = t_first or time.perf_counter()
                     partial.append(piece)
@@ -374,6 +374,8 @@ class ChatEngine:
             yield {"type": "error", "message": "The model returned nothing. Try again."}
             return
         reply, facts = aedo_desk.take_facts(reply)
+        if user_msg["content"].rstrip().endswith("?"):
+            facts = []  # a question corrects nothing: the model's own guess must not become a story fact
         if facts:  # the Aedo agreed to a correction: the fixed fact is kept for the story
             st = self.repo.get_state(conv_id)
             kept = [aedo_desk.save_fact(st, f) for f in facts]

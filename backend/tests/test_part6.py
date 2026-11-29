@@ -24,7 +24,7 @@ class AedoDeskTests(unittest.IsolatedAsyncioTestCase):
         system = llm.stream_calls[-1][0]["content"]
         self.assertIn("OUTSIDE the story", system)
         self.assertIn("soul forge", system)                      # the sheet is in its prompt
-        self.assertEqual(llm.stream_calls[-1][-1]["content"], "give me the background I wrote")
+        self.assertTrue(llm.stream_calls[-1][-1]["content"].startswith("give me the background I wrote"))
         self.assertFalse(any(e["type"] == "analysis_start" for e in events))   # no tracker for it
         self.assertFalse(llm.stream_kwargs[-1].get("story"))   # helper slot, the story's memory stays
 
