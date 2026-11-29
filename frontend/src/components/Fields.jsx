@@ -32,3 +32,23 @@ export function TextField({ value, onCommit, multiline, placeholder, className =
       onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
   );
 }
+
+/**
+ * A box for a value that is not plain text (a list of names, a number). What you type stays on screen as you typed
+ * it; `parse` turns it into the value (undefined = not a value yet, keep the old one). Tidied when you leave the box.
+ */
+export function DraftField({ value, format = (v) => String(v ?? ""), parse, onChange, multiline, ...props }) {
+  const [text, setText] = useState(() => format(value));
+  useEffect(() => { // changed from outside (not by this typing): show the new value
+    setText((t) => (JSON.stringify(parse(t)) === JSON.stringify(value) ? t : format(value)));
+  }, [JSON.stringify(value)]); // eslint-disable-line
+  const Tag = multiline ? "textarea" : "input";
+  return (
+    <Tag {...props} value={text} onBlur={() => setText(format(value))}
+      onChange={(e) => {
+        setText(e.target.value);
+        const next = parse(e.target.value);
+        if (next !== undefined) onChange(next);
+      }} />
+  );
+}

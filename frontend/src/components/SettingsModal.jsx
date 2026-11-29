@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import Modal from "./Modal.jsx";
 import HelpTip from "./HelpTip.jsx";
+import { DraftField } from "./Fields.jsx";
 import EnginePanel from "./EnginePanel.jsx";
 import { api } from "../api.js";
 import { UI_LANGUAGES, setUiLanguage } from "../i18n/index.js";
@@ -35,6 +36,10 @@ export default function SettingsModal({ onClose, onSaved, onTour }) {
   const set = (k, v) => setS((prev) => ({ ...prev, [k]: v }));
   const num = (k, parse = parseFloat) => (e) => { const v = parse(e.target.value); set(k, Number.isNaN(v) ? 0 : v); };
   const int = (v) => parseInt(v, 10);
+  const numBox = (k, parse = parseFloat) => ( // "0." and an emptied box stay as typed until they are a number
+    <DraftField className="field num" value={s[k]} onChange={(v) => set(k, v)}
+      parse={(t) => { const v = parse(t.replace(",", ".")); return Number.isNaN(v) ? undefined : v; }} />
+  );
   const save = async () => {
     setSaving(true); setError("");
     try { await api.saveSettings(s); onSaved?.(); onClose(); } catch (e) { setError(e.message); } finally { setSaving(false); }
@@ -91,7 +96,7 @@ export default function SettingsModal({ onClose, onSaved, onTour }) {
       </Row>
       </>)}
       <Row label="Context window" help="context_window">
-        <input className="field num" value={s.context_window} onChange={num("context_window", int)} />
+        {numBox("context_window", int)}
       </Row>
       <Row label={`Creativity: ${Number(s.temperature).toFixed(2)}`} help="temperature">
         <input type="range" min="0.2" max="1.5" step="0.05" value={s.temperature} onChange={num("temperature")} />
@@ -106,7 +111,7 @@ export default function SettingsModal({ onClose, onSaved, onTour }) {
         </select>
       </Row>
       <Row label="Rounds kept word for word" help="recent_rounds">
-        <input className="field num" value={s.recent_rounds} onChange={num("recent_rounds", int)} />
+        {numBox("recent_rounds", int)}
       </Row>
       <Row label="Track the sheet automatically" help="state_tracking">
         <input type="checkbox" checked={s.state_tracking} onChange={(e) => set("state_tracking", e.target.checked)} />
@@ -149,7 +154,8 @@ export default function SettingsModal({ onClose, onSaved, onTour }) {
         <input type="checkbox" checked={s.backups !== false} onChange={(e) => set("backups", e.target.checked)} />
       </Row>
       <Row label="Days to keep" help="backups">
-        <input className="field num" style={{ width: 64 }} value={s.backups_keep ?? 7} onChange={(e) => set("backups_keep", Math.max(1, Math.min(60, parseInt(e.target.value, 10) || 7)))} />
+        <DraftField className="field num" style={{ width: 64 }} value={s.backups_keep ?? 7} onChange={(v) => set("backups_keep", v)}
+          parse={(t) => { const v = parseInt(t, 10); return Number.isNaN(v) ? undefined : Math.max(1, Math.min(60, v)); }} />
       </Row>
       <BackupBox />
       <h3>Pictures in the cloud (optional)</h3>
@@ -191,17 +197,17 @@ export default function SettingsModal({ onClose, onSaved, onTour }) {
       <button className="btn ghost" onClick={() => setAdvanced(!advanced)}>{advanced ? "▾" : "▸"} Advanced</button>
       {advanced && (
         <div>
-          <Row label="Hard cap on a reply (tokens)" help="max_tokens"><input className="field num" value={s.max_tokens} onChange={num("max_tokens", int)} /></Row>
-          <Row label="Fold block size (rounds)" help="fold_block_rounds"><input className="field num" value={s.fold_block_rounds} onChange={num("fold_block_rounds", int)} /></Row>
-          <Row label="Summary size (characters)" help="summary_char_budget"><input className="field num" value={s.summary_char_budget} onChange={num("summary_char_budget", int)} /></Row>
-          <Row label="Facts recalled per turn" help="memory_top_k"><input className="field num" value={s.memory_top_k} onChange={num("memory_top_k", int)} /></Row>
-          <Row label="Space for recalled facts (characters)" help="memory_char_budget"><input className="field num" value={s.memory_char_budget} onChange={num("memory_char_budget", int)} /></Row>
-          <Row label="Memory box size (characters)" help="pinned_memory_limit"><input className="field num" value={s.pinned_memory_limit} onChange={num("pinned_memory_limit", int)} /></Row>
-          <Row label="Max relationship change per turn" help="relationship_max_step"><input className="field num" value={s.relationship_max_step} onChange={num("relationship_max_step", int)} /></Row>
-          <Row label="top_p" help="top_p"><input className="field num" value={s.top_p} onChange={num("top_p")} /></Row>
-          <Row label="top_k" help="top_k"><input className="field num" value={s.top_k} onChange={num("top_k", int)} /></Row>
-          <Row label="min_p" help="min_p"><input className="field num" value={s.min_p} onChange={num("min_p")} /></Row>
-          <Row label="Repeat penalty" help="repeat_penalty"><input className="field num" value={s.repeat_penalty} onChange={num("repeat_penalty")} /></Row>
+          <Row label="Hard cap on a reply (tokens)" help="max_tokens">{numBox("max_tokens", int)}</Row>
+          <Row label="Fold block size (rounds)" help="fold_block_rounds">{numBox("fold_block_rounds", int)}</Row>
+          <Row label="Summary size (characters)" help="summary_char_budget">{numBox("summary_char_budget", int)}</Row>
+          <Row label="Facts recalled per turn" help="memory_top_k">{numBox("memory_top_k", int)}</Row>
+          <Row label="Space for recalled facts (characters)" help="memory_char_budget">{numBox("memory_char_budget", int)}</Row>
+          <Row label="Memory box size (characters)" help="pinned_memory_limit">{numBox("pinned_memory_limit", int)}</Row>
+          <Row label="Max relationship change per turn" help="relationship_max_step">{numBox("relationship_max_step", int)}</Row>
+          <Row label="top_p" help="top_p">{numBox("top_p")}</Row>
+          <Row label="top_k" help="top_k">{numBox("top_k", int)}</Row>
+          <Row label="min_p" help="min_p">{numBox("min_p")}</Row>
+          <Row label="Repeat penalty" help="repeat_penalty">{numBox("repeat_penalty")}</Row>
         </div>
       )}
       {health?.version && <div className="muted tiny">{`Calíope ${health.version}`}</div>}

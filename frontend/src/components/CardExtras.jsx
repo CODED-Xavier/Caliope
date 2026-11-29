@@ -3,6 +3,7 @@ import { ask } from "../dialogs.jsx";
 import { api, streamPost } from "../api.js";
 import { moodUrl, portraitSrc } from "../portraits.js";
 import HelpTip from "./HelpTip.jsx";
+import { DraftField } from "./Fields.jsx";
 
 /** First sentence of a character's description: their role at a glance. */
 const roleOf = (n) => {
@@ -76,6 +77,11 @@ export function StartPicker({ card, value, onChange }) {
 }
 
 const SCENE_SPLIT = /\n\s*---+\s*\n/;
+const trimmed = (parts) => parts.map((x) => x.trim()).filter(Boolean);
+const namesText = (list) => (list || []).join(", ");
+const parseNames = (t) => trimmed(t.split(","));
+const scenesText = (list) => (list || []).join("\n\n---\n\n");
+const parseScenes = (t) => trimmed(t.split(SCENE_SPLIT));
 
 /** The parts a start can have besides its name and opening: framing, characters known from the beginning, fixed scenes. */
 function StartFields({ s, names, set, listId }) {
@@ -84,13 +90,13 @@ function StartFields({ s, names, set, listId }) {
       <label className="lbl">How the world is on this route</label>
       <textarea className="field" rows={3} value={s.setting || ""} onChange={(e) => set("setting", e.target.value)} placeholder="Sent to the Aedo every turn: what is different here, the tone, the goal…" />
       <label className="lbl">Starts with (characters known from the beginning)</label>
-      <input className="field" list={listId} value={(s.focus || []).join(", ")}
-        onChange={(e) => set("focus", e.target.value.split(",").map((x) => x.trim()).filter(Boolean))}
+      <DraftField className="field" list={listId} value={s.focus || []} format={namesText} parse={parseNames}
+        onChange={(v) => set("focus", v)}
         placeholder="Names, separated by commas. Everyone else is met in the story." />
       <datalist id={listId}>{names.map((n) => <option key={n} value={n} />)}</datalist>
       <label className="lbl">Fixed scenes, in order <span className="muted tiny">(separate scenes with a line of ---)</span></label>
-      <textarea className="field" rows={5} value={(s.scenes || []).join("\n\n---\n\n")}
-        onChange={(e) => set("scenes", e.target.value.split(SCENE_SPLIT).map((x) => x.trim()).filter(Boolean))}
+      <DraftField multiline className="field" rows={5} value={s.scenes || []} format={scenesText} parse={parseScenes}
+        onChange={(v) => set("scenes", v)}
         placeholder={"The welcoming ceremony: …\n\n---\n\nThe first night in the dormitory: …"} />
     </>
   );
@@ -286,8 +292,8 @@ export function PlacesEditor({ places, onChange }) {
                 <input className="field grow" placeholder="Name (e.g. Grand Hall)" value={p.name || ""} onChange={(e) => setAt(i, "name", e.target.value)} />
                 <button className="icon-btn" title="Remove" onClick={() => onChange(list.filter((_, j) => j !== i))}>✕</button>
               </div>
-              <input className="field" placeholder="Other names, separated by commas (e.g. Great Hall, Salão)" value={(p.aliases || []).join(", ")}
-                onChange={(e) => setAt(i, "aliases", e.target.value.split(",").map((x) => x.trim()).filter(Boolean))} />
+              <DraftField className="field" placeholder="Other names, separated by commas (e.g. Great Hall, Salão)" value={p.aliases || []}
+                format={namesText} parse={parseNames} onChange={(v) => setAt(i, "aliases", v)} />
               <div className="row gap center">
                 <label className="btn small">⬆ From this PC<input type="file" accept="image/*" hidden onChange={(e) => upload(i, e.target.files?.[0])} /></label>
                 <input className="field grow" placeholder="…or a picture link" value={p.picture || ""} onChange={(e) => setAt(i, "picture", e.target.value.trim())} />

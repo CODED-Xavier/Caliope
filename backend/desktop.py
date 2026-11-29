@@ -1,7 +1,7 @@
 """Entry point of the Windows program (Caliope.exe, made by build-exe.bat).
 
-Runs the app inside this one process, opens it in your browser, and (in LM Studio mode) starts LM Studio's
-server like Play.bat does. With the built-in engine the app starts the AI by itself.
+Runs the app inside this one process and opens it. With the built-in engine the app starts the AI by itself;
+another server (Settings) has to be started by you, as with Play.bat.
 Close this window to stop everything.
 """
 from __future__ import annotations
@@ -13,7 +13,7 @@ import time
 import webbrowser
 
 from app.config import DATA_DIR
-from launcher import APP_URL, get_json, minimize_console, open_app_window, prepare_lmstudio, say, wait_for
+from launcher import APP_URL, get_json, minimize_console, open_app_window, say, wait_for
 
 SERVER = None  # the in-process web server (stopped when the app window closes)
 
@@ -27,8 +27,6 @@ def after_start() -> None:
     settings = get_json(APP_URL + "/api/settings") or {}
     if settings.get("ai_engine") == "builtin":
         say("  Built-in AI engine: the model loads in the background (see Settings > Model).")
-    else:
-        prepare_lmstudio(settings)
     say(f"\n  Ready: {APP_URL}")
     win = open_app_window(APP_URL, DATA_DIR / "window") if settings.get("app_window", True) else None
     if not win:

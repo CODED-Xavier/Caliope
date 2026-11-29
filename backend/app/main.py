@@ -1593,7 +1593,7 @@ async def rest(conv_id: int, body: dict[str, Any] = Body(...)):
 @app.post("/api/conversations/{conv_id}/resources/sync")
 async def sync_resources(conv_id: int):
     """Bring the card's current resources and powers into this game (a card edited after the game started).
-    Pools that already exist keep their current value."""
+    Pools that already exist keep their current value, and the skills you wrote yourself stay."""
     s = svc()
     not_busy(conv_id)
     conv = s.conversations.get(conv_id)
@@ -1607,7 +1607,9 @@ async def sync_resources(conv_id: int):
         if old:
             p["current"] = min(p["max"], old["current"])
     state["resources"] = pools
-    state["abilities"] = [dict(a) for a in card["data"].get("abilities") or []]
+    mine = [a for a in state.get("abilities") or [] if a.get("own")]
+    theirs = [dict(a) for a in card["data"].get("abilities") or []]
+    state["abilities"] = theirs[:max(0, resources.MAX_ABILITIES - len(mine))] + mine  # yours are never the ones cut
     s.conversations.save_state(conv_id, state)
     return state
 
