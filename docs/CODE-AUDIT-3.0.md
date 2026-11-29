@@ -1,7 +1,8 @@
 # Calíope 3.0: code audit and action plan
 
 Audit of branch `caliope-gemini-fixes` at v3.0.0 (c384a24), written 29/11/2026. The audit itself changed no code.
-**Since then, Stage 0 is fixed** (B1, B2, B3, B4, B16, B17; see section 8). Their rows below describe the old behaviour.
+**Since then, Stage 0 (B1 to B4, B16, B17) and Stage 1 (B5 to B14) are fixed** (see section 8). Their rows below describe
+the old behaviour.
 
 **How sure each item is**
 - **Reproduced**: run on a throwaway in-memory app (your saves were not touched).
@@ -213,9 +214,9 @@ your message
 - [x] B16, B17 no silent loss in the card editor
 
 **Stage 1: the turn**
-- [ ] One clean-up function: B5, B6, B7
-- [ ] B8 summary before rounds drop (check with `Prompt budget` lines)
-- [ ] B9 to B14
+- [x] One clean-up function: B5, B6, B7
+- [x] B8 summary before rounds drop (tested with the fake model; still to check in real `Prompt budget` lines)
+- [x] B9 to B14
 
 **Stage 2: saves, files, safety**
 - [ ] B15, B18 to B22, small items

@@ -37,6 +37,18 @@ def _short(name: str) -> str:
     return next((w for w in words if w.lower() not in _TITLES), words[-1] if words else "")
 
 
+def people_in(text: str, names: list[str]) -> list[str]:
+    """The characters a text really names: the full name, or a part of it that is neither a title nor shared."""
+    words = {name: [w for w in name.split() if w.lower() not in _TITLES] for name in names}
+    shared = [w.lower() for ws in words.values() for w in ws]
+
+    def there(piece: str) -> bool:
+        return bool(re.search(rf"(?<!\w){re.escape(piece)}(?!\w)", text, re.I))
+
+    return [name for name in names
+            if there(name) or any(len(w) > 2 and shared.count(w.lower()) == 1 and there(w) for w in words[name])]
+
+
 def _surname(name: str) -> str:
     words = [w for w in name.split() if w.lower() not in _TITLES]
     return words[-1] if len(words) > 1 else ""

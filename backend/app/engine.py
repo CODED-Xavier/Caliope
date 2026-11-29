@@ -38,7 +38,7 @@ from .prompts import PromptBuilder, analysis_schema, reply_token_limit
 from .skills import SkillManager
 from .state import apply_state_updates, normalize_updates
 from .status import split_template
-from .writing import is_gm_message, strip_thoughts
+from .writing import is_gm_message, strip_thoughts, ROLL_COMMAND, WAIT_COMMAND
 from .util import clamp, estimate_tokens, extract_json, set_chars_per_token, truncate
 from . import worldtime
 
@@ -105,6 +105,14 @@ def trim_incomplete(text: str) -> str:
     if ends and ends[-1].end() >= len(t) * 0.4:
         return t[: ends[-1].end()].rstrip()
     return t
+
+
+HALF_TAG = re.compile(r"\[\[[^\]\n]*\]?$")  # "[[fig" left by a reply that was cut off
+
+
+def stop_words(player_name: str) -> list[str]:
+    """Where the model must stop: it never writes the player's turn."""
+    return [f"\n{player_name or 'Player'}:", "\nPlayer:", "\nUser:"]
 
 
 def with_latest_status(history: list[dict]) -> list[dict]:
@@ -202,7 +210,7 @@ class ChatEngine:
                     async for event in turn:
                         yield event
                 return
-            if text.lower().startswith("/roll"):
+            if ROLL_COMMAND.match(text):
                 try:
                     rolled = self.dice.roll(text[5:].strip() or "1d20")
                 except DiceError as exc:
@@ -304,12 +312,12 @@ class ChatEngine:
             return  # a summary in progress warms the story itself when it is done
         self._background(self.warm(conv_id))
 
-    async def _summarize_then_warm(self, conv_id: int, settings: dict) -> None:
+    async def _summarize_then_warm(self, conv_id: int, settings: dict, room: int | None = None) -> None:
         if conv_id in self._summarizing:
             return
         self._summarizing.add(conv_id)
         try:
-            await self._maybe_summarize(conv_id, settings)
+            await self._maybe_summarize(conv_id, settings, room)
         except Exception as exc:  # the summary is tried again after the next reply
             log.warning("Summary failed: %s", exc)
         finally:
@@ -352,15 +360,7 @@ class ChatEngine:
         if not reply:
             yield {"type": "error", "message": "The model returned nothing. Try again."}
             return
-        reply, facts = aedo_desk.take_facts(reply)
-        if user_msg["content"].rstrip().endswith("?"):
-            facts = []  # a question corrects nothing: the model's own guess must not become a story fact
-        if facts:  # the Aedo agreed to a correction: the fixed fact is kept for the story
-            st = self.repo.get_state(conv_id)
-            kept = [aedo_desk.save_fact(st, f) for f in facts]
-            self.repo.save_state(conv_id, st)
-            reply = (reply + "\n\n" + "\n".join(f"📌 Kept as a story fact: {k}" for k in kept if k)).strip()
-            yield {"type": "state", "state": st, "npcs": self.repo.list_npcs(conv_id), "changes": []}
+        reply = aedo_desk.drop_fact_lines(reply)  # only /fix and /correction save facts: never the model's own words
         meta: dict = {"ooc": True}
         if settings.get("show_timing", True):
             meta["timing"] = {"first_word_s": round((t_first or time.perf_counter()) - t_start, 1),
@@ -372,7 +372,7 @@ class ChatEngine:
         """(prepare, text) for '/wait …' or 'I sleep until morning' in a game with a calendar, else (None, text)."""
         cal = self.repo.get(conv_id)["scenario"].get("calendar") or {}
         if not cal.get("enabled") or not cal.get("months"):
-            if text.lower().startswith("/wait"):
+            if WAIT_COMMAND.match(text):
                 raise ValueError("This card has no calendar. Turn it on in the card editor (Calendar) to use /wait.")
             return None, text
         state = self.repo.get_state(conv_id)
@@ -402,7 +402,7 @@ class ChatEngine:
                 note += " Recovered: " + ", ".join(dict.fromkeys(back)) + "."
             return st, note
 
-        return prepare, ("" if text.lower().startswith("/wait") else text)
+        return prepare, ("" if WAIT_COMMAND.match(text) else text)
 
     async def _correction(self, conv_id: int, text: str) -> AsyncIterator[dict]:
         """/correction: the last story reply is dropped and written again with the player's fix, which is also kept as
@@ -479,7 +479,9 @@ class ChatEngine:
             partial: list[str] = []
             error: str | None = None
             try:
-                async with aclosing(self.llm.stream_chat(messages, max_tokens=reply_token_limit(settings), story=True)) as pieces:
+                player = self.repo.get_state(conv_id)["player"].get("name") or ""
+                async with aclosing(self.llm.stream_chat(messages, stop=stop_words(player), max_tokens=reply_token_limit(settings),
+                                                         story=True)) as pieces:
                     async for piece in pieces:
                         partial.append(piece)
                         yield {"type": "token", "text": piece}
@@ -488,8 +490,11 @@ class ChatEngine:
             # Keep whatever was written, even after an error or Stop (finally runs when the stream is closed).
             finally:
                 added = trim_incomplete("".join(partial)) if error is None else "".join(partial).strip()
+                added = HALF_TAG.sub("", added).strip()
                 if added:
                     joined = last["content"].rstrip() + ("\n\n" if added[:1].isupper() or added[:1] in "\"*[" else " ") + added
+                    # cut from the whole reply: a Continue that is only your own line disappears too
+                    joined = canon.cut_player_speech(joined, player)
                     text, extra, met = process_reply(joined, npcs)
                     for npc_id in met:
                         self.repo.update_npc(npc_id, met=True)
@@ -506,7 +511,8 @@ class ChatEngine:
                         if kept:
                             more["moves"] = (last["meta"].get("moves") or []) + kept
                     self.repo.update_message(last["id"], text)
-                    self.repo.update_message_meta(last["id"], {**extra, **more, "continued": True})
+                    self.repo.update_message_meta(last["id"], {**extra, **more, **self._under_reply(text, scenario, npcs),
+                                                               "continued": True})
             if error:
                 yield {"type": "error", "message": error}
                 return
@@ -821,6 +827,54 @@ class ChatEngine:
             self.repo.save_state(conv_id, st)
         return kept
 
+    def _under_reply(self, reply: str, scenario: dict, npcs: list[dict]) -> dict:
+        """What is shown under a reply: roll and buy buttons, and warnings about invented family ties."""
+        out: dict = {}
+        asked = find_checks(reply)  # "Make a DEX (Stealth) check, DC 13" becomes a roll button
+        if asked:
+            out["checks"] = asked
+        offers = find_offers(reply, scenario.get("currency") or "gold")  # "a lantern (5 gold)" becomes a buy button
+        if offers:
+            out["offers"] = offers
+        claims = canon.invented_ties(reply, scenario.get("relations") or "", [n["name"] for n in npcs])
+        if claims:  # a family tie the card's table does not back
+            out["canon_warnings"] = claims
+        return out
+
+    def _settle_reply(self, conv_id: int, reply: str, scenario: dict, npcs: list[dict], player: str,
+                      tpl: str | None) -> tuple[str, dict]:
+        """What a reply goes through before it is saved, whether it finished or was stopped: the undo copy first,
+        then who was met, the card's values, fight and technique tags, and what is shown under it."""
+        snapshot = self.repo.capture_snapshot(conv_id)  # before anything below changes the game
+        reply, extra, met = process_reply(reply, npcs)
+        for npc_id in met:
+            self.repo.update_npc(npc_id, met=True)
+        fight_rules = self._fight_rules(scenario)
+        fight_marks: tuple = ([], [])
+        if fight_rules:  # [[fight: Lilia | spar]] … [[fight end: won | Body, INT]]: counted by the app, not shown
+            reply, *fight_marks = fights.take_tags(reply)
+        if tpl and extra.get("status"):  # the model wrote the block anyway: keep the card's values it reports
+            st = self.repo.get_state(conv_id)
+            skip: set = set()
+            if fight_rules and ((st.get("fight") or {}).get("active") or fight_marks[0] or fight_marks[1]):
+                # during a fight the app pays the EXP: the model's own numbers for those bars would count it twice
+                skip = set(fight_rules["stats"]) | {v for v in fight_rules["log"].values() if v}
+            statusbook.harvest(st, tpl, extra.pop("status"), skip)
+            self.repo.save_state(conv_id, st)
+        found_moves: list = []
+        if self._arsenal_on(conv_id):  # [[move: Lilia | Crimson Fang]] becomes a call-out, and Lilia keeps the move
+            reply, found_moves = arsenal.take_from_reply(reply, npcs, player)
+        meta = {"snapshot": snapshot, **extra}
+        if fight_rules and (fight_marks[0] or fight_marks[1]):
+            lines = self._apply_fight_marks(conv_id, scenario, fight_rules, fight_marks)
+            if lines:
+                meta["fight_lines"] = lines
+        if found_moves:
+            kept = self._keep_moves(conv_id, npcs, found_moves)
+            if kept:
+                meta["moves"] = kept
+        return reply, {**meta, **self._under_reply(reply, scenario, npcs)}
+
     async def _reply(self, conv_id: int, user_msg: dict) -> AsyncIterator[dict]:
         if is_gm_message(user_msg["content"]):  # "/question": the Aedo answers outside the story
             async with aclosing(self._aedo_answer(conv_id, user_msg)) as answer:
@@ -863,8 +917,8 @@ class ChatEngine:
         yield {"type": "context", "debug": debug, "skills": [s["name"] for s in skills],
                "memories": [m["text"] for m in memories][: debug["memories"]], "rules": debug.get("rules", [])}
 
-        player_name = state["player"].get("name") or "Player"
-        stop = [f"\n{player_name}:", "\nPlayer:", "\nUser:"]
+        player = state["player"].get("name") or ""
+        stop = stop_words(player)
 
         partial: list[str] = []
         completed = False
@@ -886,9 +940,10 @@ class ChatEngine:
             error = str(exc)
         finally:
             if not completed:
-                text = "".join(partial).strip()
+                text = canon.cut_player_speech(HALF_TAG.sub("", "".join(partial).strip()).strip(), player)
                 if text:  # keep what was already written (error or the player pressed Stop)
-                    self.repo.add_message(conv_id, "assistant", text, {"interrupted": True})
+                    text, meta = self._settle_reply(conv_id, text, scenario, npcs, player, tpl)
+                    self.repo.add_message(conv_id, "assistant", text, {**meta, "interrupted": True})
         if error:
             yield {"type": "error", "message": error}
             return
@@ -913,45 +968,9 @@ class ChatEngine:
                 "stable_tokens": debug["stable_tokens"],
                 "volatile_tokens": debug["volatile_tokens"],
             }
-        reply, extra, met = process_reply(reply, npcs)
-        for npc_id in met:
-            self.repo.update_npc(npc_id, met=True)
-        fight_rules = self._fight_rules(scenario)
-        fight_marks: tuple = ([], [])
-        if fight_rules:  # [[fight: Lilia | spar]] … [[fight end: won | Body, INT]]: counted by the app, not shown
-            reply, *fight_marks = fights.take_tags(reply)
-        if tpl and extra.get("status"):  # the model wrote the block anyway: keep the card's values it reports
-            st = self.repo.get_state(conv_id)
-            skip: set = set()
-            if fight_rules and ((st.get("fight") or {}).get("active") or fight_marks[0] or fight_marks[1]):
-                # during a fight the app pays the EXP: the model's own numbers for those bars would count it twice
-                skip = set(fight_rules["stats"]) | {v for v in fight_rules["log"].values() if v}
-            statusbook.harvest(st, tpl, extra.pop("status"), skip)
-            self.repo.save_state(conv_id, st)
-        found_moves: list = []
-        if self._arsenal_on(conv_id):  # [[move: Lilia | Crimson Fang]] becomes a call-out, and Lilia keeps the move
-            reply, found_moves = arsenal.take_from_reply(reply, npcs, state["player"].get("name") or "")
-        snapshot = self.repo.capture_snapshot(conv_id)
-        meta = {"snapshot": snapshot, **extra}
-        if fight_rules and (fight_marks[0] or fight_marks[1]):
-            lines = self._apply_fight_marks(conv_id, scenario, fight_rules, fight_marks)
-            if lines:
-                meta["fight_lines"] = lines
-        if found_moves:
-            kept = self._keep_moves(conv_id, npcs, found_moves)
-            if kept:
-                meta["moves"] = kept
-        asked = find_checks(reply)  # "Make a DEX (Stealth) check, DC 13" becomes a roll button
-        if asked:
-            meta["checks"] = asked
-        offers = find_offers(reply, scenario.get("currency") or "gold")  # "a lantern (5 gold)" becomes a buy button
-        if offers:
-            meta["offers"] = offers
+        reply, meta = self._settle_reply(conv_id, reply, scenario, npcs, player, tpl)
         if timing:
             meta["timing"] = timing
-        claims = canon.invented_ties(reply, scenario.get("relations") or "", [n["name"] for n in npcs])
-        if claims:  # a family tie the card's table does not back: shown under the reply
-            meta["canon_warnings"] = claims
         ended = story_ended(reply) and bool(scenario.get("ending") or scenario.get("length", "open") != "open")
         if ended:
             meta["finished"] = True
@@ -1043,7 +1062,7 @@ class ChatEngine:
         if settings["auto_summary"]:
             # Folding old rounds into the summary runs after the reply, in the background: you can read and send
             # meanwhile (it waits for its turn on the engine like any helper call).
-            self._background(self._summarize_then_warm(conv_id, settings))
+            self._background(self._summarize_then_warm(conv_id, settings, debug.get("history_room")))
         if settings.get("show_timing", True):
             timing["total_s"] = round(time.perf_counter() - t_start, 1)
             self.repo.update_message_meta(assistant_msg["id"], {"timing": timing})
@@ -1063,9 +1082,9 @@ class ChatEngine:
                 state = self.repo.get_state(conv_id)
                 player = state["player"].get("name") or ""
                 names.append(player)
-                low = text.lower()
+                shown = set(canon.people_in(text, [n["name"] for n in npcs]))
                 people = [(n["name"], appearance_line(n.get("appearance") or {}) or truncate(n.get("description") or "", 160))
-                          for n in npcs if n["name"].split()[0].lower() in low]
+                          for n in npcs if n["name"] in shown]
                 if player:  # the player's character, when the scene shows them (by name or as "you")
                     people.append((player, truncate(state["player"].get("description") or "", 200)))
                 prompt = await write_prompt(self.llm, text, state, settings.get("scene_picture_style", ""), names,
@@ -1248,7 +1267,7 @@ class ChatEngine:
         if res_line and not any(resources.is_ability(u) for u, _ in exchanges):
             changes += resources.apply_tracker(new_state, updates.get("resource_changes", []))  # the app counted \u2728 turns
         if sys_line and new_state.get("systems"):
-            day = (new_state.get("clock") or {}).get("minutes", 0) // 1440 + 1
+            day = worldtime.day_number(scenario, new_state)
             changes += systems.apply_changes(sys_def, new_state["systems"],
                                              [{**c, "day": day} if c.get("step") else c for c in updates.get("system_changes", [])])
         if cal_on:
@@ -1303,12 +1322,14 @@ class ChatEngine:
         self.repo.update_message_meta(message_id, {"changes": changes})
         return {"state": new_state, "npcs": self.repo.list_npcs(conv_id), "changes": changes, "memories_added": added}
 
-    async def _maybe_summarize(self, conv_id: int, settings: dict) -> str | None:
+    async def _maybe_summarize(self, conv_id: int, settings: dict, room: int | None = None) -> str | None:
         """Fold the oldest rounds into the summary, in BLOCKS.
 
         The last `recent_rounds` rounds stay word for word. Once that window is full, a whole block of the
         oldest rounds is folded at once, so for the next few turns the start of the prompt stays identical
-        and the model can reuse its earlier work instead of rereading everything.
+        and the model can reuse its earlier work instead of rereading everything. `room` is what the last prompt
+        had left for the story: a big card leaves much less than half the window, and no round may fall out of the
+        prompt before it is in the summary.
         """
         conv = self.repo.get(conv_id)
         rows = [r for r in aedo_desk.without_ooc(self.repo.list_messages(conv_id, after_id=conv["summary_upto"]))
@@ -1318,19 +1339,21 @@ class ChatEngine:
         history_budget = (int(settings["context_window"]) - reply_token_limit(settings)) * 0.5
         total = sum(estimate_tokens(r["content"]) + 6 for r in rows)
         over_count = len(rows) > max_msgs
-        over_tokens = total > history_budget * 0.85
+        limit = history_budget * 0.85
+        if room is not None:
+            limit = min(limit, room * 0.9)  # 0.9: the next message of yours has to fit too
+        over_tokens = total > limit
         if not (over_count or over_tokens):
             return None
-        if over_count:
-            fold = max(block_msgs, len(rows) - max_msgs)
-        else:  # long replies: fold until about half of the history budget is free again
-            fold, remaining = 0, total
+        fold = max(block_msgs, len(rows) - max_msgs) if over_count else 0
+        if over_tokens:  # long replies or little room: fold until about a third of it is free again
+            by_size, remaining = 0, total
             for r in rows:
-                if remaining <= history_budget * 0.55:
+                if remaining <= limit * 0.65:
                     break
                 remaining -= estimate_tokens(r["content"]) + 6
-                fold += 1
-            fold = max(fold, 2)
+                by_size += 1
+            fold = max(fold, by_size, 2)
         fold = min(fold, len(rows) - 2)  # never fold the latest exchange
         fold -= fold % 2                 # whole rounds only
         if fold < 2:

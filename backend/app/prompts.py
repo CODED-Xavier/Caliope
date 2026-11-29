@@ -561,6 +561,7 @@ class PromptBuilder:
             "stable_tokens": estimate_tokens(system_text),
             "volatile_tokens": estimate_tokens(volatile),
             "system_tokens": estimate_tokens(system_text),
+            "history_room": max(0, budget),  # what the story may use: the summary folds before that
             "history_tokens": used,
             "history_messages": len(kept),
             "trimmed_messages": len(history) - len(kept),

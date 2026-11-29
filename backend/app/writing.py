@@ -41,12 +41,14 @@ def _outside_speech(text: str, fn) -> str:
 
 
 # "mestre, …", "GM: …", "Aedo, …": a question to the game master, same as "/…" (players write it naturally)
+ROLL_COMMAND = re.compile(r"^/roll(?![^\W\d_])", re.I)
+WAIT_COMMAND = re.compile(r"^/wait(?![^\W\d_])", re.I)
 GM_PREFIX = re.compile(r"^\s*(?:mestre|gm|aedo|narrador|narrator|dm)\s*[,:]\s*", re.I)
 
 
 def is_gm_message(text: str) -> bool:
     t = (text or "").lstrip()
-    return (t.startswith("/") and not t.lower().startswith("/roll")) or bool(GM_PREFIX.match(t))
+    return (t.startswith("/") and not ROLL_COMMAND.match(t)) or bool(GM_PREFIX.match(t))
 
 
 def gm_question(text: str) -> str:
