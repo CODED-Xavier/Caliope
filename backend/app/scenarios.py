@@ -15,6 +15,7 @@ from pathlib import Path
 
 from .appearance import normalize_appearance
 from .cards import KINDS, default_kind, normalize_features
+from .compiler import normalize_compiled
 from .db import Database
 from .portraits import _url, normalize_portraits  # noqa: F401  (kept here for older imports)
 from .routes import normalize_default, normalize_starts
@@ -161,7 +162,9 @@ def normalize_scenario(raw: dict, default_mode: str = "gm_world") -> dict:
     species = raw.get("species", [])
     species = [str(x).strip()[:40] for x in species[:12] if str(x).strip()] if isinstance(species, list) else []
 
+    compiled = normalize_compiled(raw.get("compiled"))  # app/compiler.py: kept next to the card, never replaces it
     return {
+        **({"compiled": compiled} if compiled else {}),
         "name": truncate(str(raw.get("name") or "Untitled scenario").strip(), 100),
         "mode": mode,
         "kind": raw.get("kind") if raw.get("kind") in KINDS else default_kind(mode),

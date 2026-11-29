@@ -70,6 +70,8 @@ export const api = {
   scenario: (id) => request("GET", `/api/scenarios/${id}`),
   createScenario: (data) => request("POST", "/api/scenarios", data),
   updateScenario: (id, data) => request("PUT", `/api/scenarios/${id}`, data),
+  compileCard: (description) => request("POST", "/api/compile/draft", { description }),
+  checkCompiled: (description, compiled) => request("POST", "/api/compile/check", { description, compiled }),
   deleteScenario: (id) => request("DELETE", `/api/scenarios/${id}`),
   generateScenario: (body) => request("POST", "/api/scenarios/generate", body),
 

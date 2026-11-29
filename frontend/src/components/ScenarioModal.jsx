@@ -5,6 +5,7 @@ import Modal from "./Modal.jsx";
 import SheetPicker from "./SheetPicker.jsx";
 import AdventureEditor from "./AdventureEditor.jsx";
 import CompanionsEditor from "./CompanionsEditor.jsx";
+import CompileCard from "./CompileCard.jsx";
 import HelpTip from "./HelpTip.jsx";
 import KindPicker from "./KindPicker.jsx";
 import SetupView from "./SetupView.jsx";
@@ -442,6 +443,7 @@ function Editor({ initial, id, onCancel, onSaved }) {
 
       <RulebookPicker attached={d.rulebooks || []} onChange={(v) => set("rulebooks", v)} />
       <InformationEditor info={d.information} onChange={(v) => set("information", v)} />
+      <CompileCard description={d.information?.description} value={d.compiled} onChange={(v) => set("compiled", v)} />
       <LorebookEditor book={d.lorebook} onChange={(v) => set("lorebook", v)} />
       <CalendarEditor value={d.calendar} onChange={(v) => set("calendar", v)} />
       <PowersEditor card={d} onChange={(patch) => setD((p) => ({ ...p, ...patch }))} />

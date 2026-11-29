@@ -437,6 +437,13 @@ After each reply a short second call (the **tracker**) notes what changed. On qu
 
 ---
 
+### Compiled card (a shorter description)
+In the card editor, **Compiled card → 🗜 Compile card** cuts a long description into blocks, copied word for word (no
+AI writes any of it, so nothing is invented). Ticked blocks (up to about 1,200 tokens) are meant to be always in the
+prompt; the others get keywords and become lore. Adjust ticks and keywords, or paste your own short description, then
+**Save** the card. A check lists any sentence of the original that would be lost and any block no keyword can reach.
+The original description is never changed, and the game does not use the compiled version yet.
+
 ## 8. Rulebooks and skills
 
 **📚 Compendium** (Rules in the sidebar): rule sets and rulebooks, saved once and ticked on each card (card editor → *Rule sets & rulebooks*).

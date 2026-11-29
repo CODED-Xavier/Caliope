@@ -1,5 +1,21 @@
 {
 "exact": {
+"Compiled card": "Card compilado",
+"A shorter copy of the card's description. Calíope cuts the original into blocks and copies them word for word: ticked blocks are always in the prompt, the others become lore that comes in when a keyword is said. No AI writes any of it, and the original is never changed. A keyword written like /\\bRena\\b/ only matches the whole word.": "Uma cópia mais curta da descrição do card. O Calíope corta o original em blocos e os copia palavra por palavra: os blocos marcados vão sempre no prompt, os outros viram lore que entra quando uma palavra-chave é dita. Nenhuma IA escreve nada, e o original nunca é alterado. Uma palavra-chave escrita como /\\bRena\\b/ só vale para a palavra inteira.",
+"Use it for cards with a long description. Keep premise, tone and rules ticked; give characters, places and factions good keywords.": "Use em cards com descrição longa. Deixe premissa, tom e regras marcados; dê boas palavras-chave a personagens, lugares e facções.",
+"Compiling is instant. The compiled version is saved with the card; the game does not use it yet.": "Compilar é instantâneo. A versão compilada é salva com o card; o jogo ainda não a usa.",
+"The compiled version is saved with the card. The game still uses the original description for now.": "A versão compilada é salva com o card. O jogo ainda usa a descrição original por enquanto.",
+"🗜 Compile card": "🗜 Compilar card",
+"Compile again": "Compilar de novo",
+"Remove compiled version": "Remover versão compilada",
+"Compile again? Your ticks, keywords and edits in the compiled version are replaced.": "Compilar de novo? Suas marcações, palavras-chave e edições da versão compilada serão substituídas.",
+"The description changed after this was compiled. Compile again.": "A descrição mudou depois da compilação. Compile de novo.",
+"Never seen by the Aedo (no keywords and not ticked):": "O Aedo nunca verá (sem palavras-chave e não marcados):",
+"Too big to fit as lore, shorten or tick:": "Grande demais para entrar como lore, encurte ou marque:",
+"✔ Every sentence of the original is in the compiled card.": "✔ Todas as frases do original estão no card compilado.",
+"Your own short description (optional)": "Sua própria descrição curta (opcional)",
+"Empty = the ticked blocks are used": "Vazio = usa os blocos marcados",
+"This card has no description to compile.": "Este card não tem descrição para compilar.",
 "Text size": "Tamanho do texto",
 "Character pictures": "Imagens dos personagens",
 "Full width": "Largura total",
@@ -2233,6 +2249,10 @@
 "About 80 tokens per turn.": "Cerca de 80 tokens por turno."
 },
 "patterns": [
+["({0} blocks)", "({0} blocos)"],
+["Always in the prompt: {0} of {1} tokens (original: {2})", "Sempre no prompt: {0} de {1} tokens (original: {2})"],
+["Lore blocks waiting for a keyword: {0}", "Blocos de lore esperando uma palavra-chave: {0}"],
+["Sentences of the original that are nowhere in the compiled card: {0}", "Frases do original que não estão em lugar nenhum do card compilado: {0}"],
 [
 "Delete \"{0}\" permanently? Its memories are deleted too.",
 "Apagar \"{0}\" para sempre? As memórias dele também são apagadas."

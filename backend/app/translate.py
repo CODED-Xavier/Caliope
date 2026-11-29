@@ -126,6 +126,7 @@ async def translate_card(svc, card_id: int, lang: str = "pt-BR") -> None:
     try:
         card = svc.scenarios.get(card_id)
         data = copy.deepcopy(card["data"])
+        data.pop("compiled", None)  # made from the original text: the copy is compiled again if wanted
         todo = texts_of(data)
         job["total"] = (sum(len(pieces(t)) for _, t in todo) or 1) + len((data.get("lorebook") or {}).get("entries") or [])
         for path, text in todo:

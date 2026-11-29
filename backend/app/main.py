@@ -246,6 +246,23 @@ async def list_scenarios():
     return svc().scenarios.list()
 
 
+@app.post("/api/compile/draft")
+async def compile_draft(body: dict[str, Any] = Body(...)):
+    """Split a card's description into blocks (app/compiler.py). Nothing is saved until the card is saved."""
+    from .compiler import draft
+    description = str(body.get("description") or "")[:20000]
+    if not description.strip():
+        raise ValueError("This card has no description to compile.")
+    return draft(description)
+
+
+@app.post("/api/compile/check")
+async def compile_check(body: dict[str, Any] = Body(...)):
+    from .compiler import normalize_compiled, report
+    compiled = normalize_compiled(body.get("compiled")) or {"source": "", "override": "", "blocks": []}
+    return report(str(body.get("description") or "")[:20000], compiled)
+
+
 @app.post("/api/scenarios/generate")
 async def generate(body: dict[str, Any] = Body(...)):
     idea = str(body.get("idea", "")).strip()

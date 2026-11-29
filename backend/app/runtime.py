@@ -65,9 +65,10 @@ def find_models(dirs: list[Path] | None = None) -> list[dict]:
                 size = p.stat().st_size
             except OSError:
                 continue
-            out.append({"path": str(p), "name": p.name, "size_gb": round(size / 1e9, 2),
-                        "embedding": any(k in name for k in ("embed", "nomic", "bge", "e5-", "gte"))})
-    return sorted(out, key=lambda m: (m["embedding"], -m["size_gb"]))
+            embedding = any(k in name for k in ("embed", "nomic", "bge", "e5-", "gte"))
+            out.append(((embedding, -size), {"path": str(p), "name": p.name, "size_gb": round(size / 1e9, 2),
+                                             "embedding": embedding}))
+    return [m for _, m in sorted(out, key=lambda x: x[0])]  # by exact size: size_gb is rounded
 
 
 SLOTS = 2  # see build_command

@@ -2,6 +2,7 @@
 import io
 import os
 import stat
+import sys
 import tempfile
 import unittest
 import zipfile
@@ -235,10 +236,13 @@ class MemoryFitTests(Paths):
     async def test_out_of_memory_tries_lighter_starts(self):
         d = runtime.ENGINE_DIR / "llama-b1"
         d.mkdir(parents=True)
-        p = d / "llama-server"
-        # a fake engine that runs out of video memory with two slots and starts fine with one
-        p.write_text('#!/bin/sh\ncase "$*" in *"-np 2"*) echo "ggml_vulkan: ErrorOutOfDeviceMemory"; exit 1;; esac\nsleep 30\n')
-        p.chmod(p.stat().st_mode | stat.S_IEXEC)
+        (d / "llama-server").write_text("")
+        # a fake engine that runs out of video memory with two slots and starts fine with one (Python: runs on Windows too)
+        fake = self.tmp / "fake_engine.py"
+        fake.write_text('import sys, time\n'
+                        'if "-np 2" in " ".join(sys.argv):\n'
+                        '    sys.exit("ggml_vulkan: ErrorOutOfDeviceMemory")\n'
+                        'time.sleep(30)\n')
         model = self.tmp / "m.gguf"
         model.write_bytes(b"0")
         settings = dict(self.settings, engine_model_path=str(model))
@@ -248,6 +252,8 @@ class MemoryFitTests(Paths):
             healthy["n"] += 1
             return 200 if healthy["n"] > 2 else 503
         rt = EngineManager(lambda: settings, http_get=get)
+        spawn = rt._spawn
+        rt._spawn = lambda cmd: spawn([sys.executable, str(fake), *cmd[1:]])
         try:
             st = await rt.start()
             self.assertEqual(st["state"], "ready")
