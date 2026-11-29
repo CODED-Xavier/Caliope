@@ -329,8 +329,9 @@ WINDOW_STEP = 6  # messages (3 rounds): see build()
 
 
 def history_target(ctx: int) -> int:
-    """Tokens of recent story sent word for word (engine._maybe_summarize folds older rounds to stay under it)."""
-    return max(HISTORY_FLOOR, int(ctx * 0.3))
+    """The most recent story sent word for word: above where the summary folds older rounds (half the window), so
+    nothing is left out before it is summarized; it only holds back very large windows."""
+    return max(HISTORY_FLOOR, int(ctx * 0.4))
 
 
 # This turn's notes, top to bottom: steadiest first, what changes every turn last.

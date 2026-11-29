@@ -34,7 +34,7 @@ from .lorebook import select_entries
 from .compiler import applied as compiled_card
 from .memory import MemoryManager
 from .portraits import process_reply
-from .prompts import PromptBuilder, analysis_schema, history_target, reply_token_limit
+from .prompts import PromptBuilder, analysis_schema, reply_token_limit
 from .skills import SkillManager
 from .state import apply_state_updates, normalize_updates
 from .status import split_template
@@ -176,6 +176,7 @@ class ChatEngine:
     _warming: dict = {}
     runtime = None  # the built-in engine manager (set by Services)
     _prefix: tuple | None = None  # (engine start, saved beginning) the story's memory slot holds
+    _saved_prefixes: set = set()
 
     # ------------------------------------------------------------------ public
     async def send(self, conv_id: int, text: str, prepare=None, kind: str = "app") -> AsyncIterator[dict]:
@@ -579,12 +580,20 @@ class ChatEngine:
         key = hashlib.sha1((str(settings.get("engine_model_path")) + str(settings.get("context_window")) + fixed)
                            .encode("utf-8")).hexdigest()[:16]
         name = f"{key}.bin"
-        saved = (runtime.SLOT_DIR / name).exists()
-        if saved and self._prefix != (self.runtime.generation, key):
-            if await self.llm.slot("restore", name):
-                (runtime.SLOT_DIR / name).touch()
+        path = runtime.SLOT_DIR / name
+        fresh = self._prefix != (self.runtime.generation, key)
         self._prefix = (self.runtime.generation, key)
-        return None if saved else name
+        if path.exists() and fresh:
+            if await self.llm.slot("restore", name):
+                path.touch()
+            else:
+                path.unlink(missing_ok=True)  # made by another engine setup: written again below
+        # written once per game and engine start: a few hundred MB, so not at every small change of the beginning
+        owner = (self.runtime.generation, messages[0]["content"][:600])
+        if path.exists() or owner in self._saved_prefixes:
+            return None
+        self._saved_prefixes.add(owner)
+        return name
 
     async def _save_prefix(self, name: str) -> None:
         if await self.llm.slot("save", name):  # a few hundred MB each: only the newest few are kept
@@ -1306,10 +1315,10 @@ class ChatEngine:
                 if not r["meta"].get("opening")]
         max_msgs = max(4, int(settings["recent_rounds"]) * 2)
         block_msgs = max(2, int(settings["fold_block_rounds"]) * 2)
-        target = history_target(int(settings["context_window"]))  # the prompt keeps this much of the story word for word
+        history_budget = (int(settings["context_window"]) - reply_token_limit(settings)) * 0.5
         total = sum(estimate_tokens(r["content"]) + 6 for r in rows)
         over_count = len(rows) > max_msgs
-        over_tokens = total > target - 400  # room for the next exchange, so nothing is trimmed before it is summarized
+        over_tokens = total > history_budget * 0.85
         if not (over_count or over_tokens):
             return None
         if over_count:
@@ -1317,7 +1326,7 @@ class ChatEngine:
         else:  # long replies: fold until about half of the history budget is free again
             fold, remaining = 0, total
             for r in rows:
-                if remaining <= target * 0.6:
+                if remaining <= history_budget * 0.55:
                     break
                 remaining -= estimate_tokens(r["content"]) + 6
                 fold += 1
