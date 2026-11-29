@@ -177,6 +177,9 @@ const Message = memo(function Message({ m, npcs, speaker, playerPic, portraitSty
               {(m.meta?.sheet_uses || []).length > 0 && (
                 <div className="sheet-uses app-text">{m.meta.sheet_uses.map((u, i) => <div key={i} className={u.ok ? "" : "warn-text"}>{u.line}</div>)}</div>
               )}
+              {(m.meta?.canon_warnings || []).length > 0 && (
+                <div className="sheet-uses app-text">{m.meta.canon_warnings.map((line, i) => <div key={i} className="warn-text">⚠ Not in the card: {line}</div>)}</div>
+              )}
               {m.meta?.edited && <div className="muted tiny edited">edited</div>}
               {actions}
             </>

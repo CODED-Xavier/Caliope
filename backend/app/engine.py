@@ -17,7 +17,7 @@ from typing import AsyncIterator
 
 from .appearance import appearance_line, appearance_seed
 from .checks import find_checks
-from . import arsenal, adventure, fights, aedo_desk, reputation, resources, routes, sheetchat, systems
+from . import arsenal, adventure, canon, fights, aedo_desk, reputation, resources, routes, sheetchat, systems
 from .places import find_place, place_picture
 from .shop import find_offers, is_trade
 from . import statusbook
@@ -871,7 +871,8 @@ class ChatEngine:
             return
         t_end = time.perf_counter()
 
-        reply = trim_incomplete("".join(partial))
+        # never speak for the player: a line the narrator wrote in their name is dropped (app/canon.py)
+        reply = canon.cut_player_speech(trim_incomplete("".join(partial)), state["player"].get("name") or "")
         if not reply:
             yield {"type": "error", "message": "The model returned an empty reply. Try again or check the model in LM Studio."}
             return
@@ -928,6 +929,9 @@ class ChatEngine:
             meta["offers"] = offers
         if timing:
             meta["timing"] = timing
+        claims = canon.invented_ties(reply, scenario.get("relations") or "", [n["name"] for n in npcs])
+        if claims:  # a family tie the card's table does not back: shown under the reply
+            meta["canon_warnings"] = claims
         ended = story_ended(reply) and bool(scenario.get("ending") or scenario.get("length", "open") != "open")
         if ended:
             meta["finished"] = True

@@ -192,6 +192,7 @@ def normalize_scenario(raw: dict, default_mode: str = "gm_world") -> dict:
         "default_start": normalize_default(raw.get("default_start")),
         "places": normalize_places(raw.get("places")),
         "fixed_facts": _clip(raw.get("fixed_facts"), 3000),
+        "relations": _clip(raw.get("relations"), 6000),  # app/canon.py: "Name + Name: tie", one per line
         "sheet_template": _clip(raw.get("sheet_template"), 2000),
         "adventure": normalize_adventure(raw.get("adventure")),  # a published adventure split into scenes (app/adventure.py)  # a sheet from the library (app/sheets.py), edited freely
         "known_at_start": _clip(raw.get("known_at_start"), 3000),

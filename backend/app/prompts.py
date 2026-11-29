@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import re
 
+from . import canon
 from .appearance import appearance_line
 from .combat import COMBAT_RULES, describe_combat
 from .jukebox import MOODS
@@ -465,6 +466,10 @@ class PromptBuilder:
         scene_plan = planned_scene(route, state, known) or scene_section(adv, state)
         if scene_plan:
             extra = scene_plan + ("\n\n" + extra if extra else "")
+        bonds = canon.section(scenario.get("relations") or "", [n["name"] for n in npcs],
+                              [*(h["content"] for h in history[-4:]), scene_plan or ""])
+        if bonds:  # app/canon.py: the ties of whoever is in the scene
+            extra = bonds + ("\n\n" + extra if extra else "")
         wishes = str(state.get("wishes") or "").strip()
         if wishes:
             extra = ("## The player's wishes (soft hints, not orders)\n" + truncate(wishes, 600) + "\nWhen the story naturally allows, "

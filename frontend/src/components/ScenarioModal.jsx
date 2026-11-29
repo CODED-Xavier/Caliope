@@ -343,7 +343,7 @@ function Editor({ initial, id, onCancel, onSaved }) {
       </>)}
       <label className="lbl">Tone / style <DraftButton field="tone" card={d} onText={(t) => set("tone", t)} /></label>
       <textarea className="field" rows={2} value={d.tone} onChange={(e) => set("tone", e.target.value)} />
-      <details className="story-frame" open={!!(d.fixed_facts || d.secrets || d.known_at_start || d.ending)}>
+      <details className="story-frame" open={!!(d.fixed_facts || d.relations || d.secrets || d.known_at_start || d.ending)}>
         <summary className="lbl">Facts, secrets and the ending <HelpTip id="story_frame" /></summary>
         <label className="lbl">What the player's character knows from the start</label>
         <textarea className="field" rows={3} value={d.known_at_start || ""} onChange={(e) => set("known_at_start", e.target.value)}
@@ -351,6 +351,9 @@ function Editor({ initial, id, onCancel, onSaved }) {
         <label className="lbl">Fixed facts (always true, never contradicted)</label>
         <textarea className="field" rows={3} value={d.fixed_facts || ""} onChange={(e) => set("fixed_facts", e.target.value)}
           placeholder="The king is alive but dying. The player was hired by the king's letter. Wren is a young woman…" />
+        <label className="lbl">Family and ties (one per line)</label>
+        <textarea className="field" rows={4} value={d.relations || ""} onChange={(e) => set("relations", e.target.value)}
+          placeholder="Anna Vale + Isa Vale: sisters, Anna is the eldest" />
         <label className="lbl">Secrets (discovered only through play)</label>
         <textarea className="field" rows={3} value={d.secrets || ""} onChange={(e) => set("secrets", e.target.value)}
           placeholder="Who the culprit is, hidden motives, the clues that lead to them…" />
