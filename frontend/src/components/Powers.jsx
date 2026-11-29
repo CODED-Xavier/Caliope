@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import HelpTip from "./HelpTip.jsx";
 import { api } from "../api.js";
 
-const REGEN = [["round", "per round"], ["short_rest", "short rest"], ["long_rest", "night"], ["day", "new day"]];
+const REGEN = [["short_rest", "short rest"], ["long_rest", "night"], ["day", "new day"]];
 const KINDS = [["attack", "attack"], ["heal", "heal"], ["effect", "effect"]];
 const num = (v, d = 0) => { const n = parseInt(v, 10); return Number.isNaN(n) ? d : n; };
 
@@ -71,13 +71,11 @@ export default function PowersEditor({ card, onChange }) {
                   onChange={(e) => setAb(i, { costs: { ...(a.costs || {}), [r.name]: num(e.target.value) } })} /></label>
               ))}
               {a.kind !== "effect" && <label className="tiny muted">{a.kind === "heal" ? "Healing" : "Damage"}<input className="field num" style={{ width: 66 }} value={a.dice || ""} onChange={(e) => setAb(i, { dice: e.target.value })} /></label>}
-              {a.kind === "attack" && <label className="tiny muted">Range<input className="field num" style={{ width: 40 }} value={a.range ?? 1} onChange={(e) => setAb(i, { range: num(e.target.value, 1) })} /></label>}
-              {a.kind === "attack" && <label className="tiny muted">Hit +<input className="field num" style={{ width: 40 }} value={a.bonus ?? ""} placeholder="sheet" onChange={(e) => setAb(i, { bonus: e.target.value === "" ? null : num(e.target.value) })} /></label>}
             </div>
             <input className="field" placeholder="What it does (one sentence)" value={a.description || ""} onChange={(e) => setAb(i, { description: e.target.value })} />
           </div>
         ))}
-        <button className="btn small" onClick={() => onChange({ abilities: [...abilities, { name: "", kind: "attack", costs: {}, dice: "", range: 1, description: "" }] })}>＋ Power</button>
+        <button className="btn small" onClick={() => onChange({ abilities: [...abilities, { name: "", kind: "attack", costs: {}, dice: "", description: "" }] })}>＋ Power</button>
         {err && <div className="error-text small">{err}</div>}
       </div>
     </details>

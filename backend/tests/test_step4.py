@@ -91,7 +91,7 @@ class StartScreenTests(unittest.IsolatedAsyncioTestCase):
         await collect(s.engine.send(cid, "I look around."))
         prompt = llm.stream_calls[-1]
         self.assertIn("Name: Kaela (Elf Ranger, level 1)", prompt[0]["content"])
-        self.assertIn("DEX 16 (+3)", prompt[0]["content"])
+        self.assertIn("DEX 16", prompt[0]["content"])
         self.assertIn("## Character creation", prompt[-1]["content"])
 
     async def test_drafts(self):

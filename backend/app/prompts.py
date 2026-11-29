@@ -162,7 +162,7 @@ def describe_state(state: dict, compact: bool = False) -> str:
     if compact:
         lines = [who + "."]
     else:
-        lines = [who + f", level {p.get('level', 1)}. HP {hp['current']}/{hp['max']}, AC {p.get('ac', 10)}.", f"Stats: {stats}."]
+        lines = [who + f", level {p.get('level', 1)}. HP {hp['current']}/{hp['max']}.", f"Stats: {stats}."]
     if not compact:
         inv = ", ".join(f"{i['name']}" + (f" x{i['qty']}" if i["qty"] > 1 else "") for i in state["inventory"]) or "nothing"
         lines.append(f"Gold: {state['gold']}. Inventory: {inv}.")
@@ -195,17 +195,16 @@ def describe_player(state: dict, numbers: bool) -> str:
     who = " ".join(x for x in (p.get("race", ""), p.get("class", "")) if x)
     lines = [f"Name: {p['name']}" + (f" ({who}" + (f", level {p.get('level', 1)})" if numbers else ")") if who else "")]
     if numbers and p.get("stats"):
-        from .util import as_int
-        stats = ", ".join(f"{k} {v} ({(as_int(v, 10) - 10) // 2:+d})" for k, v in p["stats"].items())
-        lines.append(f"Abilities: {stats}")
+        stats = ", ".join(f"{k} {v}" for k, v in p["stats"].items())
+        lines.append(f"Stats: {stats}")
     if p.get("skills"):
         lines.append("Skills: " + ", ".join(str(s) for s in p["skills"][:12]))
     for key, label in (("background", "Background"), ("description", "Appearance"), ("traits", "Personality")):
         if p.get(key):
             lines.append(f"{label}: {truncate(p[key], 900 if key == 'background' else 400)}")
     rule = ("Always call the player's character by this name and keep these details exactly. Their "
-            + ("class, skills and abilities matter: let strengths shine and weaknesses show (a low STR character struggles to lift "
-               "heavy things, a wizard understands magic, a fighter reads a fight)." if numbers else
+            + ("class, skills and abilities matter: let strengths shine and weaknesses show (a weak character struggles to lift "
+               "heavy things, a scholar understands old writings, a fighter reads a fight)." if numbers else
                "background and personality matter: NPCs react to who they are and how they look."))
     return "## The player's character\n" + "\n".join(lines) + "\n" + rule
 

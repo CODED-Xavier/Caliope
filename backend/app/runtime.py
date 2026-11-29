@@ -261,7 +261,7 @@ class EngineManager:
             if await self.wait_ready():
                 self._fit[key] = (slots, lay)
                 return self.status()
-            full = out_of_memory(self._log_tail())
+            full = out_of_memory(self.log_tail(60))
             if full and i + 1 < len(tries):
                 log.info("Not enough video memory with %s slot(s), %s GPU layers: trying a lighter start", slots, lay)
                 self._set("starting", "Not enough video memory: trying a lighter start…")
@@ -283,15 +283,6 @@ class EngineManager:
             self.generation += 1
             self.chat = self._spawn(build_command(binary, model, ctx, port, layers, slots=slots, compact=compact))
             PID_PATH.write_text(json.dumps([p.pid for p in (self.chat, self.embed) if p]))
-
-    def _log_tail(self) -> str:
-        try:
-            with open(LOG_PATH, "rb") as fh:
-                fh.seek(0, 2)
-                fh.seek(max(0, fh.tell() - 6000))
-                return fh.read().decode("utf-8", "replace")
-        except OSError:
-            return ""
 
     async def wait_ready(self, timeout: float = 240.0) -> bool:
         port = int(self._get().get("engine_port", 8091))

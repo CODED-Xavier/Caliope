@@ -193,7 +193,7 @@ Each card can have its own calendar (card editor > Calendar). **The app keeps th
 - The weather comes from the season and the card's climate (**Rainy**: four seasons, but rain, drizzle and fog much more often).
 
 ### Resources and powers
-Card editor > **Resources and powers**: pools (Mana, Aura, Stamina…) with maximum, colour and refill (per round, rest, night, day), and powers that spend them.
+Card editor > **Resources and powers**: pools (Mana, Aura, Stamina…) with maximum, colour and refill (short rest, night, new day), and powers that spend them.
 - The Sheet tab has **Use** buttons; the app pays the cost and rolls.
 - When the story spends a resource without a button ("you pour your aura into the barrier"), the tracker subtracts it.
 

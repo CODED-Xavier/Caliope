@@ -223,9 +223,9 @@ your message
 - [x] S1 to S6 (S5 and S6 are warnings; nothing was added to the backups)
 
 **Stage 3: cleanup** (tests before and after each)
-- [ ] Visible tabletop texts and prompts (section 4)
-- [ ] Dead code, styles, translations
-- [ ] Repository files (**your decision**: remove the 520 skills from Git?)
+- [x] Visible tabletop texts and prompts (section 4; HP, gold, dice and DCs stay)
+- [x] Dead code, styles, translations (kept on purpose: the ⚔ cards and marks of old saves and narrated fights, the keys translation must not touch, saved ability range and bonus; texts not about tabletop that are not found literally were left in pt-BR.json)
+- [x] Repository files: 517 skills removed (the 3 the Hollow Crown card uses stay), D&D example card (a copy stays as a test fixture), `docs/superpowers`, `docs/FRONT-INVENTARIO.md`. `card/`, the developer `.bat` files and `AUDIT.md` stay
 
 **Stage 4: code over model**
 - [ ] Measure first: how often the tracker runs and what it really changes

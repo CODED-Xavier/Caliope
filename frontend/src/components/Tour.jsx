@@ -26,7 +26,7 @@ const STEPS = [
     title: "Welcome to Calíope",
     body: (
       <>
-        <p>Calíope plays roleplay and tabletop stories with you, entirely on this PC. The game master is <b>the Aedo</b>; you write what your character says and does.</p>
+        <p>Calíope plays roleplay stories with you, entirely on this PC. The game master is <b>the Aedo</b>; you write what your character says and does.</p>
         <p>This tour takes about a minute. You can skip it now and open it again from Settings.</p>
         <LangPick />
       </>

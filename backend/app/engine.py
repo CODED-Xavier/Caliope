@@ -668,7 +668,7 @@ class ChatEngine:
         rows = self.repo.list_messages(conv_id, after_id=message_id - 1 if inclusive else message_id, with_snapshot=True)
         if not rows:
             return 0
-        # The first saved state among the removed messages (a combat turn saves one on the player's message).
+        # The first saved state among the removed messages (a trade, power or rest saves one on the player's message).
         snap_msg = next((m for m in rows if m.get("snapshot")), None)
         if snap_msg:
             self.repo.restore_snapshot(conv_id, snap_msg["snapshot"])
@@ -820,9 +820,7 @@ class ChatEngine:
 
     def _keep_moves(self, conv_id: int, npcs: list[dict], found_moves: list) -> list:
         st = self.repo.get_state(conv_id)
-        by_name = {n["name"]: n for n in npcs}
-        kept = [m for m in (arsenal.record(st, owner, name, desc, arsenal.tier_in((by_name.get(owner) or {}).get("description") or ""))
-                            for owner, name, desc in found_moves) if m]
+        kept = arsenal.keep(st, found_moves, npcs)
         if kept:
             self.repo.save_state(conv_id, st)
         return kept
@@ -952,7 +950,7 @@ class ChatEngine:
         # never speak for the player: a line the narrator wrote in their name is dropped (app/canon.py)
         reply = canon.cut_player_speech(trim_incomplete("".join(partial)), state["player"].get("name") or "")
         if not reply:
-            yield {"type": "error", "message": "The model returned an empty reply. Try again or check the model in LM Studio."}
+            yield {"type": "error", "message": "The model returned an empty reply. Try again or check the model."}
             return
 
         real_prompt = self._calibrate(messages)
@@ -1043,7 +1041,7 @@ class ChatEngine:
             yield {"type": "message_updated", "message": self.repo.get_message(assistant_msg["id"])}
         elif settings.get("scene_pictures") and not is_gm_message(user_msg["content"]):
             first = not self.repo.has_meta(conv_id, "scene_picture")
-            new_scene = first or (place_now and place_now != place_before) or "\u2694\ufe0f Combat starts" in user_msg["content"]
+            new_scene = first or (place_now and place_now != place_before)
             if new_scene:
                 pic = await self._scene_picture(conv_id, assistant_msg["id"], reply, settings)
                 if pic:
@@ -1108,7 +1106,7 @@ class ChatEngine:
         pic = await self._scene_picture(conv_id, message_id, msg["content"], self.settings.all(),
                                         msg["meta"].get("scene_picture") if reroll else None, kind="scene")
         if not pic:
-            raise LLMError("The model could not describe this scene. Is LM Studio running?")
+            raise LLMError("The model could not describe this scene. Is the AI engine running?")
         return self.repo.get_message(message_id)
 
     async def _rules_for(self, scenario: dict, query: str, settings: dict, fighting: bool = False) -> tuple[list[dict], list, list]:

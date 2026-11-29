@@ -17,7 +17,7 @@ from .appearance import normalize_appearance
 from .cards import KINDS, default_kind, normalize_features
 from .compiler import normalize_compiled
 from .db import Database
-from .portraits import _url, normalize_portraits  # noqa: F401  (kept here for older imports)
+from .portraits import normalize_portraits  # noqa: F401  (kept here for older imports)
 from .routes import normalize_default, normalize_starts
 from .places import normalize_places
 from .status import split_template
@@ -324,7 +324,7 @@ Fields:
 - world: the setting, factions, tone of the world (under 250 words)
 - tone: writing style guidance for the narrator (1-3 sentences)
 - opening_message: the first message the player sees (2-4 short paragraphs, ends with a question or choice for the player)
-- player: {{"name": "", "class": "", "race": "", "level": 1, "stats": {{"STR": 10, "DEX": 10, "CON": 10, "INT": 10, "WIS": 10, "CHA": 10}}, "hp": {{"current": 10, "max": 10}}, "ac": 10, "gold": 0, "inventory": [{{"name": "item", "qty": 1}}], "location": ""}}
+- player: {{"name": "", "class": "", "race": "", "level": 1, "stats": {{}}, "hp": {{"current": 10, "max": 10}}, "gold": 0, "inventory": [{{"name": "item", "qty": 1}}], "location": ""}} (stats: only the numbers system_rules use, otherwise leave it empty)
 - npcs: list of {{"name", "description", "personality", "speech_style", "relationship": number from -100 to 100, "appearance": {{"race": "", "hair": "", "eyes": "", "build": "", "skin": "", "outfit": "", "extra": ""}}}} ({npc_hint}). Give each character a DISTINCT, specific look: avoid cliché combinations such as raven hair with emerald eyes.
 
 {mode_hint}

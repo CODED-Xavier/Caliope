@@ -489,7 +489,7 @@ export default function App() {
         convs={convs} activeId={activeId} onSelect={(id) => !busy && openConversation(id)} onNew={() => { setMenuInit(null); setModal("new"); }}
         onHome={() => goHome("hub")} onGames={() => goHome("games")}
         lastGame={convs[0]} onContinue={() => convs[0] && !busy && openConversation(convs[0].id)}
-        onRename={renameConv} onRestart={restartConv} onRefresh={refreshConv} onDelete={deleteConv} onSkills={() => setModal("skills")} onRulebooks={() => setModal("rulebooks")} onModels={() => openModels()} onMuse={() => setModal("muse")} onSettings={() => setModal("settings")}
+        onRename={renameConv} onRestart={restartConv} onRefresh={refreshConv} onDelete={deleteConv} onModels={() => openModels()} onMuse={() => setModal("muse")} onSettings={() => setModal("settings")}
         health={health} theme={theme} onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
         collapsed={view.sideCollapsed} onCollapse={setSideCollapsed}
       />

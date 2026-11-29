@@ -13,11 +13,6 @@ import MoodEditor from "./MoodEditor.jsx";
 
 const SKILLS_FIELD = /^(skills?|habilidades?|abilities|powers|poderes)\b/i; // the card's own Skills field: filled from "Your skills"
 
-const roll4d6 = () => {
-  const d = Array.from({ length: 4 }, () => 1 + Math.floor(Math.random() * 6)).sort((a, b) => a - b);
-  return d[1] + d[2] + d[3];
-};
-
 /** The start screen of a new game: "Who are you?" (name, looks, personality, background), or let the card's own
  * story ask. */
 export default function SetupView({ scenarioId, onBack, onStart }) {

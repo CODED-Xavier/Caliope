@@ -129,17 +129,15 @@ def note_player(state: dict, text: str) -> list[dict]:
     return [r for r in (record(state, player, name, desc, tier) for name, desc in player_moves(text)) if r]
 
 
-def note_reply(state: dict, reply: str, npcs: list[dict]) -> tuple[str, list[dict]]:
-    player = (state.get("player") or {}).get("name") or ""
-    reply, found = take_from_reply(reply, npcs, player)
+def keep(state: dict, found: list, npcs: list[dict]) -> list[dict]:
+    """Record the moves take_from_reply found, each with its character's tier; returns the ones that were kept."""
     by_name = {n["name"]: n for n in npcs}
     done = []
     for owner, name, desc in found:
-        npc = by_name.get(owner) or {}
-        got = record(state, owner, name, desc, tier_in(npc.get("description") or ""))
+        got = record(state, owner, name, desc, tier_in((by_name.get(owner) or {}).get("description") or ""))
         if got:
             done.append(got)
-    return reply, done
+    return done
 
 
 def prompt_list(state: dict, recent: list[str], player: str, limit: int = 12) -> str:

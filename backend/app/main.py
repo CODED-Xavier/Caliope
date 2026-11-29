@@ -24,7 +24,7 @@ from .jukebox import MAX_AUDIO_BYTES
 from .jukebox import MOODS as MUSIC_MOODS
 from .jukebox import MusicError
 from .rulebooks import MAX_UPLOAD_BYTES as MAX_RULEBOOK_BYTES
-from .rulebooks import RulebookError, ocr_available, read_pdf, read_text
+from .rulebooks import RulebookError, ocr_available
 from .runtime import ENGINE_KEYS, EngineError
 from .runtime import server_binary as runtime_binary
 from .modelhub import adopt_models, download_root, pick_model_file, use_own_models
@@ -238,10 +238,6 @@ def apply_settings(values: dict) -> dict:
     return after
 
 
-@app.post("/api/settings/reset")
-async def reset_settings():
-    return svc().settings.public(svc().settings.reset())
-
 
 # --------------------------------------------------------------------- scenarios
 @app.get("/api/scenarios")
@@ -328,7 +324,6 @@ async def update_scenario(scenario_id: int, data: dict[str, Any] = Body(...)):
     return scenario
 
 
-_LIBRARY: dict = {}
 
 
 @app.delete("/api/scenarios/{scenario_id}")
@@ -1782,20 +1777,11 @@ async def add_memory(conv_id: int, body: dict[str, Any] = Body(...)):
     return {"id": mem_id}
 
 
-@app.get("/api/conversations/{conv_id}/memories/search")
-async def search_memories(conv_id: int, q: str = Query(...), k: int = 8):
-    return await svc().memory.search(conv_id, q, k)
-
-
 @app.delete("/api/memories/{memory_id}")
 async def delete_memory(memory_id: int):
     svc().memory.delete(memory_id)
     return {"deleted": True}
 
-
-@app.post("/api/memories/reindex")
-async def reindex_memories():
-    return {"embedded": await svc().memory.reindex()}
 
 
 # -------------------------------------------------------------------------- dice
@@ -1808,11 +1794,6 @@ async def roll_dice(body: dict[str, Any] = Body(...)):
 @app.get("/api/skills")
 async def list_skills():
     return svc().skills.list()
-
-
-@app.post("/api/skills/rescan")
-async def rescan_skills():
-    return {"count": svc().skills.scan(), "skills": svc().skills.list()}
 
 
 @app.post("/api/skills/install")

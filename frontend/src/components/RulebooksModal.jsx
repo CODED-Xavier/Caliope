@@ -154,7 +154,7 @@ export default function RulebooksModal({ onClose }) {
   const [books, setBooks] = useState([]);
   const [ocr, setOcr] = useState(true);
   const [error, setError] = useState("");
-  const [system, setSystem] = useState("dnd5e");
+  const [system, setSystem] = useState("other");
   const [name, setName] = useState("");
   const [uploading, setUploading] = useState(false);
   const [q, setQ] = useState("");
@@ -199,7 +199,7 @@ export default function RulebooksModal({ onClose }) {
 
       <div className="card">
         <div className="row gap center wrap">
-          <input className="field grow" placeholder="Name (optional, e.g. D&D SRD 5.2)" value={name} onChange={(e) => setName(e.target.value)} />
+          <input className="field grow" placeholder="Name (optional, e.g. My magic system)" value={name} onChange={(e) => setName(e.target.value)} />
           <select className="field" value={system} onChange={(e) => setSystem(e.target.value)}>
             {Object.entries(SYSTEMS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
@@ -231,7 +231,7 @@ export default function RulebooksModal({ onClose }) {
       </div>
 
       {error && <div className="error-text small">{error}</div>}
-      {books.length === 0 && <div className="muted small">No rulebooks yet. A good start: the free D&D System Reference Document 5.2 (search "SRD 5.2" on dndbeyond.com, it is a PDF under the Creative Commons license).</div>}
+      {books.length === 0 && <div className="muted small">No rulebooks yet. Import the rules your cards play with: a PDF or text file about your magic system or house rules.</div>}
       {books.map((b) => <BookCard key={b.id} book={b} onChanged={load} onDelete={async (id) => { await api.deleteRulebook(id).catch((e) => setError(e.message)); load(); }} />)}
 
       {books.some((b) => b.status === "ready") && (

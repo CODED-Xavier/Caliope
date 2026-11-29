@@ -84,10 +84,8 @@
 "📜 Recap": "📜 Resumo",
 "Remove the last exchange": "Remover a última troca",
 "↶ Undo": "↶ Desfazer",
-"Roleplay and tabletop adventures that run entirely on your PC.": "Roleplay e aventuras de mesa que rodam inteiramente no seu PC.",
 "No tokens, no limits, and it remembers everything.": "Sem tokens, sem limites, e lembra de tudo.",
 "＋ Start a new game": "＋ Começar um novo jogo",
-"The model server is offline. Start LM Studio's server, then check": "O servidor do modelo está offline. Inicie o servidor do LM Studio e depois verifique",
 "Settings": "Configurações",
 "Drag to resize the panel": "Arraste para redimensionar o painel",
 "Floor / grass": "Chão / grama",
@@ -278,13 +276,10 @@
 "Defense dice": "Dados de defesa",
 "Dmg +": "Dano +",
 "Bandit": "Bandido",
-"Add at least one enemy.": "Adicione pelo menos um inimigo.",
 "Attack +": "Ataque +",
 "Init +": "Inic +",
 "Start a fight": "Começar uma luta",
 "Rules": "Regras",
-"d10 dice pool (Vampire 5e)": "Parada de d10 (Vampiro 5e)",
-"Enemies": "Inimigos",
 "Reading the scene…": "Lendo a cena…",
 "✨ Suggest from the scene": "✨ Sugerir a partir da cena",
 "Name": "Nome",
@@ -292,39 +287,27 @@
 "Spell": "Magia",
 "Cost": "Custo",
 "Not a caster": "Não conjura",
-"＋ casts spells (uses a power pool)": "＋ conjura magias (usa uma reserva de poder)",
-"＋ Add enemy": "＋ Adicionar inimigo",
 "(from your sheet; change for this fight)": "(da sua ficha; mude para esta luta)",
 "Map": "Mapa",
-"🗺 My maps / editor": "🗺 Meus mapas / editor",
 "Generate": "Gerar",
-"One of my maps": "Um dos meus mapas",
 "(none yet)": "(nenhum ainda)",
-"Empty grid": "Grade vazia",
 "From the editor (not saved)": "Do editor (não salvo)",
-"Another map of this type": "Outro mapa deste tipo",
 "🎲 reroll": "🎲 sortear de novo",
 "Size": "Tamanho",
-"squares (5 ft)": "quadrados (1,5 m)",
 "⚔ Start the fight": "⚔ Começar a luta",
 "Tip: roleplay cards can fight too; the Aedo narrates what the dice decide.": "Dica: cards de roleplay também lutam; o Aedo narra o que os dados decidem.",
 "Selected:": "Selecionado:",
-". Click an open square to move": ". Clique num quadrado livre para mover",
-"Click a token to select it (enemies become your target).": "Clique numa peça para selecioná-la (inimigos viram seu alvo).",
 "Round": "Rodada",
 "· target": "· alvo",
 "−1 HP": "−1 PV",
 "+1 HP": "+1 PV",
 "costs": "custa",
 "HP)": "PV)",
-"Advantage or disadvantage on this attack": "Vantagem ou desvantagem neste ataque",
 "normal": "normal",
 "advantage": "vantagem",
 "disadvantage": "desvantagem",
 "⚔ Attack": "⚔ Atacar",
-"Attacks against you have disadvantage until your next turn": "Ataques contra você têm desvantagem até seu próximo turno",
 "🛡 Dodge": "🛡 Esquivar",
-"Something else (a spell, a trick, fleeing…)": "Outra coisa (uma magia, um truque, fugir…)",
 "Do it": "Fazer",
 "Let everyone else act now": "Deixar todos os outros agirem agora",
 "Others act": "Os outros agem",
@@ -367,7 +350,6 @@
 "Volume": "Volume",
 "Auto: the music follows the mood of the scene": "Auto: a música segue o clima da cena",
 "Add songs and tag them with moods. With": "Adicione músicas e marque os humores delas. Com",
-"on, the player in the top bar follows the mood of each scene, plays combat music during fights and a victory song when you win.": "ligado, o player na barra de cima segue o clima de cada cena, toca música de combate nas lutas e uma música de vitória quando você vence.",
 "Moods for the songs you add now:": "Humores para as músicas que você adicionar agora:",
 "Adding…": "Adicionando…",
 "⇪ Add songs from this PC": "⇪ Adicionar músicas deste PC",
@@ -383,34 +365,24 @@
 "Only for cards:": "Só para os cards:",
 "every card (choose to limit)": "todos os cards (escolha para limitar)",
 "Click to remove": "Clique para remover",
-"My map": "Meu mapa",
 "Saved": "Salvo",
-"Battle maps": "Mapas de batalha",
-"Your maps": "Seus mapas",
 "None yet. Draw one and save it.": "Nenhum ainda. Desenhe um e salve.",
-"Use this map for the fight": "Usar este mapa na luta",
 "Use": "Usar",
-"＋ New map": "＋ Novo mapa",
-"Map name": "Nome do mapa",
 "Width": "Largura",
 "Height": "Altura",
 "Click or drag to paint with the selected terrain. Walls, trees, rocks, crates and deep water block movement and give cover.": "Clique ou arraste para pintar com o terreno escolhido. Paredes, árvores, rochas, caixas e água funda bloqueiam o movimento e dão cobertura.",
-"🎲 Start from a generated map": "🎲 Começar de um mapa gerado",
 "Clear": "Limpar",
 "🖼 Picture underneath": "🖼 Imagem por baixo",
 "Remove picture": "Remover imagem",
 "Use without saving": "Usar sem salvar",
 "Save changes": "Salvar mudanças",
-"Save map": "Salvar mapa",
 "Models": "Modelos",
 "The built-in engine is not downloaded yet (needed to load models here).": "O motor embutido ainda não foi baixado (necessário para carregar modelos aqui).",
-"Using LM Studio. Loading a model here switches to the built-in engine.": "Usando o LM Studio. Carregar um modelo aqui troca para o motor embutido.",
 "No model loaded.": "Nenhum modelo carregado.",
 "Unload": "Descarregar",
 "My models": "Meus modelos",
 "Browse this PC": "Procurar neste PC",
 "Find more": "Encontrar mais",
-"No models yet. Already have one (LM Studio)? Use": "Nenhum modelo ainda. Já tem um (LM Studio)? Use",
 ". Or use": ". Ou use",
 "to download one (for example Stheno, about 4.7 GB).": "para baixar um (por exemplo Stheno, cerca de 4,7 GB).",
 "· larger than an 8 GB card holds: part runs on the processor (slower)": "· maior do que uma placa de 8 GB comporta: parte roda no processador (mais lento)",
@@ -426,7 +398,6 @@
 "for good?": "para sempre?",
 "Keep": "Manter",
 "Models are kept in": "Os modelos ficam em",
-"(LM Studio sees them too). Deactivated models stay on disk but leave the model lists.": "(o LM Studio também os vê). Modelos desativados continuam no disco, mas saem das listas de modelos.",
 "Nothing downloading. Pick a model in": "Nada sendo baixado. Escolha um modelo em",
 "· checking the file…": "· verificando o arquivo…",
 "· paused (Download again resumes it)": "· pausado (Baixar de novo continua)",
@@ -443,7 +414,6 @@
 "On this PC": "Neste PC",
 "Download": "Baixar",
 "Downloads come from huggingface.co and are checked against the checksum it publishes. Some models need a Hugging Face login; those are skipped.": "Os downloads vêm do huggingface.co e são conferidos com o checksum que ele publica. Alguns modelos exigem login no Hugging Face; esses são pulados.",
-"Already have models (for example from LM Studio)? Point the app at them and use them without downloading again. Nothing is copied or moved, and LM Studio doesn't need to be open: the app's own engine runs them.": "Já tem modelos (por exemplo do LM Studio)? Aponte o app para eles e use sem baixar de novo. Nada é copiado ou movido, e o LM Studio não precisa estar aberto: o motor do próprio app os roda.",
 "📂 Browse…": "📂 Procurar…",
 "pick any .gguf file; its whole folder is added": "escolha qualquer arquivo .gguf; a pasta inteira é adicionada",
 "or paste a folder's address, e.g. D:\\AI\\models": "ou cole o endereço de uma pasta, ex.: D:\\IA\\modelos",
@@ -547,14 +517,14 @@
 "e.g. Critical hits deal maximum damage. Potions of healing are a bonus action.": "ex.: Acertos críticos causam dano máximo. Poções de cura são ação bônus.",
 "Rulebooks": "Livros de regras",
 "Import a rulebook once. During play, the Aedo gets only the one or two passages that fit the moment, so the book never fills the AI's memory. Attach books to a card in the card editor (✎ → Rulebooks).": "Importe um livro de regras uma vez. Durante o jogo, o Aedo recebe só os um ou dois trechos que servem ao momento, então o livro nunca enche a memória da IA. Anexe livros a um card no editor de cards (✎ → Livros de regras).",
-"Name (optional, e.g. D&D SRD 5.2)": "Nome (opcional, ex.: D&D SRD 5.2)",
+"Name (optional, e.g. My magic system)": "Nome (opcional, ex.: Meu sistema de magia)",
 "Uploading…": "Enviando…",
 "⇪ Import PDF or text": "⇪ Importar PDF ou texto",
 "PDF with selectable text works best. You can also paste the rules into a .txt or .md file (lines starting with # become headings).": "PDF com texto selecionável funciona melhor. Você também pode colar as regras num arquivo .txt ou .md (linhas começando com # viram títulos).",
 "Scanned books (pages that are pictures) need the free": "Livros escaneados (páginas que são imagens) precisam do programa gratuito",
 "installed; restart the app after installing.": "instalado; reinicie o app depois de instalar.",
 "OCR is installed, so scanned pages are read too (slower: about 2 to 4 seconds per page).": "O OCR está instalado, então páginas escaneadas também são lidas (mais lento: cerca de 2 a 4 segundos por página).",
-"No rulebooks yet. A good start: the free D&D System Reference Document 5.2 (search \"SRD 5.2\" on dndbeyond.com, it is a PDF under the Creative Commons license).": "Nenhum livro de regras ainda. Um bom começo: o D&D System Reference Document 5.2 gratuito (procure \"SRD 5.2\" no dndbeyond.com; é um PDF com licença Creative Commons).",
+"No rulebooks yet. Import the rules your cards play with: a PDF or text file about your magic system or house rules.": "Nenhum livro de regras ainda. Importe as regras que seus cards usam: um PDF ou arquivo de texto sobre seu sistema de magia ou regras da casa.",
 "Look something up": "Consultar algo",
 "e.g. grapple, falling damage, frenzy": "ex.: agarrar, dano de queda, frenesi",
 "Nothing found.": "Nada encontrado.",
@@ -681,8 +651,6 @@
 "The type new cards start with. Every card can change its own type and details in the card editor.": "O tipo com que os cards novos começam. Cada card pode mudar o próprio tipo e detalhes no editor de cards.",
 "Model": "Modelo",
 "AI engine": "Motor de IA",
-"LM Studio (or another server)": "LM Studio (ou outro servidor)",
-"Built-in (no LM Studio needed)": "Embutido (não precisa do LM Studio)",
 "Server address": "Endereço do servidor",
 "API key": "Chave de API",
 "Chat model": "Modelo de chat",
@@ -745,18 +713,7 @@
 "Voice for 🔊": "Voz para 🔊",
 "(off)": "(desligada)",
 "Read every new reply aloud": "Ler toda resposta nova em voz alta",
-"Barbarian": "Bárbaro",
-"Bard": "Bardo",
-"Cleric": "Clérigo",
-"Druid": "Druida",
 "Fighter": "Guerreiro",
-"Monk": "Monge",
-"Paladin": "Paladino",
-"Ranger": "Patrulheiro",
-"Rogue": "Ladino",
-"Sorcerer": "Feiticeiro",
-"Warlock": "Bruxo",
-"Wizard": "Mago",
 "Give your character a name.": "Dê um nome ao seu personagem.",
 "Create your sheet": "Crie sua ficha",
 "Who are you?": "Quem é você?",
@@ -771,11 +728,9 @@
 "Race": "Raça",
 "Class": "Classe",
 "Abilities": "Atributos",
-"Standard array": "Conjunto padrão",
 "🎲 Roll 4d6": "🎲 Rolar 4d6",
 "All 10": "Todos 10",
 "Starting HP": "PV iniciais",
-"CON) · AC": "CON) · CA",
 "DEX). You can change them on the sheet later.": "DES). Você pode mudar depois na ficha.",
 "Story": "História",
 "About you": "Sobre você",
@@ -793,7 +748,6 @@
 "↻ Get resources and powers from the card": "↻ Pegar recursos e poderes do card",
 "(Mana, Aura… set in the card editor)": "(Mana, Aura… definidos no editor de cards)",
 "Resources": "Recursos",
-"In a fight, use it from the Combat tab": "Numa luta, use pela aba Combate",
 "Use it now: the app pays the cost and tells the Aedo": "Usar agora: o app paga o custo e avisa o Aedo",
 "About an hour of rest": "Cerca de uma hora de descanso",
 "☕ Short rest": "☕ Descanso curto",
@@ -816,7 +770,6 @@
 "Describe your character…": "Descreva seu personagem…",
 "Your notes": "Suas notas",
 "Private notes (the AI does not see these)": "Notas privadas (a IA não vê)",
-"Roleplay cards focus on characters and relationships, so the numbers (HP, abilities, gold) are hidden. Switch the card type to Adventure to use them.": "Cards de roleplay focam em personagens e relacionamentos, então os números (PV, atributos, ouro) ficam escondidos. Mude o tipo do card para Aventura para usá-los.",
 "to whom": "para quem",
 "for what (optional)": "para quê (opcional)",
 "The app takes the money and tells the Aedo": "O app cobra o dinheiro e avisa o Aedo",
@@ -911,7 +864,7 @@
 "Click to see it full size": "Clique para ver em tamanho real",
 "Click to close": "Clique para fechar",
 "Welcome to Calíope": "Bem-vindo ao Calíope",
-"Calíope plays roleplay and tabletop stories with you, entirely on this PC. The game master is": "O Calíope joga histórias de roleplay e de mesa com você, inteiramente neste PC. O mestre do jogo é",
+"Calíope plays roleplay stories with you, entirely on this PC. The game master is": "O Calíope joga histórias de roleplay com você, inteiramente neste PC. O mestre do jogo é",
 "the Aedo": "o Aedo",
 "; you write what your character says and does.": "; você escreve o que seu personagem diz e faz.",
 "This tour takes about a minute. You can skip it now and open it again from Settings.": "Este tour leva cerca de um minuto. Você pode pular agora e abrir de novo nas Configurações.",
@@ -919,7 +872,6 @@
 "Calíope needs an AI model on your PC. In": "O Calíope precisa de um modelo de IA no seu PC. Em",
 "(once, about 30 MB).": "(uma vez, cerca de 30 MB).",
 "→ search a model → open it → pick the file size shown for your card →": "→ busque um modelo → abra → escolha o tamanho de arquivo indicado para sua placa →",
-". Already have models from LM Studio?": ". Já tem modelos do LM Studio?",
 "uses them without a new download.": "usa esses modelos sem baixar de novo.",
 "2 · Start a game": "2 · Comece um jogo",
 "→ pick a card (a world to play).": "→ escolha um card (um mundo para jogar).",
@@ -999,9 +951,9 @@
 "Keeps a card's pictures in your own private R2 bucket. The bucket stays private: the app signs each download with your keys, keeps a copy on this PC, and nobody without your keys can see the pictures, even if the card file is shared.": "Guarda as imagens de um card no seu próprio bucket R2 privado. O bucket continua privado: o app assina cada download com suas chaves, guarda uma cópia neste PC, e ninguém sem suas chaves consegue ver as imagens, mesmo se o arquivo do card for compartilhado.",
 "In Cloudflare: create an R2 bucket, then an API token with Object Read & Write for it; paste the account ID, bucket name, access key ID and secret here. Then use ☁ in the card editor's Characters section.": "No Cloudflare: crie um bucket R2 e depois um token de API com Object Read & Write para ele; cole aqui o ID da conta, o nome do bucket, o ID da chave de acesso e o segredo. Depois use ☁ na seção Personagens do editor de cards.",
 "Cloudflare's free tier covers 10 GB. Uploading needs internet once; afterwards pictures load from this PC.": "O plano grátis do Cloudflare cobre 10 GB. Enviar precisa de internet uma vez; depois as imagens carregam deste PC.",
-"Sent with every request to the model server. LM Studio ignores it ('lm-studio' is fine). Online services that speak the same language as LM Studio (OpenRouter, for example) need your own key here, and their address in Server address.": "Enviada em cada pedido ao servidor do modelo. O LM Studio a ignora ('lm-studio' serve). Serviços online que falam a mesma língua do LM Studio (OpenRouter, por exemplo) precisam da sua própria chave aqui, e do endereço deles em Endereço do servidor.",
+"Sent with every request to the model server. A server on your own PC usually ignores it. Online services that work like the OpenAI API (OpenRouter, for example) need your own key here, and their address in Server address.": "Enviada em cada pedido ao servidor do modelo. Um servidor no seu PC normalmente a ignora. Serviços online que funcionam como a API da OpenAI (OpenRouter, por exemplo) precisam da sua própria chave aqui, e o endereço deles em Endereço do servidor.",
 "Only change it when you use an online service.": "Só mude quando usar um serviço online.",
-"Online services charge for use and see your story; they may refuse dark scenes. The built-in engine and LM Studio keep everything on your PC.": "Serviços online cobram pelo uso e veem sua história; podem recusar cenas sombrias. O motor embutido e o LM Studio mantêm tudo no seu PC.",
+"Online services charge for use and see your story; they may refuse dark scenes. The built-in engine keeps everything on your PC.": "Serviços online cobram pelo uso e veem sua história; podem recusar cenas pesadas. O motor embutido mantém tudo no seu PC.",
 "Who paints the scene pictures. Pollinations is free and needs no account. PixAI paints in an anime style with your own PixAI API key (a PixAI membership is needed for API keys).": "Quem pinta as imagens de cena. O Pollinations é grátis e não precisa de conta. O PixAI pinta em estilo anime com sua própria chave de API do PixAI (é preciso ser assinante do PixAI para ter chaves de API).",
 "Change it only if you have a PixAI key.": "Só mude se você tiver uma chave do PixAI.",
 "Pollinations: free, about one picture a minute. PixAI: uses your PixAI credits for each picture.": "Pollinations: grátis, cerca de uma imagem por minuto. PixAI: usa seus créditos do PixAI em cada imagem.",
@@ -1012,15 +964,14 @@
 "Which PixAI model paints, given as its model version ID (shown on the model's page or in PixAI's API docs).": "Qual modelo do PixAI pinta, informado pelo ID da versão do modelo (aparece na página do modelo ou na documentação da API do PixAI).",
 "Depends on the model.": "Depende do modelo.",
 "Where the AI model server is running.": "Onde o servidor do modelo de IA está rodando.",
-"Leave it as it is when you use LM Studio's default server.": "Deixe como está quando usar o servidor padrão do LM Studio.",
+"Change it only when you use another server instead of the built-in engine.": "Mude só quando usar outro servidor no lugar do motor embutido.",
 "The AI model that writes the story.": "O modelo de IA que escreve a história.",
-"Pick the model you loaded in LM Studio.": "Escolha o modelo que você carregou no LM Studio.",
+"Pick one of the models the server offers.": "Escolha um dos modelos que o servidor oferece.",
 "Bigger models write better but slower.": "Modelos maiores escrevem melhor, mas mais devagar.",
 "A small helper model so memory search understands meaning, not only exact words.": "Um pequeno modelo auxiliar para a busca na memória entender o sentido, não só as palavras exatas.",
 "Turn it on if you loaded an embedding model such as nomic-embed-text.": "Ligue se você carregou um modelo de embedding como o nomic-embed-text.",
 "Almost none.": "Quase nenhum.",
 "How much text the AI can read at once. This is its working memory.": "Quanto texto a IA consegue ler de uma vez. É a memória de trabalho dela.",
-"Keep it equal to the Context Length you set when loading the model in LM Studio.": "Mantenha igual ao Context Length que você definiu ao carregar o modelo no LM Studio.",
 "Bigger = slower and uses more video memory.": "Maior = mais lento e usa mais memória de vídeo.",
 "Creativity": "Criatividade",
 "How adventurous the writing is.": "O quanto a escrita é ousada.",
@@ -1085,8 +1036,8 @@
 "Money": "Dinheiro",
 "The name of the money in this world (gold, crowns, credits...). When the Aedo offers things with a price in it, buy buttons appear under the reply; the app takes the money and puts the item in your bag. The Bag tab has a Pay box for paying anyone.": "O nome do dinheiro neste mundo (ouro, coroas, créditos...). Quando o Aedo oferece coisas com preço nele, aparecem botões de compra sob a resposta; o app cobra o dinheiro e põe o item na sua bolsa. A aba Bolsa tem uma caixa Pagar para pagar qualquer um.",
 "Prices must be written as a number and this name (\"5 crowns\") for the buttons to appear.": "Os preços precisam ser escritos como um número e este nome (\"5 coroas\") para os botões aparecerem.",
-"Mana, Aura, Stamina... as the card defines them. The app keeps the numbers: a power spends its cost and cannot be used without enough; rests, nights and new days refill each pool by its own rule; enemy casters spend from their own pool in fights and fall back to weapons when it runs out.": "Mana, Aura, Vigor... como o card os define. O app guarda os números: um poder gasta seu custo e não pode ser usado sem o suficiente; descansos, noites e dias novos recarregam cada reserva pela própria regra; inimigos conjuradores gastam da própria reserva nas lutas e voltam às armas quando ela acaba.",
-"Use powers here (outside fights) or from the Combat tab. When the story spends a resource without a button, the tracker subtracts it. −/＋ corrects a number by hand.": "Use poderes aqui (fora das lutas) ou pela aba Combate. Quando a história gasta um recurso sem botão, o rastreador desconta. −/＋ corrige um número à mão.",
+"Mana, Aura, Stamina... as the card defines them. The app keeps the numbers: a power spends its cost and cannot be used without enough; rests, nights and new days refill each pool by its own rule.": "Mana, Aura, Vigor... como o card os define. O app guarda os números: um poder gasta seu custo e não pode ser usado sem o bastante; descansos, noites e dias novos recarregam cada reserva pela própria regra.",
+"Use powers here. When the story spends a resource without a button, the tracker subtracts it. −/＋ corrects a number by hand.": "Use os poderes aqui. Quando a história gasta um recurso sem um botão, o rastreador o desconta. −/＋ corrige um número à mão.",
 "One or two lines in each message so the Aedo knows your pools.": "Uma ou duas linhas em cada mensagem para o Aedo conhecer suas reservas.",
 "Its own window": "Janela própria",
 "Play.bat opens the game in an app window of its own (no tabs, no address bar) instead of a tab in your browser. Closing that window stops the app.": "O Play.bat abre o jogo numa janela própria de aplicativo (sem abas nem barra de endereço) em vez de uma aba do navegador. Fechar essa janela encerra o app.",
@@ -1102,12 +1053,8 @@
 "Important promises, secrets, facts about the world or personalities you want kept.": "Promessas importantes, segredos, fatos sobre o mundo ou personalidades que você quer manter.",
 "The whole box is read each message, so keep it short.": "A caixa inteira é lida em cada mensagem, então mantenha curta.",
 "Play style for new cards": "Estilo de jogo para cards novos",
-"The type a new card starts with. Roleplay is simple and fast: characters, relationships, conversation. Adventure adds rules, items, quests and (later) combat.": "O tipo com que um card novo começa. Roleplay é simples e rápido: personagens, relacionamentos, conversa. Aventura acrescenta regras, itens, missões e combate.",
-"Choose Roleplay for stories about people. Choose Adventure for quests and fights.": "Escolha Roleplay para histórias sobre pessoas. Escolha Aventura para missões e lutas.",
 "Roleplay is about 10 to 20 seconds faster per message.": "Roleplay é cerca de 10 a 20 segundos mais rápido por mensagem.",
-"Roleplay: simple, fast, focused on characters. Adventure: full sheet, items, quests, map and rules.": "Roleplay: simples, rápido, focado nos personagens. Aventura: ficha completa, itens, missões, mapa e regras.",
 "You can change it later. Each card can also override the details below.": "Você pode mudar depois. Cada card também pode alterar os detalhes abaixo.",
-"Adventure cards are slower because they track more.": "Cards de aventura são mais lentos porque acompanham mais coisas.",
 "After a reply, a short extra AI call updates the story data. Off: nothing. Light: relationships, new characters, memories, place. Full: also HP, gold, items and quests.": "Depois de uma resposta, uma chamada extra curta à IA atualiza os dados da história. Nada: nada. Leve: relacionamentos, personagens novos, memórias, lugar. Completo: também PV, ouro, itens e missões.",
 "Light for roleplay. Full for adventures.": "Leve para roleplay. Completo para aventuras.",
 "Light adds roughly 5 to 8 seconds, Full 10 to 20 seconds, Off nothing.": "Leve acrescenta uns 5 a 8 segundos, Completo 10 a 20 segundos, Nada não acrescenta nada.",
@@ -1120,17 +1067,12 @@
 "Skills are extra guidance for the narrator. Attach up to 3. They are part of every message of this card.": "Skills são orientações extras para o narrador. Anexe até 3. Elas fazem parte de toda mensagem deste card.",
 "Only attach skills that really fit the story, for example combat narration for a fighting game.": "Só anexe skills que combinem de verdade com a história, por exemplo narração de combate para um jogo de lutas.",
 "Each skill makes every reply a little slower.": "Cada skill deixa toda resposta um pouco mais lenta.",
-"Your six ability scores. Standard array gives 15, 14, 13, 12, 10 and 8 (change the numbers to place them where you like). Roll 4d6 rolls four dice per ability and keeps the best three.": "Seus seis valores de atributo. O conjunto padrão dá 15, 14, 13, 12, 10 e 8 (mude os números para colocá-los onde quiser). Rolar 4d6 rola quatro dados por atributo e fica com os três melhores.",
-"Put the highest scores in what your class needs: STR for fighters, DEX for rogues and rangers, INT for wizards, WIS for clerics and druids, CHA for bards, sorcerers and warlocks.": "Ponha os maiores valores no que sua classe precisa: FOR para guerreiros, DES para ladinos e patrulheiros, INT para magos, SAB para clérigos e druidas, CAR para bardos, feiticeiros e bruxos.",
 "None. The AI sees your scores and lets them matter.": "Nenhum. A IA vê seus valores e os faz contar.",
 "How to write": "Como escrever",
 "\"Speech\" in double quotes. *Actions* in asterisks. 'Thoughts' in single quotes: only the Aedo knows them, characters never do. /message talks to the Aedo outside the story. /roll 1d20+3 rolls dice. Text without marks: the Aedo decides.": "\"Falas\" entre aspas duplas. *Ações* entre asteriscos. 'Pensamentos' entre aspas simples: só o Aedo os conhece, os personagens nunca. /mensagem fala com o Aedo fora da história. /roll 1d20+3 rola dados. Texto sem marcas: o Aedo decide.",
 "Use thoughts to show your intentions; the Aedo may give you subtle hints from them.": "Use pensamentos para mostrar suas intenções; o Aedo pode lhe dar dicas sutis a partir deles.",
-"Which program runs the AI. LM Studio: the app talks to LM Studio's server (start it there). Built-in: the app runs the AI itself with llama.cpp, so LM Studio does not need to be open; it uses the same .gguf model files.": "Qual programa roda a IA. LM Studio: o app conversa com o servidor do LM Studio (inicie-o lá). Embutido: o próprio app roda a IA com o llama.cpp, então o LM Studio não precisa estar aberto; usa os mesmos arquivos de modelo .gguf.",
 "Built-in starts with the app and stops when you close it. The first time, press Download engine (about 30 MB from llama.cpp's official GitHub page).": "O embutido inicia com o app e para quando você o fecha. Na primeira vez, aperte Baixar motor (cerca de 30 MB da página oficial do llama.cpp no GitHub).",
-"Same speed as LM Studio on the same model and settings. Only one of them should hold the model at a time, or your video memory runs out.": "Mesma velocidade do LM Studio com o mesmo modelo e configurações. Só um dos dois deve segurar o modelo de cada vez, senão a memória de vídeo acaba.",
 "Story model": "Modelo da história",
-"The .gguf file the built-in engine loads. The list shows the models LM Studio already downloaded, so nothing is copied.": "O arquivo .gguf que o motor embutido carrega. A lista mostra os modelos que o LM Studio já baixou, então nada é copiado.",
 "Changing it reloads the engine (about 10 to 60 seconds).": "Mudar recarrega o motor (cerca de 10 a 60 segundos).",
 "Bigger models write better but need more video memory; an 8B model in Q4 fits an 8 GB card.": "Modelos maiores escrevem melhor mas precisam de mais memória de vídeo; um modelo 8B em Q4 cabe numa placa de 8 GB.",
 "An optional small embedding model (for example nomic-embed-text). It lets the app find old facts by meaning, not only by matching words.": "Um pequeno modelo de embedding opcional (por exemplo nomic-embed-text). Ele deixa o app encontrar fatos antigos pelo sentido, não só por palavras iguais.",
@@ -1145,12 +1087,9 @@
 "One short extra AI call (about 3 to 8 seconds) only when the scene changes. Pictures are kept on your PC after the first time.": "Uma chamada extra curta à IA (cerca de 3 a 8 segundos) só quando a cena muda. As imagens ficam guardadas no seu PC depois da primeira vez.",
 "Words added to every picture description, for example: oil painting, anime style, dark gothic illustration, watercolor.": "Palavras adicionadas a toda descrição de imagem, por exemplo: pintura a óleo, estilo anime, ilustração gótica sombria, aquarela.",
 "Keep it short. The same style keeps your story's pictures consistent.": "Mantenha curto. O mesmo estilo deixa as imagens da sua história consistentes.",
-"Background music that follows the story. Each song has moods (tavern, tension, combat…). The tracker names the mood of each scene, and with Auto on the player fades into a matching song. Fights play combat music (boss music for bosses), and a won fight plays a victory song.": "Música de fundo que segue a história. Cada música tem humores (taverna, tensão, combate…). O rastreador dá nome ao clima de cada cena e, com Auto ligado, o player passa para uma música que combina. Lutas tocam música de combate (música de chefe para chefes) e uma luta vencida toca uma música de vitória.",
+"Background music that follows the story. Each song has moods (tavern, tension, combat…). The tracker names the mood of each scene, and with Auto on the player fades into a matching song. While a fight is going on, it plays combat music.": "Música de fundo que segue a história. Cada música tem humores (taverna, tensão, combate…). O rastreador dá nome ao humor de cada cena, e com o Auto ligado o player faz a transição para uma música que combine. Enquanto há uma luta, toca música de combate.",
 "Tag every song with one to three moods. Songs limited to a card are preferred in that card's games.": "Marque cada música com um a três humores. Músicas limitadas a um card têm preferência nos jogos desse card.",
 "Nothing for the AI: the mood is one extra word in the tracker. Songs from your PC are copied into backend/data/music.": "Nada para a IA: o clima é uma palavra a mais no rastreador. Músicas do seu PC são copiadas para backend/data/music.",
-"The app runs the fight: it rolls initiative, attacks and damage, tracks HP and conditions, and moves tokens on the map. The Aedo gets a ⚔️ line with the exact results and only narrates them, so no number is ever made up.": "O app conduz a luta: rola iniciativa, ataques e dano, acompanha PV e condições e move as peças no mapa. O Aedo recebe uma linha ⚔️ com os resultados exatos e só os narra, então nenhum número é inventado.",
-"Start a fight when the story turns violent. ✨ Suggest reads the last messages and fills the enemies; check the numbers before starting. Undo and rewind also undo the dice.": "Comece uma luta quando a história ficar violenta. ✨ Sugerir lê as últimas mensagens e preenche os inimigos; confira os números antes de começar. Desfazer e voltar também desfazem os dados.",
-"One AI reply per round (your action plus every other combatant), so fights stay fast.": "Uma resposta da IA por rodada (sua ação mais todos os outros combatentes), então as lutas continuam rápidas.",
 "Rulebooks you imported, split into short sections. Each turn the app finds the one or two sections that match what is happening (for example grappling, falling, frenzy) and gives them to the Aedo.": "Livros de regras que você importou, divididos em seções curtas. A cada turno o app encontra uma ou duas seções que combinam com o que está acontecendo (por exemplo agarrar, queda, frenesi) e as entrega ao Aedo.",
 "Attach the rules of the game this card plays. Leave it empty for pure roleplay.": "Anexe as regras do jogo que este card joga. Deixe vazio para roleplay puro.",
 "Up to about 350 tokens on turns where a rule fits, nothing on other turns. Importing a big PDF takes a minute; scanned books take longer (OCR).": "Até cerca de 350 tokens nos turnos em que uma regra se aplica, nada nos outros. Importar um PDF grande leva um minuto; livros escaneados levam mais (OCR).",
@@ -1185,8 +1124,6 @@
 "Aedo · preset cast": "Aedo · elenco definido",
 "Character card": "Card de personagem",
 "Characters, relationships and conversation. Simple and fast.": "Personagens, relacionamentos e conversa. Simples e rápido.",
-"Rules, items, quests and map. More to track, slower.": "Regras, itens, missões e mapa. Mais coisas para acompanhar, mais lento.",
-"A fight is going on: use the ability from the Combat tab.": "Há uma luta acontecendo: use a habilidade pela aba Combate.",
 "A message cannot be empty.": "Uma mensagem não pode ficar vazia.",
 "Add the R2 account ID, bucket and keys in Settings > Pictures in the cloud first.": "Primeiro adicione o ID da conta R2, o bucket e as chaves em Configurações > Imagens na nuvem.",
 "Describe the scenario idea.": "Descreva a ideia do cenário.",
@@ -1221,7 +1158,7 @@
 "The model did not return a valid scenario. Try again or simplify the idea.": "O modelo não devolveu um cenário válido. Tente de novo ou simplifique a ideia.",
 "The model did not write the chronicle. Is the model running?": "O modelo não escreveu a crônica. O modelo está rodando?",
 "The model had nothing to add.": "O modelo não teve nada a acrescentar.",
-"The model returned an empty reply. Try again or check the model in LM Studio.": "O modelo devolveu uma resposta vazia. Tente de novo ou verifique o modelo no LM Studio.",
+"The model returned an empty reply. Try again or check the model.": "O modelo devolveu uma resposta vazia. Tente de novo ou verifique o modelo.",
 "The model returned nothing. Try again.": "O modelo não devolveu nada. Tente de novo.",
 "The opening scene cannot be deleted. Rewind to it instead.": "A cena de abertura não pode ser apagada. Volte até ela.",
 "The opening scene cannot be regenerated.": "A cena de abertura não pode ser gerada de novo.",
@@ -1247,8 +1184,6 @@
 "The language of Calíope's buttons, menus and help. The story's language is a separate setting (Language of the story, below), so you can play in one and read the menus in the other.": "O idioma dos botões, menus e ajuda do Calíope. O idioma da história é uma configuração separada (Idioma da história, abaixo), então você pode jogar num idioma e ler os menus em outro.",
 "Changes at once. Each PC remembers its choice.": "Muda na hora. Cada PC lembra a escolha.",
 "Any .gguf file on this PC": "Qualquer arquivo .gguf neste PC",
-"LM Studio default: http://localhost:1234/v1": "Padrão do LM Studio: http://localhost:1234/v1",
-"Keep 'lm-studio' for LM Studio. Online services (OpenRouter…) need your own key.": "Deixe 'lm-studio' para o LM Studio. Serviços online (OpenRouter…) precisam da sua própria chave.",
 "The stories are written in this language too. Settings can set them apart.": "As histórias também são escritas neste idioma. Nas Configurações dá para separar os dois.",
 "mortal enemy": "inimigo mortal",
 "hostile": "hostil",
@@ -1398,7 +1333,6 @@
 "Edit the values": "Editar os valores",
 "Change the sheet": "Trocar a ficha",
 "Character sheet": "Ficha do personagem",
-"A ready sheet for the Status tab in the right column: D&D 5e, Pathfinder 2e, Tormenta20, Vampire V5, Call of Cthulhu, Cyberpunk RED, a magic academy, slice of life, or your own. The app keeps it: place, time, HP, level, attributes, items, money, quests and relationships come straight from the game, and the other fields (Sanity, Hunger, Spell slots…) change when the story changes them. You can edit the text after picking.": "Uma ficha pronta para a aba Status na coluna da direita: D&D 5e, Pathfinder 2e, Tormenta20, Vampiro V5, Chamado de Cthulhu, Cyberpunk RED, academia de magia, slice of life, ou a sua. O app cuida dela: local, hora, PV, nível, atributos, itens, dinheiro, missões e relações vêm direto do jogo, e os outros campos (Sanidade, Fome, Espaços de magia…) mudam quando a história muda. Dá para editar o texto depois de escolher.",
 "Use it on cards that don't already have an INFO block. A game can also pick or change its sheet in the Status tab without changing the card.": "Use em cards que ainda não têm bloco INFO. Um jogo também pode escolher ou trocar a ficha na aba Status sem mudar o card.",
 "The filled sheet (about 100 tokens) is read with each reply, so the model follows its numbers.": "A ficha preenchida (uns 100 tokens) é lida a cada resposta, para o modelo seguir os números.",
 "Simple adventure": "Aventura simples",
@@ -1413,44 +1347,23 @@
 "Read-aloud text (narrated on the first visit)": "Texto para ler em voz alta (narrado na primeira visita)",
 "GM notes (hidden from the player)": "Notas do mestre (escondidas do jogador)",
 "Checks and traps, one per line:": "Testes e armadilhas, um por linha:",
-"Enemies here": "Inimigos aqui",
-"Enemy": "Inimigo",
 "Treasure": "Tesouro",
-"XP award": "Prêmio de XP",
 "Music": "Música",
 "Ways on from here": "Caminhos a partir daqui",
 "Join to the scene above": "Juntar com a cena acima",
 "Remove this scene": "Remover esta cena",
-"Remove the map": "Remover o mapa",
-"GM map": "Mapa do mestre",
-"Player map": "Mapa do jogador",
-"Squares": "Quadrados",
 "Place a marker for": "Marcar o lugar de",
 "(choose a scene, then click its spot)": "(escolha uma cena e clique no lugar dela)",
-"The player map (if you add one) is what the player sees in the Adventure tab and under fights; the GM map is used when there is no player map. Squares: how many 5-ft squares the picture is wide (the height follows the picture), so fights on this map line up with its grid.": "O mapa do jogador (se você adicionar) é o que o jogador vê na aba Aventura e embaixo das lutas; sem ele, usa-se o mapa do mestre. Quadrados: quantos quadrados de 1,5 m a imagem tem de largura (a altura segue a imagem), para as lutas nesse mapa baterem com a grade dele.",
-"Add the map picture (the GM version, and the player version if the book has one).": "Adicione a imagem do mapa (a versão do mestre, e a do jogador se o livro tiver).",
-"Save the card once first, then import the adventure.": "Salve o card uma vez antes e depois importe a aventura.",
-"Adventure: scenes, maps and fights": "Aventura: cenas, mapas e lutas",
-"Import a published adventure (a PDF, or text copied from it) one part at a time. Calíope splits it into scenes with their read-aloud text, GM notes, checks, enemies, treasure and XP. Check each scene afterwards: the splitting is automatic. The book stays on this PC.": "Importe uma aventura publicada (um PDF, ou texto copiado dele) uma parte por vez. A Calíope divide em cenas com o texto para ler em voz alta, notas do mestre, testes, inimigos, tesouro e XP. Confira cada cena depois: a divisão é automática. O livro fica neste PC.",
 "Part name (e.g. Part 1: Goblin Arrows)": "Nome da parte (ex.: Parte 1: Flechas Goblins)",
 "PDF or text file": "PDF ou arquivo de texto",
 "Paste text": "Colar texto",
-"Paste a chapter of the adventure here…": "Cole um capítulo da aventura aqui…",
 "Import this text": "Importar este texto",
-"Reading the adventure…": "Lendo a aventura…",
 "The background went to the Aedo's notes.": "O pano de fundo foi para as notas do Aedo.",
 "The card is saved.": "O card foi salvo.",
 "Background for the Aedo (GM only)": "Pano de fundo para o Aedo (só o mestre)",
-"Maps": "Mapas",
-"New map": "Novo mapa",
-"Add a map": "Adicionar um mapa",
 "Scenes": "Cenas",
 "Part": "Parte",
 "What you see": "O que você vê",
-"Not in a scene of the adventure yet. Pick one below.": "Ainda fora de uma cena da aventura. Escolha uma abaixo.",
-"The Aedo follows the adventure: the read-aloud text on the first visit, the checks with their DC, the enemies here. The scene changes when the story moves on (or when you pick one here).": "O Aedo segue a aventura: o texto para ler em voz alta na primeira visita, os testes com a CD, os inimigos daqui. A cena muda quando a história avança (ou quando você escolhe uma aqui).",
-"A published adventure (Lost Mine of Phandelver, a module, your own notes) split into scenes. Import a PDF, or text copied from it, one part at a time. Each scene keeps its read-aloud text (the Aedo narrates it close to word for word on the first visit), hidden GM notes, checks and traps with their DC (rolled with the dice, not decided by the AI), enemies with their numbers, treasure, an XP award and the ways on. Add the map pictures and click where each area is: in play the Adventure tab shows where you are, and a fight starts on that map with the enemies already placed.": "Uma aventura publicada (A Mina Perdida de Phandelver, um módulo, suas próprias notas) dividida em cenas. Importe um PDF, ou texto copiado dele, uma parte por vez. Cada cena guarda o texto para ler em voz alta (o Aedo narra quase palavra por palavra na primeira visita), notas escondidas do mestre, testes e armadilhas com a CD (rolados nos dados, não decididos pela IA), inimigos com seus números, tesouro, um prêmio de XP e os caminhos seguintes. Adicione as imagens dos mapas e clique onde fica cada área: no jogo a aba Aventura mostra onde você está, e a luta começa nesse mapa com os inimigos já posicionados.",
-"For adventure cards that follow a book. The splitting is automatic, so check each scene once (merge, rename or remove scenes) before playing.": "Para cards de aventura que seguem um livro. A divisão é automática, então confira cada cena uma vez (junte, renomeie ou remova cenas) antes de jogar.",
 "Only the current scene is sent with each reply (a few hundred tokens). The book stays on this PC.": "Só a cena atual vai com cada resposta (algumas centenas de tokens). O livro fica neste PC.",
 "Draft a card from a work's fan wiki": "Criar um card a partir da wiki de fãs de uma obra",
 "Research a work": "Pesquisar uma obra",
@@ -1467,27 +1380,16 @@
 "Add these characters to a card": "Adicionar estes personagens a um card",
 "The card has no opening yet: write one in the card editor (✨ Draft), or ask the Muse. ✨ Fill can add speech styles.": "O card ainda não tem abertura: escreva uma no editor de card (✨ Rascunho), ou peça à Musa. ✨ Preencher pode adicionar os jeitos de falar.",
 "Parts": "Partes",
-"The chapters of the adventure. Each import goes into the part named above (a new name makes a new part).": "Os capítulos da aventura. Cada importação vai para a parte com o nome acima (um nome novo cria uma parte nova).",
 "Import the next chapter into this part": "Importar o próximo capítulo nesta parte",
 "Import here": "Importar aqui",
 "No parts yet: type the chapter's name above (for example \"Part 1: Goblin Arrows\") and import its text.": "Ainda sem partes: escreva o nome do capítulo acima (por exemplo \"Parte 1: Flechas Goblins\") e importe o texto dele.",
 "The scenes appear here after the first import.": "As cenas aparecem aqui depois da primeira importação.",
 "Looping this song (click to stop)": "Repetindo esta música (clique para parar)",
 "Loop this song": "Repetir esta música",
-"Roleplay and tabletop adventures that run entirely on your PC. No tokens, no limits, and it remembers everything.": "Roleplay e aventuras de mesa que rodam inteiras no seu PC. Sem tokens, sem limites, e ela lembra de tudo.",
-"Looking for the squares…": "Procurando os quadrados…",
-"Find the grid": "Achar a grade",
-"Show the grid": "Mostrar a grade",
-"Clear the grid": "Apagar a grade",
-"Grid found: check that the lines sit on the map's squares.": "Grade encontrada: confira se as linhas caem nos quadrados do mapa.",
 "Not sure: line it up with the sliders.": "Não tenho certeza: alinhe com os controles deslizantes.",
-"Square size": "Tamanho do quadrado",
 "Move left/right": "Mover esquerda/direita",
 "Move up/down": "Mover cima/baixo",
-"Or by hand: squares across": "Ou à mão: quadrados na largura",
 "Fog of war: clear for": "Névoa de guerra: limpa por",
-"squares around each place visited (0 = no fog)": "quadrados em volta de cada lugar visitado (0 = sem névoa)",
-"🔍 Find the grid reads the picture and lines Calíope's squares up with the map's own (each square is 5 ft), like Foundry VTT or Roll20; fine-tune with the sliders. Fights here then happen on this map, square for square, with the fog hiding what you haven't explored. The player map (if you add one) is what the player sees; the GM map is used when there is none.": "🔍 Achar a grade lê a imagem e alinha os quadrados da Calíope com os do próprio mapa (cada quadrado é 1,5 m), como no Foundry VTT ou Roll20; ajuste fino com os controles. As lutas aqui acontecem neste mapa, quadrado por quadrado, com a névoa escondendo o que você não explorou. O mapa do jogador (se você adicionar) é o que o jogador vê; sem ele, usa-se o mapa do mestre.",
 "Your cards": "Seus cards",
 "Search cards…": "Buscar cards…",
 "Edit the card": "Editar o card",
@@ -1503,21 +1405,14 @@
 "Fiercely loyal: would sacrifice for you, reveals their deepest secrets, defends you anywhere.": "Leal até o fim: se sacrificaria por você, revela os segredos mais profundos, defende você em qualquer lugar.",
 "Attack": "Ataque",
 "No stat blocks were found in that text.": "Nenhum bloco de estatísticas foi encontrado nesse texto.",
-"Create monster": "Criar monstro",
-"Bestiary": "Bestiário",
-"Monster sheets for fights. An enemy with the same name (or its plural) gets these numbers: AC, HP, attack, damage, initiative and speed. Each monster is a file in": "Fichas de monstros para as lutas. Um inimigo com o mesmo nome (ou o plural) recebe estes números: CA, PV, ataque, dano, iniciativa e deslocamento. Cada monstro é um arquivo em",
 "Import stat blocks": "Importar blocos de estatísticas",
-"A book's monster appendix (or any text with stat blocks: \"Armor Class 15\", \"Hit Points 7 (2d6)\", the STR…CHA table, \"+4 to hit… Hit: 5 (1d6 + 2)\"). Monsters already here are kept.": "O apêndice de monstros de um livro (ou qualquer texto com blocos de estatísticas: \"Armor Class 15\", \"Hit Points 7 (2d6)\", a tabela FOR…CAR, \"+4 to hit… Hit: 5 (1d6 + 2)\"). Os monstros que já estão aqui são mantidos.",
 "File (.md, .txt, .pdf)": "Arquivo (.md, .txt, .pdf)",
 "…or paste the stat blocks here": "…ou cole os blocos de estatísticas aqui",
 "Read them": "Ler",
 "Nothing matches.": "Nada encontrado.",
-"No monsters yet: create one or import a book's appendix.": "Ainda sem monstros: crie um ou importe o apêndice de um livro.",
 "Type": "Tipo",
 "Armor Class": "Classe de Armadura",
-"Hit Points": "Pontos de Vida",
 "Speed": "Deslocamento",
-"Initiative": "Iniciativa",
 "Skills": "Perícias",
 "Senses": "Sentidos",
 "Languages": "Idiomas",
@@ -1526,13 +1421,8 @@
 "Actions": "Ações",
 "(fights use the first one with a to-hit bonus and damage)": "(as lutas usam a primeira com bônus de ataque e dano)",
 "To hit": "Acerto",
-"Range (squares)": "Alcance (quadrados)",
 "Action": "Ação",
 "Notes (tactics, lore)": "Notas (táticas, lore)",
-"A name from the 🐉 Bestiary fills in its numbers": "Um nome do 🐉 Bestiário preenche os números dele",
-"Monster sheets for fights": "Fichas de monstros para as lutas",
-"Monster sheets kept in a folder (backend/data/bestiary, one file per monster): AC, HP, speed, STR to CHA, skills, senses, challenge and XP, traits and attacks. When a fight has an enemy with the same name (or its plural), it gets these numbers. Create a monster by hand, or import the stat blocks from a book's appendix (Markdown, text or PDF); importing an adventure adds its monsters by itself.": "Fichas de monstros guardadas numa pasta (backend/data/bestiary, um arquivo por monstro): CA, PV, deslocamento, FOR a CAR, perícias, sentidos, nível de desafio e XP, características e ataques. Quando uma luta tem um inimigo com o mesmo nome (ou o plural), ele recebe esses números. Crie um monstro à mão, ou importe os blocos do apêndice de um livro (Markdown, texto ou PDF); importar uma aventura adiciona os monstros dela sozinha.",
-"Before fights in a rules campaign, so enemies use the book's numbers instead of guesses.": "Antes das lutas numa campanha com regras, para os inimigos usarem os números do livro em vez de chutes.",
 "Nothing: the AI doesn't read these sheets; the app uses them for the dice.": "Nada: a IA não lê estas fichas; o app usa nos dados.",
 "The rest of Calíope keeps working.": "O resto da Calíope continua funcionando.",
 "Try again": "Tentar de novo",
@@ -1542,10 +1432,7 @@
 ", in a folder per book.": ", numa pasta por livro.",
 "Open the folder in Windows Explorer": "Abrir a pasta no Explorador do Windows",
 "Book (folder) name: the file's name if empty": "Nome do livro (pasta): o nome do arquivo se vazio",
-"✍ My monsters": "✍ Meus monstros",
-"My monsters": "Meus monstros",
 "Book (folder)": "Livro (pasta)",
-"empty = My monsters": "vazio = Meus monstros",
 "⚔ A fight!": "⚔ Uma luta!",
 "Start the fight": "Começar a luta",
 "It isn't a fight (yet)": "Não é uma luta (ainda)",
@@ -1556,14 +1443,9 @@
 "Nothing.": "Nada.",
 "Road / path": "Estrada / trilha",
 "Road through the woods": "Estrada pela floresta",
-"What the painted map shows": "O que o mapa pintado mostra",
 "Fits the scene": "Combina com a cena",
-"Calíope paints a battle map for this scene, with the grid already lined up, and keeps it in the card": "A Calíope pinta um mapa de batalha para esta cena, com o grid já alinhado, e guarda no card",
 "Painting…": "Pintando…",
 "🎲 Paint another": "🎲 Pintar outro",
-"🎨 Paint a map": "🎨 Pintar um mapa",
-"🎨 This map is painted as a picture when the fight starts.": "🎨 Este mapa vira uma pintura quando a luta começa.",
-"🎨 Paint a map for this fight": "🎨 Pintar um mapa para esta luta",
 "Scroll left": "Rolar para a esquerda",
 "Scroll right": "Rolar para a direita",
 "Recap": "Resumo",
@@ -1575,77 +1457,44 @@
 "⚔ In the fight: write your attack (\"I swing at Goblin 2's neck\") or /attack goblin 2. The app rolls it.": "⚔ Na luta: escreva seu ataque (\"Golpeio o pescoço do Goblin 2\") ou /attack goblin 2. O app rola os dados.",
 "No movement left this turn.": "Sem movimento restante neste turno.",
 "Start fights by themselves": "Começar as lutas sozinhas",
-"In an adventure, when the enemies of the scene attack (or you attack them), the fight starts on its own right after the reply: turn order, the battle map, and the app rolls every attack. When it is off, a ⚔ A fight! button appears under the reply instead.": "Numa aventura, quando os inimigos da cena atacam (ou você os ataca), a luta começa sozinha logo depois da resposta: ordem de turnos, mapa de batalha, e o app rola todos os ataques. Desligado, aparece um botão ⚔ Uma luta! embaixo da resposta.",
 "Turn it off if you prefer to choose when a fight starts.": "Desligue se preferir escolher quando a luta começa.",
 "square": "quadrado",
-"squares": "quadrados",
-"You already made a check this round (one reaction per round). It comes back next round.": "Você já fez um teste nesta rodada (uma reação por rodada). Ela volta na próxima rodada.",
 "You cannot stand there.": "Você não pode ficar ali.",
 "You are unconscious.": "Você está inconsciente.",
 "Close (Esc)": "Fechar (Esc)",
 " · stable": " · estável",
-"💀 You are down. Your death saves are rolled on your turns while your companions fight on: press “Others act” to play the round.": "💀 Você caiu. Seus testes contra a morte são rolados nos seus turnos enquanto seus companheiros lutam: aperte “Outros agem” para jogar a rodada.",
-"⚔ Fighter": "⚔ Guerreiro",
 "🏹 Archer": "🏹 Arqueiro",
 "💚 Healer": "💚 Curandeiro",
-"🗡 Rogue": "🗡 Ladino",
-"Replace the companions with 3 new ones written by the AI?": "Substituir os companheiros por 3 novos escritos pela IA?",
-"👥 Companions": "👥 Companheiros",
-"They travel with the player in games started with “Play with companions”: the Aedo voices them, and Calíope plays them in fights. In “Play solo” they stay home, and an adventure's fights are scaled to one hero.": "Eles viajam com o jogador nos jogos começados com “Jogar com companheiros”: o Aedo dá voz a eles, e a Calíope os joga nas lutas. Em “Jogar sozinho” eles ficam em casa, e as lutas de uma aventura são ajustadas para um herói.",
-"Class (Cleric…)": "Classe (Clérigo…)",
 "HP": "PV",
-"Squares (1 = melee)": "Quadrados (1 = corpo a corpo)",
-"Squares per turn (6 = 30 ft)": "Quadrados por turno (6 = 9 m)",
 "Heal": "Cura",
 "Heals per fight": "Curas por luta",
 "Who they are (history, looks)": "Quem são (história, aparência)",
-"＋ Add companion": "＋ Adicionar companheiro",
-"The AI writes 3 companions who fit this card (you can edit everything)": "A IA escreve 3 companheiros que combinam com este card (você pode editar tudo)",
 "Save the card first": "Salve o card primeiro",
-"✨ Write companions": "✨ Escrever companheiros",
-"the card's AC": "a CA do card",
-"👥 Play with companions": "👥 Jogar com companheiros",
 "🧍 Play solo": "🧍 Jogar sozinho",
-"Just you. An adventure's fights are scaled down to one hero.": "Só você. As lutas de uma aventura são ajustadas para um herói.",
 "Travels and fights with you": "Viaja e luta com você",
-"Companions": "Companheiros",
-"Up to 3 characters who travel with the player, outside the card's own story. In a game started with Play with companions, the Aedo voices them (they talk and act on their own, never for you) and Calíope plays them in fights: healers heal whoever is hurt, the others fight. Their HP lasts between fights; rests heal them. They have a relationship with you like any character.": "Até 3 personagens que viajam com o jogador, fora da história do próprio card. Num jogo começado com Jogar com companheiros, o Aedo dá voz a eles (falam e agem por conta própria, nunca por você) e a Calíope os joga nas lutas: curandeiros curam quem está ferido, os outros lutam. Os PV deles continuam entre lutas; descansos curam. Eles têm relacionamento com você como qualquer personagem.",
-"Adventures written for a group (like Lost Mine of Phandelver), or any card where you want a party.": "Aventuras escritas para um grupo (como A Mina Perdida de Phandelver), ou qualquer card em que você queira um grupo.",
 "A few more lines in each reply.": "Algumas linhas a mais em cada resposta.",
-"In an adventure, when the enemies of the scene attack (or you attack them), the fight starts on its own right after the reply: turn order, the battle map, and the app rolls every attack. When it is off (the default), a ⚔ A fight! button appears under the reply and you start it.": "Numa aventura, quando os inimigos da cena atacam (ou você os ataca), a luta começa sozinha logo depois da resposta: ordem de turnos, mapa de batalha, e o app rola todos os ataques. Desligado (o padrão), aparece um botão ⚔ Uma luta! embaixo da resposta e você a começa.",
 "Turn it on if you want fights to start without the button.": "Ligue se quiser que as lutas comecem sem o botão.",
 "· stable": "· estável",
-"The adventure's current scene": "A cena atual da aventura",
-"Party": "Grupo",
 "Tracker": "Rastreador",
-"Classes": "Classes",
-"Subclasses": "Subclasses",
-"Class features": "Habilidades de classe",
 "Races": "Raças",
 "Backgrounds": "Antecedentes",
-"Feats": "Talentos",
 "Options": "Opções",
 "Spells": "Magias",
 "Weapons & armour": "Armas e armaduras",
 "Magic items": "Itens mágicos",
-"Library · D&D 5e": "Biblioteca · D&D 5e",
 "Fireball, Second Wind, longsword…": "Bola de Fogo, Retomar o Fôlego, espada longa…",
 "Sections": "Seções",
-"· SRD": "· SRD",
 "Pick an entry to read it.": "Escolha uma entrada para ler.",
 "· Your files:": "· Seus arquivos:",
 "Reload": "Recarregar",
-"Contains material from the System Reference Document 5.1 and 5.2 by Wizards of the Coast (CC-BY-4.0). Everything else comes from your own files and stays on your PC.": "Contém material do System Reference Document 5.1 e 5.2 da Wizards of the Coast (CC-BY-4.0). O resto vem dos seus próprios arquivos e fica no seu PC.",
 "Menu": "Menu",
 "Games": "Jogos",
 "New": "Novo",
 "Library": "Biblioteca",
-"D&D 5e library: classes, spells, feats, items": "Biblioteca de D&D 5e: classes, magias, talentos, itens",
 "Muse": "Musa",
 "Theme": "Tema",
 "Model server offline: open settings": "Servidor do modelo offline: abrir configurações",
 "Roleplay": "Roleplay",
-"Point buy (27)": "Compra de pontos (27)",
 "Roll 4d6": "Rolar 4d6",
 "Type them in": "Digitar",
 "Animal Handling": "Lidar com Animais",
@@ -1653,26 +1502,16 @@
 "🎲 Roll again": "🎲 Rolar de novo",
 "Bonuses from your race are added on the sheet.": "Os bônus da raça são somados na ficha.",
 "Save the scores": "Salvar os valores",
-"5e character builder": "Criador de personagem 5e",
 "Done": "Pronto",
 "Steps": "Etapas",
-"Search feats…": "Buscar talentos…",
-"Search feats": "Buscar talentos",
-"Level up": "Subir de nível",
 "You gain": "Você ganha",
-"No new class features at this level.": "Nenhuma característica de classe nova neste nível.",
 "Plus your CON modifier.": "Mais o seu modificador de CON.",
-"Choose your subclass": "Escolha a sua subclasse",
-"No subclass for this class is in your Library.": "Nenhuma subclasse desta classe está na sua Biblioteca.",
-"Ability Score Improvement or a feat": "Aumento de Atributo ou um talento",
 "+2 to scores": "+2 nos atributos",
-"A feat": "Um talento",
 "Search the Library…": "Buscar na Biblioteca…",
 "Search the Library": "Buscar na Biblioteca",
 "Drag onto the sheet, or press ＋": "Arraste para a ficha, ou aperte ＋",
 "Add to the sheet": "Adicionar à ficha",
 "Build with the 5e builder": "Criar com o criador 5e",
-"Pick a class, race, background and equipment from the Library. The app works out every number.": "Escolha classe, raça, antecedente e equipamento na Biblioteca. O app calcula todos os números.",
 "Your character's name": "Nome do seu personagem",
 "The builder opens as soon as the game starts.": "O criador abre assim que o jogo começar.",
 "Acrobatics": "Acrobacia",
@@ -1694,10 +1533,7 @@
 "Loading the sheet…": "Carregando a ficha…",
 "Your hero": "Seu herói",
 "Nothing chosen yet": "Nada escolhido ainda",
-"Class, race, background, scores, skills, equipment": "Classe, raça, antecedente, atributos, perícias, equipamento",
 "✎ Builder": "✎ Criador",
-"⬆ Level up": "⬆ Subir de nível",
-"Saving throw proficiency": "Proficiência em salvaguarda",
 "Lose 1 HP": "Perder 1 PV",
 "Heal 1 HP": "Curar 1 PV",
 "Proficiency": "Proficiência",
@@ -1710,25 +1546,15 @@
 "Roll damage": "Rolar o dano",
 "Spell slots": "Espaços de magia",
 "house rule": "regra da casa",
-"Features": "Características",
-"Choose a class to get its features.": "Escolha uma classe para ganhar as características dela.",
 "Use it: the app spends it and tells the Aedo": "Usar: o app gasta e avisa o Aedo",
 "Equipment": "Equipamento",
 "No items yet.": "Nenhum item ainda.",
-"Worn or held: armour counts for AC, weapons become attacks": "Vestido ou empunhado: a armadura conta na CA, as armas viram ataques",
 "Add anyway (house rule)": "Adicionar mesmo assim (regra da casa)",
 "Drop it on the sheet": "Solte na ficha",
-"Drag spells, items and feats here from the Library, or press ＋.": "Arraste magias, itens e talentos da Biblioteca para cá, ou aperte ＋.",
 "Hide the Library": "Esconder a Biblioteca",
 "📚 Open the Library": "📚 Abrir a Biblioteca",
-"D&D 5e sheet": "Ficha de D&D 5e",
-"Let the app keep your numbers: AC, HP, attacks, features and level-ups worked out from the 5e rules.": "Deixe o app cuidar dos seus números: CA, PV, ataques, características e subidas de nível calculados pelas regras da 5e.",
-"Your class, race, background and items are matched in the Library": "Sua classe, raça, antecedente e itens são encontrados na Biblioteca",
-"Convert to a 5e sheet": "Converter para ficha 5e",
 "Status": "Status",
 "Search…": "Buscar…",
-"Used up: back after a short rest": "Esgotado: volta depois de um descanso curto",
-"Used up: back after a long rest": "Esgotado: volta depois de um descanso longo",
 "All": "Tudo",
 "Weapons": "Armas",
 "Armour & shields": "Armaduras e escudos",
@@ -1739,46 +1565,27 @@
 "Hit die": "Dado de vida",
 "Saves": "Salvos",
 "Armour": "Armadura",
-"Spellcasting": "Conjuração",
 "Lv": "Nv",
 "Prof": "Prof",
 "Slots": "Espaços",
-"Ability scores": "Atributos",
 "Darkvision": "Visão no escuro",
 "Subraces": "Sub-raças",
 "See what it gives": "Ver o que dá",
 "What is left this turn": "O que resta neste turno",
-"Attack, Dodge, a spell, something else": "Atacar, Esquivar, uma magia, outra coisa",
 "✔ Action used": "✔ Ação usada",
 "● Action": "● Ação",
-"A Martial Arts strike, Second Wind, a bonus-action spell…": "Um golpe de Artes Marciais, Retomar o Fôlego, uma magia de ação bônus…",
 "✔ Bonus used": "✔ Bônus usada",
-"● Bonus action": "● Ação bônus",
-"Click a lit square on the map to move": "Clique num quadrado aceso no mapa para se mover",
-"One check or reaction per round": "Um teste ou reação por rodada",
-"✔ Reaction used": "✔ Reação usada",
-"● Reaction": "● Reação",
-"Martial Arts: an Unarmed Strike as your bonus action": "Artes Marciais: um Ataque Desarmado como ação bônus",
-"Attack first, then strike again as a bonus action": "Ataque primeiro, depois golpeie de novo com a ação bônus",
 "👊 Bonus strike": "👊 Golpe bônus",
 "Your turn is over: the Aedo tells what you did, then everyone else acts": "Seu turno acabou: o Aedo conta o que você fez, depois todos os outros agem",
 "⏭ End turn (the Aedo tells it)": "⏭ Encerrar turno (o Aedo narra)",
 "⏭ End turn": "⏭ Encerrar turno",
-"Your turn: an action, a bonus action, your movement and a reaction. The app rolls each part at once; press End turn and the Aedo tells it, then everyone else acts. Typing your turn in the chat does it all in one go.": "Seu turno: uma ação, uma ação bônus, seu deslocamento e uma reação. O app rola cada parte na hora; aperte Encerrar turno e o Aedo narra, depois todos os outros agem. Escrever seu turno no chat faz tudo de uma vez.",
-"Your companions": "Seus companheiros",
-"A balanced party: a front-liner, a healer, a spellcaster and a support. In D&D one class can cover several.": "Um grupo equilibrado: um combatente da linha de frente, um curandeiro, um conjurador e um suporte. No D&D uma classe pode cobrir vários papéis.",
-"Build your own hero first: the system picks the companions around your class.": "Crie seu herói primeiro: o sistema escolhe os companheiros em volta da sua classe.",
 "Building…": "Criando…",
-"No 5e sheet yet": "Ainda sem ficha 5e",
-"The system picks class, race, background and gear to fill a gap in the party": "O sistema escolhe classe, raça, antecedente e equipamento para preencher um papel que falta no grupo",
 "Build step by step, like your own hero": "Criar passo a passo, como o seu herói",
 "🗂 Add a tracker sheet (tiers, stats…)": "🗂 Adicionar uma ficha de acompanhamento (níveis, atributos…)",
 "This card keeps no values of its own.": "Este card não tem valores próprios.",
 "The card's own values, kept by the app: they change when the story changes them. Correct them here if needed.": "Os valores do próprio card, mantidos pelo app: mudam quando a história os muda. Corrija aqui se precisar.",
 "▾ About you": "▾ Sobre você",
 "▸ About you": "▸ Sobre você",
-"Bonus action": "Ação bônus",
-"Reaction": "Reação",
 "Free": "Livre",
 "▾ Your options": "▾ Suas opções",
 "▸ Your options": "▸ Suas opções",
@@ -1788,7 +1595,6 @@
 "Use an Object": "Usar um objeto",
 "Grapple": "Agarrar",
 "Shove": "Empurrar",
-"Opportunity Attack": "Ataque de oportunidade",
 "Interact with an object": "Interagir com um objeto",
 "Martial Arts strike": "Golpe de Artes Marciais",
 " · used": " · usada",
@@ -1797,7 +1603,6 @@
 "👁 Show it again": "👁 Mostrar de novo",
 "🙈 Hide from the lists": "🙈 Ocultar das listas",
 "Books and rules": "Livros e regras",
-"Which rules list each book's races, feats and items appear in. The 2014 and 2024 core books are fixed; the rest follows the book's own marks unless you choose.": "Em qual lista de regras aparecem as raças, talentos e itens de cada livro. Os livros básicos de 2014 e 2024 são fixos; os outros seguem as marcas do próprio livro, a menos que você escolha.",
 "as marked": "como marcado",
 "both": "ambas",
 "Want to describe it?": "Quer descrever?",
@@ -1811,12 +1616,8 @@
 "Where you are": "Onde você está",
 "Home": "Início",
 "Systems": "Sistemas",
-"Dungeons & Dragons 5e": "Dungeons & Dragons 5e",
-"the SRD built in, plus your own files": "o SRD embutido, mais seus próprios arquivos",
 "Compendium": "Compêndio",
-"Classes, races, spells, items, feats…": "Classes, raças, magias, itens, talentos…",
 "Rules the Aedo reads": "Regras que o Aedo lê",
-"Compendium folders": "Pastas do compêndio",
 "Other systems": "Outros sistemas",
 "Tormenta20, Vampire, Call of Cthulhu… their rulebooks and sheets live in Rulebooks for now.": "Tormenta20, Vampiro, Chamado de Cthulhu… por enquanto seus livros de regras e fichas ficam em Livros de regras.",
 "Open Rulebooks": "Abrir Livros de regras",
@@ -1828,23 +1629,18 @@
 "Guided tour": "Tour guiado",
 "A walk through Calíope": "Um passeio pelo Calíope",
 "Your cards: play, edit, create, import": "Seus cards: jogar, editar, criar, importar",
-"Systems: D&D 5e compendium, bestiary, rulebooks": "Sistemas: compêndio de D&D 5e, bestiário, livros de regras",
 "Skills, models, settings, music": "Skills, modelos, configurações, música",
 "Write stories and cards together": "Escrevam histórias e cards juntos",
 "Home: games, library, settings, the Muse": "Início: jogos, biblioteca, configurações, a Musa",
 "No game yet": "Nenhum jogo ainda",
 "Your saved games, to pick up where you left": "Seus jogos salvos, para continuar de onde parou",
-"Library: D&D 5e compendium, bestiary, rulebooks": "Biblioteca: compêndio de D&D 5e, bestiário, livros de regras",
 "Your saved games": "Seus jogos salvos",
 "Grade": "Grau",
 "The card's own values. The story raises them as you play: EXP fills each stat's bar, and a full bar raises its grade. They live in the Sheet tab.": "Os valores do próprio card. A história os aumenta enquanto você joga: a EXP enche a barra de cada atributo, e uma barra cheia sobe o grau. Eles ficam na aba Ficha.",
 "What the card asks for": "O que o card pede",
 "Clothes": "Roupas",
 "Keep them on the card for next games": "Guardar no card para os próximos jogos",
-"Set up your companions": "Prepare seus companheiros",
-"✎ Set up your companions": "✎ Prepare seus companheiros",
 "Who travels with you. Give each one a face for every mood: their Standard picture shows on their first turn in a fight, and the story shows the mood that fits (two pictures per reply at most).": "Quem viaja com você. Dê a cada um um rosto para cada humor: a imagem Padrão aparece no primeiro turno deles numa luta, e a história mostra o humor que combina (no máximo duas imagens por resposta).",
-"A companion needs a name.": "Um companheiro precisa de um nome.",
 "Where they come from, why they travel with you": "De onde vem, por que viaja com você",
 "Your character's picture: it shows on your sheet": "A imagem do seu personagem: aparece na sua ficha",
 "Your character's picture (optional): a file from this PC or a link. It shows on your Sheet tab.": "A imagem do seu personagem (opcional): um arquivo deste PC ou um link. Ela aparece na aba Ficha.",
@@ -1873,25 +1669,11 @@
 "A brutal, perfect hit!": "Um golpe brutal e perfeito!",
 "Unknown action.": "Ação desconhecida.",
 "There is no fight going on.": "Não há luta acontecendo.",
-"That combatant is not in this fight.": "Esse combatente não está nesta luta.",
-"No enemy is left standing. End your turn to finish the fight.": "Nenhum inimigo continua de pé. Encerre seu turno para terminar a luta.",
-"You already used your action this turn. You can still use a bonus action, move, or end your turn.": "Você já usou sua ação neste turno. Ainda pode usar uma ação bônus, se mover ou encerrar o turno.",
 "There is nothing of your turn to describe yet.": "Ainda não há nada do seu turno para descrever.",
-"You have no attack to make as a bonus action (a Monk's Martial Arts gives one).": "Você não tem ataque para fazer como ação bônus (as Artes Marciais do Monge dão um).",
-"You already used your bonus action this turn.": "Você já usou sua ação bônus neste turno.",
-"Martial Arts: take the Attack action first, then strike again as a bonus action.": "Artes Marciais: faça a ação Atacar primeiro, depois golpeie de novo como ação bônus.",
-"You already used your reaction this round. It comes back at the start of your next turn.": "Você já usou sua reação nesta rodada. Ela volta no começo do seu próximo turno.",
 "Nobody else acts this round.": "Ninguém mais age nesta rodada.",
-"That square is outside the map.": "Esse quadrado está fora do mapa.",
-"That square is taken.": "Esse quadrado está ocupado.",
 "You cannot stand there (wall, tree, rock, crate or deep water).": "Você não pode ficar ali (parede, árvore, rocha, caixote ou água funda).",
-"You are down: your death saves are rolled on your turns while your companions fight on. Use “Others act” to play the round.": "Você caiu: seus testes contra a morte são rolados nos seus turnos enquanto seus companheiros continuam lutando. Use “Os outros agem” para jogar a rodada.",
-"The model did not suggest any enemies. Fill them in yourself.": "O modelo não sugeriu inimigos. Preencha você mesmo.",
-"Moving away provokes no opportunity attacks this turn.": "Afastar-se não provoca ataques de oportunidade neste turno.",
 "See the player's message above.": "Veja a mensagem do jogador acima.",
-"all enemies are down": "todos os inimigos caíram",
 "you have fallen": "você caiu",
-"features refreshed": "habilidades recarregadas",
 "Empty dice expression.": "Expressão de dados vazia.",
 "none yet": "nenhum ainda",
 "a few minutes": "alguns minutos",
@@ -1937,10 +1719,7 @@
 "wary": "desconfiado",
 "trusted": "de confiança",
 "devoted": "devotado",
-"Combat starts!": "A luta começa!",
 "hit an error.": "deu um erro.",
-"The map picture could not be read.": "Não foi possível ler a imagem do mapa.",
-"No grid was found on this picture. Set the square size by hand.": "Nenhuma grade foi encontrada nesta imagem. Defina o tamanho do quadrado à mão.",
 "Jukebox": "Jukebox",
 "📁 From this PC": "📁 Deste PC",
 "🔗 Link": "🔗 Link",
@@ -1990,38 +1769,23 @@
 "Radius in feet": "Raio em pés",
 "Size in feet": "Tamanho em pés",
 "ft": "pés",
-"✕ Close the big map": "✕ Fechar o mapa grande",
-"🗺 Big map": "🗺 Mapa grande",
-"🔥 Point where the spell goes; cones, lines and cubes from you point toward the mouse.": "🔥 Aponte para onde vai a magia; cones, linhas e cubos saem de você na direção do mouse.",
 "nobody inside": "ninguém dentro",
-"the marked square": "o quadrado marcado",
-"your token": "seu token",
 "📦 Take the packages": "📦 Ficar com os pacotes",
 "gp, then buy what you want below": "po, depois compre o que quiser abaixo",
 "Take this equipment": "Ficar com este equipamento",
 "Prices from the Library. Bought things can be returned here for the full price.": "Preços da Biblioteca. O que você comprou pode ser devolvido aqui pelo preço cheio.",
 "Cast with": "Lançar com",
 "the lowest slot that fits": "o menor espaço que serve",
-"On enemy turns the app takes these reactions for you, when they help": "Nos turnos dos inimigos o app usa estas reações por você, quando ajudam",
-"On enemy turns:": "Nos turnos dos inimigos:",
-"🛡 Shield (+5 AC when a hit would land; spends a level 1 slot)": "🛡 Escudo Arcano (+5 de CA quando um golpe acertaria; gasta um espaço de nível 1)",
 "🌀 Uncanny Dodge (half damage from a hit)": "🌀 Esquiva Sobrenatural (metade do dano de um golpe)",
-"No spell slot left for this.": "Nenhum espaço de magia sobrando para isto.",
 "Right after you hit with a melee weapon.": "Logo depois de acertar com uma arma corpo a corpo.",
 "Spent from the Resources section": "Gasto na seção Recursos",
 "How many points to spend (empty: heal what you are missing)": "Quantos pontos gastar (vazio: cura o que falta)",
 "How many points to spend": "Quantos pontos gastar",
-"back after a long rest": "volta após um descanso longo",
-"back after a short rest": "volta após um descanso curto",
-"Spend a slot (a spell cast in the story)": "Gastar um espaço (uma magia lançada na história)",
 "Give a slot back": "Devolver um espaço",
 "⚡ Divine Smite: after a melee hit, spend a slot for 2d8 radiant (+1d8 per level above 1st, +1d8 against undead and fiends). In fights it is one of your options.": "⚡ Destruição Divina: depois de um acerto corpo a corpo, gaste um espaço para 2d8 radiante (+1d8 por nível acima do 1º, +1d8 contra mortos-vivos e corruptores). Nas lutas é uma das suas opções.",
-"Say it in the chat too: “I use Lay on Hands for 5”, “I rage”, “I cast Cure Wounds at 2nd level”. The app spends it.": "Dá para dizer no chat também: “uso Imposição das Mãos com 5”, “entro em fúria”, “conjuro Cure Wounds no 2º nível”. O app gasta.",
-"No spell slots left.": "Nenhum espaço de magia sobrando.",
 "No pact slots left.": "Nenhum espaço de pacto sobrando.",
 "You have no slots of that level.": "Você não tem espaços desse nível.",
 "Divine Smite comes right after you hit with a melee weapon.": "A Destruição Divina vem logo depois de acertar com uma arma corpo a corpo.",
-"The action list needs a 5e sheet.": "A lista de ações precisa de uma ficha 5e.",
 "That is not one of your options.": "Isso não é uma das suas opções.",
 "- nobody inside": "- ninguém dentro",
 "Divine Smite": "Destruição Divina",
@@ -2037,62 +1801,37 @@
 "· used": "· usada",
 "· used this round": "· usada nesta rodada",
 "Dodge": "Esquivar",
-"Search spells…": "Buscar magias…",
-"Search spells": "Buscar magias",
-"Cantrip": "Truque",
-"No spells found in your Library.": "Nenhuma magia encontrada na sua Biblioteca.",
-"Cantrips": "Truques",
-"Spells known": "Magias conhecidas",
-"Spellbook": "Grimório",
 "Prepared": "Preparadas",
 "Uses": "Usos",
 "You are at the highest level.": "Você está no nível máximo.",
-"You prepare your spells from your whole class list after a long rest: add or remove them on the sheet.": "Você prepara suas magias de toda a lista da classe após um descanso longo: adicione ou tire na ficha.",
-"You may also swap one spell you know for another: remove it on the sheet and add the new one from the Library.": "Você também pode trocar uma magia que conhece por outra: tire na ficha e adicione a nova pela Biblioteca.",
 "▾ All 20 levels": "▾ Todos os 20 níveis",
 "▸ 📜 All 20 levels": "▸ 📜 Todos os 20 níveis",
-"What each level of your class gives": "O que cada nível da sua classe dá",
 "📜 Levels": "📜 Níveis",
-"Prepared today (unticked: only in your spellbook)": "Preparada hoje (desmarcada: só no grimório)",
 "Proficiency bonus": "Bônus de proficiência",
-"Hit points (with the average)": "Pontos de vida (com a média)",
 "Pact slots": "Espaços de pacto",
-"Cantrips known": "Truques conhecidos",
-"Spells in your spellbook": "Magias no grimório",
-"Prepared spells": "Magias preparadas",
 "Rages": "Fúrias",
-"Rage Damage": "Dano da Fúria",
 "Martial Arts": "Artes Marciais",
-"Ki Points": "Pontos de Ki",
 "Unarmored Movement": "Movimento sem Armadura",
 "Sneak Attack": "Ataque Furtivo",
-"Sorcery Points": "Pontos de Feitiçaria",
 "Invocations Known": "Invocações Conhecidas",
-"That spell is not on the sheet.": "Essa magia não está na ficha.",
-"This sheet is not a 5e sheet yet.": "Esta ficha ainda não é uma ficha 5e.",
-"Choose a class first.": "Escolha uma classe primeiro.",
 "The wiki redirected too many times.": "A wiki redirecionou vezes demais.",
 "That entry is not in the library.": "Essa entrada não está na biblioteca.",
 "This game is played solo.": "Este jogo é solo.",
-"Build your own hero first: the companions are chosen around your class.": "Monte seu herói primeiro: os companheiros são escolhidos em volta da sua classe.",
-"The model did not write usable companions. Try again.": "O modelo não escreveu companheiros utilizáveis. Tente de novo.",
 "Wait for the current reply to finish.": "Espere a resposta atual terminar.",
 "The file is empty.": "O arquivo está vazio.",
 "That message has no scene picture.": "Essa mensagem não tem imagem de cena.",
 "Card not found": "Card não encontrado",
 "Lore entry not found": "Entrada de lore não encontrada",
 "Give a folder path, GitHub link or .zip link.": "Informe uma pasta, um link do GitHub ou um link .zip.",
-"This game has no 5e sheet.": "Este jogo não tem ficha 5e.",
 "Scenario not found": "Card não encontrado",
 "Not found": "Não encontrado",
-"Unknown combat action.": "Ação de combate desconhecida.",
 "The model did not suggest any resources. Add them yourself.": "O modelo não sugeriu recursos. Adicione você mesmo.",
 "picture_service must be 'pollinations' or 'pixai'": "picture_service precisa ser 'pollinations' ou 'pixai'",
 "ui_language must be 'en' or 'pt-BR'": "ui_language precisa ser 'en' ou 'pt-BR'",
 "ai_engine must be 'lmstudio' or 'builtin'": "ai_engine precisa ser 'lmstudio' ou 'builtin'",
 "The engine port must be between 1024 and 65000": "A porta do motor precisa estar entre 1024 e 65000",
 "GPU layers must be auto, all or a number": "As camadas na GPU precisam ser auto, all ou um número",
-"The model server reports no models. Load a model in LM Studio first.": "O servidor do modelo não tem modelos. Carregue um modelo no LM Studio primeiro.",
+"The model server reports no models. Load a model first.": "O servidor do modelo não tem modelos. Carregue um modelo primeiro.",
 "Unexpected response format from the model server.": "Resposta em formato inesperado do servidor do modelo.",
 "No wiki was found for that name. Paste the wiki's address (for example https://jujutsu-kaisen.fandom.com).": "Nenhuma wiki encontrada com esse nome. Cole o endereço da wiki (por exemplo https://jujutsu-kaisen.fandom.com).",
 "Write the name of the work, or paste its wiki's address.": "Escreva o nome da obra ou cole o endereço da wiki dela.",
@@ -2102,7 +1841,6 @@
 "The download does not contain llama-server.": "O download não contém o llama-server.",
 "The download is unexpectedly large.": "O download está grande demais.",
 "The download contains unsafe paths.": "O download contém caminhos inseguros.",
-"The map is empty.": "O mapa está vazio.",
 "Too many redirects.": "Redirecionamentos demais.",
 "Only http(s) image links are allowed.": "Só links de imagem http(s) são permitidos.",
 "That link is not a PNG, JPEG, WebP or GIF image.": "Esse link não é uma imagem PNG, JPEG, WebP ou GIF.",
@@ -2113,7 +1851,7 @@
 "Wait for the current reply to finish before making a save point.": "Espere a resposta atual terminar antes de criar um ponto de salvamento.",
 "Wait for the current reply to finish before rewinding.": "Espere a resposta atual terminar antes de voltar.",
 "Only the GM's replies can be painted.": "Só as respostas do Aedo podem ser pintadas.",
-"The model could not describe this scene. Is LM Studio running?": "O modelo não conseguiu descrever esta cena. O LM Studio está aberto?",
+"The model could not describe this scene. Is the AI engine running?": "O modelo não conseguiu descrever esta cena. O motor de IA está ligado?",
 "Download a voice first (Settings > Narration voice).": "Baixe uma voz primeiro (Configurações > Voz de narração).",
 "The voice program is missing: download a voice again in Settings.": "O programa de voz está faltando: baixe uma voz de novo nas Configurações.",
 "Nothing to read in this message.": "Nada para ler nesta mensagem.",
@@ -2157,19 +1895,14 @@
 "The file is larger than 120 MB.": "O arquivo tem mais de 120 MB.",
 "This picture is in your private R2 bucket: add the R2 keys in Settings > Pictures in the cloud.": "Esta imagem está no seu bucket R2 privado: adicione as chaves do R2 em Configurações > Imagens na nuvem.",
 "Add the R2 account ID, bucket and keys in Settings first.": "Adicione o ID da conta, o bucket e as chaves do R2 nas Configurações primeiro.",
-"A monster needs a name.": "Um monstro precisa de um nome.",
-"This class has no starting gold to take instead; pick a package.": "Esta classe não tem ouro inicial no lugar; escolha um pacote.",
 "There is no Library folder to keep your choices in.": "Não há pasta da Biblioteca para guardar suas escolhas.",
-"An Ability Score Improvement is +2 to one score or +1 to two.": "Um Aumento de Atributo é +2 em um valor ou +1 em dois.",
 "Can't remove that.": "Não dá para tirar isso.",
 "Nothing there to remove.": "Não há nada ali para tirar.",
 "No such item.": "Esse item não existe.",
 "Unknown field.": "Campo desconhecido.",
 "Unknown change.": "Mudança desconhecida.",
 "Unknown choice.": "Escolha desconhecida.",
-"Only classes, races and backgrounds have details.": "Só classes, raças e antecedentes têm detalhes.",
 "· placed (click it again to lift it)": "· colocada (clique de novo para tirar)",
-": cantrips only for now": ": por enquanto só truques",
 "Choose the message to start the new game from.": "Escolha a mensagem de onde começa o novo jogo.",
 "Cast it anyway": "Lançar mesmo assim",
 "Add more by writing /fix and the fact in the chat. /correction and the fact also rewrites the Aedo's last reply with it.": "Adicione mais escrevendo /fix e o fato no chat. /correction (ou /correção) e o fato também reescreve a última resposta do Aedo com ele.",
@@ -2232,7 +1965,6 @@
 "The rules, short and clear: the Aedo reads them when they apply (about 400 words at most is best).": "As regras, curtas e claras: o Aedo as lê quando se aplicam (o ideal é até cerca de 400 palavras).",
 "Save the rule set": "Salvar o conjunto de regras",
 "Rule sets & rulebooks": "Conjuntos de regras e livros",
-"No rule sets or rulebooks yet. Make one in 📚 Compendium (Rules in the sidebar).": "Nenhum conjunto de regras ou livro ainda. Crie um no 📚 Compêndio (Regras na barra lateral).",
 "Rule sets and rulebooks, saved once and ticked on each card (✎ → Rulebooks). A ": "Conjuntos de regras e livros, salvos uma vez e marcados em cada card (✎ → Livros de regras). Um ",
 "rule set": "conjunto de regras",
 " is your own short rules (the Combat Spectrums, a magic system, house rules) sent to the Aedo always, only in fights and shows of power, or when its words come up. A ": " são suas próprias regras curtas (os Espectros de Combate, um sistema de magia, regras da casa) enviadas ao Aedo sempre, só em lutas e demonstrações de poder, ou quando suas palavras aparecem. Um ",
@@ -2257,14 +1989,11 @@
 "No song has this mood yet": "Nenhuma música tem este humor ainda",
 "(none picked: the song's name chooses, e.g. \"Tavern Jig\" → tavern)": "(nenhum escolhido: o nome da música escolhe, ex.: \"Tavern Jig\" → taverna)",
 "Moods for the songs you add now ": "Humores das músicas que você adicionar agora ",
-"Open the Compendium": "Abrir o Compêndio",
-"Tormenta20, Vampire, Call of Cthulhu… their rulebooks and rule sets live in the 📚 Compendium for now.": "Tormenta20, Vampire, Call of Cthulhu… por enquanto, os livros de regras e conjuntos de regras deles ficam no 📚 Compêndio.",
 "⚔ Count fights and give EXP": "⚔ Contar as lutas e dar EXP",
 "Lumencia's numbers": "Os números do Lumencia",
 "Sheet stats with EXP bars (\"Grade [EXP/100]\"), separated by commas": "Atributos da ficha com barra de EXP (\"Grau [EXP/100]\"), separados por vírgulas",
 "Drill / study (EXP min-max)": "Treino / estudo (EXP mín-máx)",
 "Spar / duel (EXP min-max)": "Treino de luta / duelo (EXP mín-máx)",
-"Long battle (EXP min-max)": "Batalha longa (EXP mín-máx)",
 "Lethal trial / higher tier (EXP min-max)": "Prova letal / tier acima (EXP mín-máx)",
 "A spar this many exchanges long counts as a battle": "Um treino de luta com estas trocas vira batalha",
 "Daily streak (1st, 2nd, 3rd+ fight)": "Sequência do dia (1ª, 2ª, 3ª+ luta)",
@@ -2342,10 +2071,6 @@
 [
 "Cannot play this song: {0}",
 "Não foi possível tocar esta música: {0}"
-],
-[
-"Delete map \"{0}\"?",
-"Apagar o mapa \"{0}\"?"
 ],
 [
 "\"{0}\" is in Calíope now: find it in New game (✎ to edit it).",
@@ -2508,10 +2233,6 @@
 "(novos: {0})"
 ],
 [
-"({0} squares, {1} ft)",
-"({0} quadrados, {1} pés)"
-],
-[
 "Help: {0}",
 "Ajuda: {0}"
 ],
@@ -2588,10 +2309,6 @@
 "▶ Carregar {0}"
 ],
 [
-"Found {0} scenes ({1} with read-aloud text), {2} checks and {3} enemy groups.",
-"Encontradas {0} cenas ({1} com texto para ler em voz alta), {2} testes e {3} grupos de inimigos."
-],
-[
 "New characters: {0}.",
 "Novos personagens: {0}."
 ],
@@ -2600,24 +2317,12 @@
 "({0} cenas)"
 ],
 [
-"× {0} (5-ft squares)",
-"× {0} (quadrados de 1,5 m)"
-],
-[
 "⚔ Fight here ({0})",
 "⚔ Lutar aqui ({0})"
 ],
 [
-"🏅 Give the XP (+{0})",
-"🏅 Dar o XP (+{0})"
-],
-[
 "Where you have been ({0})",
 "Onde você já esteve ({0})"
-],
-[
-"The adventure's map ({0})",
-"O mapa da aventura ({0})"
 ],
 [
 "Remove \"{0}\"?",
@@ -2648,10 +2353,6 @@
 "({0})"
 ],
 [
-"{0} × {1} squares",
-"{0} × {1} quadrados"
-],
-[
 "{0} characters",
 "{0} personagens"
 ],
@@ -2672,24 +2373,12 @@
 "\"{0}\" salvo."
 ],
 [
-"Delete \"{0}\" from the Bestiary?",
-"Apagar \"{0}\" do Bestiário?"
-],
-[
-"AC {0} · HP {1}",
-"CA {0} · PV {1}"
-],
-[
 "{0} hit an error.",
 "{0} deu um erro."
 ],
 [
 "All books ({0})",
 "Todos os livros ({0})"
-],
-[
-"My monsters ({0})",
-"Meus monstros ({0})"
 ],
 [
 "Added {0} to the folder \"{1}\": {2}.",
@@ -2704,16 +2393,8 @@
 "Recomeçar \"{0}\" do início? Você mantém seu personagem (PV cheio); a história, os itens, o ouro, as lutas e as cenas recomeçam."
 ],
 [
-"🏃 Your turn: click a lit square to move ({0} of {1} squares left). Click an enemy to target it.",
-"🏃 Seu turno: clique num quadrado iluminado para se mover ({0} de {1} quadrados restantes). Clique num inimigo para mirá-lo."
-],
-[
 "⏳ {0}'s turn. You move on your turn.",
 "⏳ Turno de {0}. Você se move no seu turno."
-],
-[
-" · {0} squares",
-" · {0} quadrados"
 ],
 [
 " · {0} square",
@@ -2722,14 +2403,6 @@
 [
 "It is {0}'s turn. You can move on your turn.",
 "É o turno de {0}. Você pode se mover no seu turno."
-],
-[
-"Too far: you can move {0} more squares ({1} ft) this turn.",
-"Longe demais: você ainda pode se mover {0} quadrados ({1} pés) neste turno."
-],
-[
-"Starting HP {0} (d{1} {2} CON) · AC {3} ({4}). You can change them on the sheet later.",
-"PV iniciais {0} (d{1} {2} CON) · CA {3} ({4}). Você pode mudar isso na ficha depois."
 ],
 [
 "{0} travel and fight beside you.",
@@ -2776,16 +2449,8 @@
 "Armas e armaduras da Biblioteca. Na sua ficha agora: {0}. Marque na ficha para vestir a armadura e empunhar as armas."
 ],
 [
-"Level up to {0}",
-"Subir para o nível {0}"
-],
-[
 "⬆ Become level {0}",
 "⬆ Ir para o nível {0}"
-],
-[
-"Hit points ({0})",
-"Pontos de vida ({0})"
 ],
 [
 "Take the average: {0}",
@@ -2816,10 +2481,6 @@
 " · nível {0} com {1}"
 ],
 [
-"{0} XP · highest level",
-"{0} XP · nível máximo"
-],
-[
 "{0} {1}{2} · click to roll a check",
 "{0} {1}{2} · clique para rolar um teste"
 ],
@@ -2836,24 +2497,12 @@
 "· nível {0}"
 ],
 [
-"{0} of {1} left · back after a short rest",
-"Restam {0} de {1} · volta depois de um descanso curto"
-],
-[
-"{0} of {1} left · back after a long rest",
-"Restam {0} de {1} · volta depois de um descanso longo"
-],
-[
 "Skills: {0}",
 "Perícias: {0}"
 ],
 [
 "{0} (level {1}): {2}",
 "{0} (nível {1}): {2}"
-],
-[
-"5e builder · {0}",
-"Criador 5e · {0}"
 ],
 [
 "🎲 Let the system build {0}",
@@ -2900,22 +2549,6 @@
 "Ainda é o turno de {0}: {1}. Encerre o turno quando terminar."
 ],
 [
-"a bonus action (Martial Arts strike), {0} ft of movement",
-"uma ação bônus (golpe de Artes Marciais), {0} pés de movimento"
-],
-[
-"a bonus action (Martial Arts strike)",
-"uma ação bônus (golpe de Artes Marciais)"
-],
-[
-"a bonus action, {0} ft of movement",
-"uma ação bônus, {0} pés de movimento"
-],
-[
-"your action, a bonus action, {0} ft of movement",
-"sua ação, uma ação bônus, {0} pés de movimento"
-],
-[
 "{0} ft of movement",
 "{0} pés de movimento"
 ],
@@ -2930,22 +2563,6 @@
 [
 "{0} attacks {1} ({2})",
 "{0} ataca {1} ({2})"
-],
-[
-"{0} strikes {1} (Unarmed Strike, bonus action)",
-"{0} golpeia {1} (Ataque Desarmado, ação bônus)"
-],
-[
-"{0} makes an opportunity attack on {1} (reaction)",
-"{0} faz um ataque de oportunidade em {1} (reação)"
-],
-[
-"🎲 d{0}({1}) {2} = {3} vs AC {4} →",
-"🎲 d{0}({1}) {2} = {3} contra CA {4} →"
-],
-[
-"🎲 d{0}({1}) {2} = {3} vs AC {4} ({5}) →",
-"🎲 d{0}({1}) {2} = {3} contra CA {4} ({5}) →"
 ],
 [
 "disadvantage",
@@ -2968,14 +2585,6 @@
 "💥 {0} de dano → {1} {2}/{3} PV"
 ],
 [
-"🏃 {0} moves {1} squares ({2} ft) toward {3}.",
-"🏃 {0} anda {1} quadrados ({2} pés) até {3}."
-],
-[
-"🏃 {0} dashes {1} squares ({2} ft) toward {3}, still out of reach: no attack this turn.",
-"🏃 {0} dispara {1} quadrados ({2} pés) até {3}, ainda fora de alcance: sem ataque neste turno."
-],
-[
 "{0} is defeated!",
 "{0} foi derrotado(a)!"
 ],
@@ -2988,20 +2597,8 @@
 "{0} cai, morrendo!"
 ],
 [
-"(death saves each turn)",
-"(testes contra a morte a cada turno)"
-],
-[
 "{0} is back on their feet!",
 "{0} está de pé de novo!"
-],
-[
-"a hit while dying: death save failure ({0}/3)",
-"um golpe enquanto morre: falha no teste contra a morte ({0}/3)"
-],
-[
-"{0}'s death save",
-"Teste contra a morte de {0}"
 ],
 [
 "{0} dies.",
@@ -3100,10 +2697,6 @@
 "{0} age"
 ],
 [
-"🛡 Attacks against {0} have disadvantage until their next turn.",
-"🛡 Ataques contra {0} têm desvantagem até o próximo turno."
-],
-[
 "🏃 +{0} ft of movement this turn.",
 "🏃 +{0} pés de movimento neste turno."
 ],
@@ -3152,20 +2745,12 @@
 "{0} tenta {1} {2}"
 ],
 [
-"⚔️ Combat starts! Turn order: {0}. Enemies: {1}.",
-"⚔️ A luta começa! Ordem dos turnos: {0}. Inimigos: {1}."
-],
-[
 "🏁 The fight is over: {0} Defeated: {1}.",
 "🏁 A luta acabou: {0} Derrotados: {1}."
 ],
 [
 "🏁 The fight is over: {0}",
 "🏁 A luta acabou: {0}"
-],
-[
-"🩹 The companions stabilize {0}, who comes to with 1 HP.",
-"🩹 Os companheiros estabilizam {0}, que volta a si com 1 PV."
 ],
 [
 "🩹 {0} survives: left for dead or captured, waking later with {1} HP.",
@@ -3178,10 +2763,6 @@
 [
 "{0} is already down.",
 "{0} já caiu."
-],
-[
-"At most {0} combatants.",
-"No máximo {0} combatentes."
 ],
 [
 "(cover: +1 defense die)",
@@ -3306,10 +2887,6 @@
 [
 "A night's rest.",
 "Uma noite de descanso."
-],
-[
-"A short rest.",
-"Um descanso curto."
 ],
 [
 "Recovered: {0}.",
@@ -3452,10 +3029,6 @@
 "📏 {0} pés · andar até lá custa {1} pés (terreno difícil) · sobram {2} dos seus {3} pés"
 ],
 [
-"📏 Point at a square to measure from {0} (click a square to measure from there).",
-"📏 Aponte para um quadrado para medir a partir de {0} (clique num quadrado para medir dali)."
-],
-[
 "🔥 {0}: {1} · click to place it",
 "🔥 {0}: {1} · clique para posicionar"
 ],
@@ -3466,10 +3039,6 @@
 [
 "{0} ft ({1} m)",
 "{0} pés ({1} m)"
-],
-[
-"From your class ({0})",
-"Da sua classe ({0})"
 ],
 [
 "From your background ({0})",
@@ -3492,36 +3061,12 @@
 "Ficar com a média ({0} po)"
 ],
 [
-"Spells from the {0} list. On your sheet: {1}.",
-"Magias da lista de {0}. Na sua ficha: {1}."
-],
-[
-"Spells from the {0} list, up to level {1}. On your sheet: {2}.",
-"Magias da lista de {0}, até o nível {1}. Na sua ficha: {2}."
-],
-[
-"Spells from the {0} list: cantrips only for now. On your sheet: {1}.",
-"Magias da lista de {0}: só truques por enquanto. Na sua ficha: {1}."
-],
-[
 "🛒 Shop · you have {0}",
 "🛒 Loja · você tem {0}"
 ],
 [
 "Return it ({0} back)",
 "Devolver ({0} de volta)"
-],
-[
-"{0}s don't cast spells.",
-"{0}s não conjuram magias."
-],
-[
-"{0}s don't cast spells (unless a subclass gives magic).",
-"{0}s não conjuram magias (a menos que uma subclasse dê magia)."
-],
-[
-"{0} isn't on the {1} spell list.",
-"{0} não está na lista de magias de {1}."
 ],
 [
 "Not enough money: {0} costs {1}, you have {2}.",
@@ -3538,10 +3083,6 @@
 [
 "Only things you bought can be returned.",
 "Só o que você comprou pode ser devolvido."
-],
-[
-"Spell save DC {0} · spell attack {1}",
-"CD de magia {0} · ataque mágico {1}"
 ],
 [
 "{0} of {1} left · {2}",
@@ -3596,24 +3137,8 @@
 "✨ {0} ({1}/{2} restantes): 🎲 {3} = {4} → {5}/{6} PV"
 ],
 [
-"No spell slots of level {0} or higher left.",
-"Nenhum espaço de magia de nível {0} ou maior sobrando."
-],
-[
-"No level {0} spell slots left.",
-"Nenhum espaço de magia de nível {0} sobrando."
-],
-[
 "No level {0} slots left.",
 "Nenhum espaço de nível {0} sobrando."
-],
-[
-"No uses of {0} left until a short rest.",
-"Nenhum uso de {0} até um descanso curto."
-],
-[
-"No uses of {0} left until a long rest.",
-"Nenhum uso de {0} até um descanso longo."
 ],
 [
 "{0} has no uses to spend.",
@@ -3622,26 +3147,6 @@
 [
 "{0} is used up until you rest.",
 "{0} está esgotado até você descansar."
-],
-[
-"✨ {0}: No spell slots left.",
-"✨ {0}: nenhum espaço de magia sobrando."
-],
-[
-"✨ {0}: No level {1} spell slots left.",
-"✨ {0}: nenhum espaço de magia de nível {1} sobrando."
-],
-[
-"✨ {0}: No spell slots of level {1} or higher left.",
-"✨ {0}: nenhum espaço de magia de nível {1} ou maior sobrando."
-],
-[
-"✨ {0}: No uses of {1} left until a short rest.",
-"✨ {0}: nenhum uso de {1} até um descanso curto."
-],
-[
-"✨ {0}: No uses of {1} left until a long rest.",
-"✨ {0}: nenhum uso de {1} até um descanso longo."
 ],
 [
 "{0}'s Divine Smite",
@@ -3696,14 +3201,6 @@
 "{0} é afetado ({1})"
 ],
 [
-"· 🛡 {0} casts Shield (reaction): AC {1}",
-"· 🛡 {0} lança Escudo Arcano (reação): CA {1}"
-],
-[
-"· 🌀 {0} uses Uncanny Dodge (reaction): half damage",
-"· 🌀 {0} usa Esquiva Sobrenatural (reação): metade do dano"
-],
-[
 "pact L{0} {1}",
 "pacto N{0} {1}"
 ],
@@ -3714,22 +3211,6 @@
 [
 "✨ {0}: {1} has no uses to spend.",
 "✨ {0}: {1} não tem usos para gastar."
-],
-[
-"New cantrips: choose {0}",
-"Novos truques: escolha {0}"
-],
-[
-"Mystic Arcanum: one level {0} spell",
-"Arcana Mística: uma magia de nível {0}"
-],
-[
-"Add {0} spells to your spellbook",
-"Adicione {0} magias ao grimório"
-],
-[
-"New spells: choose {0}",
-"Novas magias: escolha {0}"
 ],
 [
 "{0} list · up to level {1} · {2}/{3} chosen · optional: you can also add them later from the Library",
@@ -3748,10 +3229,6 @@
 "Nível {0} · {1}"
 ],
 [
-"Cantrip · {0}",
-"Truque · {0}"
-],
-[
 "Your level ({0}) and the next one are marked.",
 "Seu nível ({0}) e o próximo estão marcados."
 ],
@@ -3764,72 +3241,12 @@
 "📜 {0}: o que cada nível dá"
 ],
 [
-"Spellbook {0}/{1}",
-"Grimório {0}/{1}"
-],
-[
-"Cantrips {0}/{1}",
-"Truques {0}/{1}"
-],
-[
-"Spells known {0}/{1}",
-"Magias conhecidas {0}/{1}"
-],
-[
 "Prepared {0}/{1}",
 "Preparadas {0}/{1}"
 ],
 [
-"You know {0} cantrips; a level {1} {2} knows {3}.",
-"Você conhece {0} truques; um(a) {2} de nível {1} conhece {3}."
-],
-[
-"You know {0} spells; a level {1} {2} knows {3}.",
-"Você conhece {0} magias; um(a) {2} de nível {1} conhece {3}."
-],
-[
-"You have {0} spells prepared; a level {1} {2} prepares {3}.",
-"Você tem {0} magias preparadas; um(a) {2} de nível {1} prepara {3}."
-],
-[
-"This level gives {0} new cantrip.",
-"Este nível dá {0} truque novo."
-],
-[
-"This level gives {0} new cantrips.",
-"Este nível dá {0} truques novos."
-],
-[
-"This level gives {0} new spell.",
-"Este nível dá {0} magia nova."
-],
-[
-"This level gives {0} new spells.",
-"Este nível dá {0} magias novas."
-],
-[
 "{0} is not in the Library.",
 "{0} não está na Biblioteca."
-],
-[
-"{0} is not a cantrip.",
-"{0} não é um truque."
-],
-[
-"{0} is a cantrip, not a levelled spell.",
-"{0} é um truque, não uma magia com nível."
-],
-[
-"Mystic Arcanum here is a level {0} spell.",
-"A Arcana Mística aqui é uma magia de nível {0}."
-],
-[
-"{0} is level {1}; your highest spell slot will be level {2}.",
-"{0} é de nível {1}; seu maior espaço de magia será de nível {2}."
-],
-[
-"{0} is not on the {1} spell list.",
-"{0} não está na lista de magias de {1}."
 ],
 [
 "You already have {0}.",
@@ -3850,10 +3267,6 @@
 [
 "Scenario {0} not found",
 "Card {0} não encontrado"
-],
-[
-"{0} is not in your party.",
-"{0} não está no seu grupo."
 ],
 [
 "Unknown setting: {0}",
@@ -3984,10 +3397,6 @@
 "{0} já está na ficha."
 ],
 [
-"{0} is out of your reach: an opportunity attack hits someone leaving your reach.",
-"{0} está fora do seu alcance: um ataque de oportunidade acerta quem sai do seu alcance."
-],
-[
 "You would be inside {0}'s area ({1} ft around {2}). Cast it anyway?",
 "Você ficaria dentro da área de {0} ({1} ft em volta de {2}). Lançar mesmo assim?"
 ],
@@ -4002,14 +3411,6 @@
 [
 "{0} would be inside {1}'s area ({2} ft around {3}). Cast it anyway?",
 "{0} ficaria dentro da área de {1} ({2} ft em volta de {3}). Lançar mesmo assim?"
-],
-[
-"{0} is spared (Sculpt Spells)",
-"{0} é poupado (Esculpir Magias)"
-],
-[
-"- {0}: ✨ spared, the spell bends around them (Sculpt Spells) → no damage",
-"- {0}: ✨ poupado, a magia se curva em volta (Esculpir Magias) → sem dano"
 ],
 [
 "{0} only",

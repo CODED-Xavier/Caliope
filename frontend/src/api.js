@@ -62,7 +62,6 @@ export async function streamPost(path, body, onEvent, signal) {
 
 export const api = {
   health: () => request("GET", "/api/health"),
-  models: () => request("GET", "/api/models"),
   settings: () => request("GET", "/api/settings"),
   saveSettings: (values) => request("PUT", "/api/settings", values),
 
@@ -125,8 +124,6 @@ export const api = {
   museUndo: (id) => request("POST", `/api/muse/${id}/undo`),
   mergeCharacters: (id, npcs) => request("POST", `/api/scenarios/${id}/npcs/merge`, { npcs }),
   cardFile: (card) => request("POST", "/api/cards/export", { card }),
-  cardPicturesBrowse: (id) => request("POST", `/api/scenarios/${id}/pictures/browse`),
-  cardPicturesScan: (id, folder) => request("POST", `/api/scenarios/${id}/pictures/scan`, { folder }),
   cardPicturesHome: (id) => request("GET", `/api/scenarios/${id}/pictures/home`),
   cardPicturesOpen: (id) => request("POST", `/api/scenarios/${id}/pictures/open`),
   cardPicturesImport: (id, folder = "") => request("POST", `/api/scenarios/${id}/pictures/import`, { folder }),
@@ -178,7 +175,6 @@ export const api = {
   previewCard: (card) => request("POST", "/api/cards/preview", { card }),
   importCard: (card, skip = [], name = "") => request("POST", "/api/cards/import", { card, skip, name }),
   exportCardUrl: (id) => `/api/scenarios/${id}/export`,
-  continueUrl: (id) => `/api/conversations/${id}/continue`,
 
   conversations: () => request("GET", "/api/conversations"),
   conversation: (id) => request("GET", `/api/conversations/${id}`),
@@ -208,7 +204,6 @@ export const api = {
   autotagMusic: () => request("POST", "/api/music/autotag", {}),
   bulkMusic: (body) => request("POST", "/api/music/bulk", body),
   editArsenal: (id, change) => request("PATCH", `/api/conversations/${id}/arsenal`, change),
-  state: (id) => request("GET", `/api/conversations/${id}/state`),
   addNpc: (id, body) => request("POST", `/api/conversations/${id}/npcs`, body),
   updateNpc: (npcId, body) => request("PATCH", `/api/npcs/${npcId}`, body),
   deleteNpc: (npcId) => request("DELETE", `/api/npcs/${npcId}`),
