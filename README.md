@@ -383,6 +383,15 @@ A warning shows under a reply that names the wrong week day or the wrong amount 
 
 ---
 
+### Stats and levels
+**Card editor → Stats and levels** holds what exists in a card's world: **number** stats (min, max, start, unit) and
+**ladders** of steps (D- … SSS+, Beginner … Master), each with an icon, colour, description, small / medium / big change,
+levels (a prompt and what they unlock), the value assumed for a character who only has a tier, and the starts that use
+it. **Zero rules** describe rare exceptions ("if Martial is 0, Magic becomes 20 and these stats are locked").
+Importing a card reads what its text spells out clearly. **🔍 Read from the card** does the same for a card you already
+have, and **✨ Fill the gaps with AI** writes only empty boxes. Nothing is kept until you save the card. Up to 30 stats.
+The game does not use them yet.
+
 ### Compiled card (a shorter description)
 In the card editor, **Compiled card → 🗜 Compile card** cuts a long description into blocks, copied word for word (no
 AI writes any of it, so nothing is invented). Ticked blocks (up to about 1,200 tokens) are meant to be always in the

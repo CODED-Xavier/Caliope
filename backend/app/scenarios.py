@@ -114,6 +114,11 @@ STORY_LENGTHS = {"open": "", "one-shot": "a one-shot (one sitting, about 15-30 r
 
 
 
+def _card_stats(raw):
+    from .cardstats import normalize
+    return normalize(raw)
+
+
 def _systems(raw):
     from .systems import normalize
     return normalize(raw)
@@ -181,6 +186,7 @@ def normalize_scenario(raw: dict, default_mode: str = "gm_world") -> dict:
         "resources": normalize_resources(raw.get("resources")),
         "abilities": normalize_abilities(raw.get("abilities"), normalize_resources(raw.get("resources"))),
         "systems": _systems(raw.get("systems")),  # the card's own sheet kept by the app (app/systems.py)
+        "card_stats": _card_stats(raw.get("card_stats")),  # the card's stats and levels (app/cardstats.py)
         "alternate_openings": [_clip(x, 6000) for x in raw.get("alternate_openings", [])[:10] if str(x).strip()] if isinstance(raw.get("alternate_openings"), list) else [],
         "opening_message": str(raw.get("opening_message", "")),
         "starts": normalize_starts(raw.get("starts")),

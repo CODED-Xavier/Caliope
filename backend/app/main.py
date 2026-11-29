@@ -29,7 +29,7 @@ from .runtime import ENGINE_KEYS, EngineError
 from .runtime import server_binary as runtime_binary
 from .modelhub import adopt_models, download_root, pick_model_file, use_own_models
 from .picker import pick_folder
-from . import backups, cardpics, hardware, npcfill, r2
+from . import backups, cardpics, cardstats, hardware, npcfill, r2
 from . import writing_help
 from .voice import CATALOG as VOICE_CATALOG, VoiceError
 from .images import UPLOAD_NAME, ImageError, get_image, http_fetch, save_upload
@@ -1124,6 +1124,18 @@ async def card_pictures_apply(scenario_id: int, body: dict = Body(...)):
                     touched = True
             games += touched
     return {"characters": len(pics), "new": new_names, "games": games, "card": svc().scenarios.get(scenario_id)}
+
+
+@app.post("/api/scenarios/{scenario_id}/card-stats/fill")
+async def fill_card_stats(scenario_id: int, body: dict = Body(default={})):
+    """Stats for the card editor: what the card spells out, and with `ai` the model's draft of the empty boxes.
+    Nothing is saved: the editor shows it and you save the card."""
+    card = svc().scenarios.get(scenario_id)["data"]
+    texts = cardstats.card_texts(card)
+    have = cardstats.merge(cardstats.normalize(body.get("card_stats")), cardstats.read(texts))
+    if body.get("ai"):
+        have = await cardstats.fill(svc().llm, "\n".join(t for t in texts if t), have)
+    return {"card_stats": have}
 
 
 @app.post("/api/scenarios/{scenario_id}/npcs/fill")

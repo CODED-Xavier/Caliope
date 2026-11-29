@@ -540,6 +540,7 @@ body.resizing { user-select: none; cursor: col-resize; }
 
 .story-end { margin: 12px 0; display: flex; flex-direction: column; gap: 8px; border-color: var(--accent); }
 .story-frame { margin: 6px 0; }
+.sub-box { border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
 .story-frame > summary { cursor: pointer; }
 .sheet-picker { display: flex; flex-direction: column; gap: 6px; }
 /* Adventure (scenes, maps) */

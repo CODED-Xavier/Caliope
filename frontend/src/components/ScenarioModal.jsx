@@ -13,6 +13,7 @@ import { KIND_LABELS, MODE_LABELS } from "../utils.js";
 import { CalendarEditor } from "./Calendar.jsx";
 import PowersEditor from "./Powers.jsx";
 import SystemsEditor from "./SystemsEditor.jsx";
+import CardStatsEditor from "./CardStatsEditor.jsx";
 
 const LOOKS = [["race", "Race / species"], ["hair", "Hair"], ["eyes", "Eyes"], ["build", "Build"], ["skin", "Skin"], ["outfit", "Style / outfit"], ["extra", "Other details"]];
 const MAX_SKILL_PACKS = 3;
@@ -456,6 +457,12 @@ function Editor({ initial, id, onCancel, onSaved, dirtyRef }) {
         <summary>Scenes and routes</summary>
         <StartsEditor starts={d.starts} npcs={d.npcs} onChange={(v) => set("starts", v)}
           defaultStart={d.default_start} onDefault={(v) => set("default_start", v)} />
+      </details>
+
+      <details className="card-section">
+        <summary>Stats and levels</summary>
+        <CardStatsEditor cardId={id} value={d.card_stats} onChange={(v) => set("card_stats", v)}
+          starts={[d.default_start?.name, ...(d.starts || []).map((s) => s.name)].filter(Boolean)} />
       </details>
 
       <details className="card-section">

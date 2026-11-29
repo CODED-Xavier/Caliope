@@ -103,6 +103,7 @@ export const api = {
   renameCanto: (id, title) => request("PATCH", `/api/cantos/${id}`, { title }),
   recap: (id) => request("POST", `/api/conversations/${id}/recap`),
   sheetTemplates: () => request("GET", "/api/sheet-templates"),
+  fillCardStats: (scenarioId, card_stats, ai) => request("POST", `/api/scenarios/${scenarioId}/card-stats/fill`, { card_stats, ai }),
   findSystems: (scenarioId) => request("POST", `/api/scenarios/${scenarioId}/systems/find`),
   trySystems: (scenarioId, body) => request("POST", `/api/scenarios/${scenarioId}/systems/try`, body),
   changeSystems: (convId, body) => request("POST", `/api/conversations/${convId}/systems`, body),
