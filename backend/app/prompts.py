@@ -461,7 +461,8 @@ class PromptBuilder:
             extra = own_skills + ("\n\n" + extra if extra else "")
         if cal_on:
             extra = "## Date and time (kept by the app)\n" + gm_notes(state, cal) + ("\n\n" + extra if extra else "")
-        scene_plan = planned_scene(route, state) or scene_section(adv, state)
+        known = (scenario.get("information") or {}).get("description") or ""
+        scene_plan = planned_scene(route, state, known) or scene_section(adv, state)
         if scene_plan:
             extra = scene_plan + ("\n\n" + extra if extra else "")
         wishes = str(state.get("wishes") or "").strip()

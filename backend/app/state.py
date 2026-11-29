@@ -147,6 +147,8 @@ def _story_part(merged: dict) -> dict:
     script = merged.get("script")
     if isinstance(script, dict):
         out["script"] = {"next": max(0, as_int(script.get("next", 0)))}
+        if as_int(script.get("beat", 0)) > 0:  # app/routes.py: the step inside the scene
+            out["script"]["beat"] = as_int(script["beat"])
     if isinstance(merged.get("character5e"), dict):  # app/dnd5e: the 5e character and its worked-out numbers
         out["character5e"] = merged["character5e"]
         if isinstance(merged.get("character5e_sheet"), dict):

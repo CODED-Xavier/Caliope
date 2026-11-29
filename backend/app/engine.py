@@ -945,7 +945,7 @@ class ChatEngine:
                 meta.pop("checks", None)  # the fight starts instead: attacks are rolled by the app, not dodged with checks
         assistant_msg = self.repo.add_message(conv_id, "assistant", reply, meta)
         st = self.repo.get_state(conv_id)
-        moved = routes.advance(st, scenario.get("route"))  # the planned scene was written: the next one comes after it
+        moved = routes.advance(st, scenario.get("route"), (card.get("information") or {}).get("description") or "")  # next beat
         moved = adventure.narrated(st) or moved
         if ended:
             st["finished"] = True  # the card's ending happened: the chat offers the epilogue

@@ -7,12 +7,14 @@ story), and fixed scenes the Aedo follows in order, one per reply, adapting them
 """
 from __future__ import annotations
 
+import hashlib
 import re
 
-from .util import truncate
+from .util import estimate_tokens, truncate
 
 MAX_STARTS = 8
 MAX_SCENES = 6
+BEAT_TOKENS = 120  # only this much of a scene reaches the prompt each reply
 
 
 def _slug(text: str) -> str:
@@ -84,21 +86,139 @@ def route_section(route: dict | None) -> str:
     return f"## This story's route: {route['name']}\n{route['setting'].strip()}"
 
 
-def planned_scene(route: dict | None, state: dict) -> str:
-    """The next fixed scene of the route for the Aedo, or ''."""
-    scenes = (route or {}).get("scenes") or []
-    i = int((state.get("script") or {}).get("next", 0))
-    if i >= len(scenes):
+# ------------------------------------------------------------------ branches: chosen by code, never by the model
+# In a scene's text, each marker on its own line:
+#   [if FIELD: word | word]  [if not FIELD: word]  [else]  [end]
+#   [one of]  one option per line, each may start with its own [if ...]  [end]
+#   ---  a beat ends here
+# FIELD is a field of the player's sheet ("Affiliation", "class", "Origin"...), several split by commas, or "any".
+_IF = r"\[if( not)? ([^:\]\n]+):([^\]\n]+)\]"
+_BLOCK = re.compile(rf"^(?:{_IF}|\[(else|one of|end)\])$", re.I)
+_INLINE = re.compile(rf"^{_IF}\s*(.+)$", re.I)
+
+
+def sheet_fields(state: dict) -> dict[str, str]:
+    """Everything the player's sheet says, by lower-case field name."""
+    player = state.get("player") or {}
+    out = {k: player.get(k) for k in ("name", "race", "class", "background", "description", "traits")}
+    out["skills"] = ", ".join(str(x) for x in player.get("skills") or [])
+    out.update(state.get("card_status") or {})
+    out.update((state.get("systems") or {}).get("values") or {})
+    return {str(k).strip().lower(): str(v) for k, v in out.items() if v not in (None, "")}
+
+
+def _holds(negated, names: str, words: str, fields: dict) -> bool:
+    asked = [n.strip().lower() for n in names.split(",")]
+    values = " \n ".join(fields.values() if "any" in asked else (fields.get(n, "") for n in asked))
+    found = any(re.search(rf"\b{re.escape(w.strip())}", values, re.I) for w in words.split("|") if w.strip())
+    return found != bool(negated)
+
+
+def _choose(options: list[str], fields: dict) -> str:
+    """One option: those whose condition fits the sheet first, else the unconditional ones. The same every turn."""
+    fitting, free = [], []
+    for line in options:
+        m = _INLINE.match(line)
+        if not m:
+            free.append(line)
+        elif _holds(m[1], m[2], m[3], fields):
+            fitting.append(m[4])
+    pool = fitting or free
+    if not pool:
         return ""
-    return ("## Planned scene (write this next; keep its events, people and lines, but adapt it to what the player "
-            f"just did; do not mention that it was planned)\n{scenes[i].strip()}")
+    seed = hashlib.sha1((fields.get("name", "") + "\n".join(options)).encode("utf-8")).digest()
+    return pool[int.from_bytes(seed[:4], "big") % len(pool)]
 
 
-def advance(state: dict, route: dict | None) -> bool:
-    """Move to the next fixed scene after a reply. True when something changed."""
+def branch(text: str, state: dict) -> str:
+    """The scene as this player gets it: conditions resolved against the sheet, one option of each list."""
+    fields = sheet_fields(state)
+    out: list[str] = []
+    stack: list[list[bool]] = []  # [this part is shown, some part of this block was shown]
+    options: list[str] | None = None
+
+    def take(line: str) -> None:
+        if all(frame[0] for frame in stack):
+            out.append(line)
+
+    for line in str(text or "").replace("\r\n", "\n").split("\n"):
+        bare = line.strip()
+        m = _BLOCK.match(bare)
+        if options is not None:
+            if bare.lower() == "[end]":
+                take(_choose(options, fields))
+                options = None
+            elif bare:
+                options.append(bare)
+        elif not m:
+            take(line)
+        elif m[4] is None:  # [if ...]
+            ok = _holds(m[1], m[2], m[3], fields)
+            stack.append([ok, ok])
+        elif m[4].lower() == "one of":
+            options = []
+        elif m[4].lower() == "else" and stack:
+            stack[-1] = [not stack[-1][1], True]
+        elif m[4].lower() == "end" and stack:
+            stack.pop()
+    if options:  # a list never closed
+        take(_choose(options, fields))
+    return "\n".join(out).strip()
+
+
+def _without_known(text: str, known: str) -> str:
+    """Drop long sentences the card's description already says word for word (they are in the prompt anyway)."""
+    if not known:
+        return text
+    flat = " ".join(known.split())
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
+        if len(sentence) >= 60 and " ".join(sentence.split()) in flat:
+            text = text.replace(sentence, "")
+    return re.sub(r"[ \t]{2,}", " ", text).strip()
+
+
+def beats(text: str) -> list[str]:
+    """The scene in short steps: at each "---" line, and wherever it would pass BEAT_TOKENS."""
+    out: list[str] = []
+    for part in re.split(r"(?m)^\s*---+\s*$", text or ""):
+        current = ""
+        for piece in re.split(r"(\n+|(?<=[.!?])[ \t]+)", part.strip()):
+            if current.strip() and piece.strip() and estimate_tokens(current + piece) > BEAT_TOKENS:
+                out.append(current.strip())
+                current = ""
+            current += piece or ""
+        if current.strip():
+            out.append(current.strip())
+    return out
+
+
+def _position(route: dict | None, state: dict, known: str = "") -> tuple[int, int, list[str]]:
+    """(scene, beat, that scene's beats) the story is at, skipping scenes with nothing for this sheet."""
     scenes = (route or {}).get("scenes") or []
-    script = state.setdefault("script", {"next": 0})
-    if int(script.get("next", 0)) >= len(scenes):
+    script = state.get("script") or {}
+    scene, beat = int(script.get("next", 0)), int(script.get("beat", 0))
+    while scene < len(scenes):
+        parts = beats(_without_known(branch(scenes[scene], state), known))
+        if beat < len(parts):
+            return scene, beat, parts
+        scene, beat = scene + 1, 0
+    return len(scenes), 0, []
+
+
+def planned_scene(route: dict | None, state: dict, known: str = "") -> str:
+    """The current beat of the route's fixed scenes for the Aedo, or ''."""
+    _, beat, parts = _position(route, state, known)
+    if not parts:
+        return ""
+    which = f", part {beat + 1} of {len(parts)}" if len(parts) > 1 else ""
+    return (f"## Planned scene{which} (write only this now, then stop for the player; keep its events, people and lines, "
+            f"but adapt it to what the player just did; do not mention that it was planned)\n{parts[beat]}")
+
+
+def advance(state: dict, route: dict | None, known: str = "") -> bool:
+    """Move to the next beat after a reply. True when something changed."""
+    scene, beat, parts = _position(route, state, known)
+    if not parts:
         return False
-    script["next"] = int(script.get("next", 0)) + 1
+    state["script"] = {"next": scene, "beat": beat + 1} if beat + 1 < len(parts) else {"next": scene + 1}
     return True
