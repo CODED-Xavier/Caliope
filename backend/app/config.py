@@ -96,6 +96,11 @@ DEFAULT_SETTINGS: dict = {
 }
 
 
+# Saved keys are never sent back to the screen: it gets these dots, and saving the dots keeps the key.
+SECRET_SETTINGS = ("api_key", "pixai_api_key", "r2_access_key_id", "r2_secret_access_key")
+SECRET_MASK = "•" * 8
+
+
 def embedding_key(settings: dict) -> str:
     """Name of the embedding model in use ('' = none). Stored vectors are tagged with it, so a different model
     re-embeds instead of mixing incompatible vectors."""
@@ -124,6 +129,14 @@ class SettingsStore:
             self._cache = merged
         return dict(self._cache)
 
+    def public(self, values: dict | None = None) -> dict:
+        """The settings as the screen may see them."""
+        values = dict(values if values is not None else self.all())
+        for key in SECRET_SETTINGS:
+            if values.get(key):
+                values[key] = SECRET_MASK
+        return values
+
     def get(self, key: str):
         return self.all()[key]
 
@@ -132,6 +145,8 @@ class SettingsStore:
             for key, value in values.items():
                 if key not in DEFAULT_SETTINGS:
                     raise ValueError(f"Unknown setting: {key}")
+                if key in SECRET_SETTINGS and value == SECRET_MASK:
+                    continue
                 coerced = self._coerce(key, value)
                 self.db.execute(
                     "INSERT INTO settings(key, value) VALUES(?, ?) "

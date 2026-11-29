@@ -284,14 +284,17 @@ function Editor({ initial, id, onCancel, onSaved, dirtyRef }) {
     } catch (e) { setError(e.message); } finally { setGen(false); }
   };
 
+  const saving = useRef(false); // a second click while the first save runs would create the card twice
   const save = async () => {
+    if (saving.current) return;
     setError("");
     let player;
     try { player = JSON.parse(playerJson || "{}"); } catch { setError("The starting character sheet is not valid JSON."); return; }
     if (!d.name.trim()) { setError("Give the card a name."); return; }
     const species = speciesText.split(",").map((x) => x.trim()).filter(Boolean);
     const data = { ...d, player, species };
-    try { const saved = id ? await api.updateScenario(id, data) : await api.createScenario(data); onSaved(saved); } catch (e) { setError(e.message); }
+    saving.current = true;
+    try { const saved = id ? await api.updateScenario(id, data) : await api.createScenario(data); onSaved(saved); } catch (e) { setError(e.message); } finally { saving.current = false; }
   };
 
   return (

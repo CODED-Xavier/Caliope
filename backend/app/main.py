@@ -20,8 +20,10 @@ from .config import APP_HOME, APP_VERSION, DB_PATH, FRONTEND_DIST
 from .conversations import NotFound
 from .drafts import draft_card_field, draft_player
 from .exporting import export_markdown
+from .jukebox import MAX_AUDIO_BYTES
 from .jukebox import MOODS as MUSIC_MOODS
 from .jukebox import MusicError
+from .rulebooks import MAX_UPLOAD_BYTES as MAX_RULEBOOK_BYTES
 from .rulebooks import RulebookError, ocr_available, read_pdf, read_text
 from .runtime import ENGINE_KEYS, EngineError
 from .runtime import server_binary as runtime_binary
@@ -42,7 +44,7 @@ from .engine import BusyError
 from .llm import LLMError
 from .scenarios import generate_scenario, normalize_scenario
 from .services import Services
-from .skills import SkillError
+from .skills import SkillError, SkillExists
 from .state import normalize_state
 from .util import as_int, deep_merge
 
@@ -113,7 +115,7 @@ def background(coro) -> None:
 app = FastAPI(title="Calíope", version=APP_VERSION, lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -155,6 +157,11 @@ async def _not_found(_: Request, exc: NotFound):
 @app.exception_handler(VoiceError)
 async def _voice_error(_: Request, exc: VoiceError):
     return JSONResponse({"detail": str(exc)}, status_code=400)
+
+
+@app.exception_handler(SkillExists)
+async def _ask_to_replace(_: Request, exc: SkillExists):
+    return JSONResponse({"detail": str(exc), "confirm": "replace_skill"}, status_code=409)
 
 
 @app.exception_handler(ValueError)  # also covers DiceError and SkillError
@@ -208,12 +215,12 @@ async def models():
 # ----------------------------------------------------------------------- settings
 @app.get("/api/settings")
 async def get_settings():
-    return svc().settings.all()
+    return svc().settings.public()
 
 
 @app.put("/api/settings")
 async def put_settings(values: dict[str, Any] = Body(...)):
-    return apply_settings(values)
+    return svc().settings.public(apply_settings(values))
 
 
 def apply_settings(values: dict) -> dict:
@@ -233,7 +240,7 @@ def apply_settings(values: dict) -> dict:
 
 @app.post("/api/settings/reset")
 async def reset_settings():
-    return svc().settings.reset()
+    return svc().settings.public(svc().settings.reset())
 
 
 # --------------------------------------------------------------------- scenarios
@@ -343,7 +350,7 @@ async def list_music():
 
 
 MB = 1024 * 1024
-UPLOAD_LIMITS = {"picture": 8 * MB, "music": 100 * MB, "rulebook": 200 * MB, "skills": 25 * MB, "card": 300 * MB}
+UPLOAD_LIMITS = {"picture": 8 * MB, "music": MAX_AUDIO_BYTES, "rulebook": MAX_RULEBOOK_BYTES, "skills": 25 * MB, "card": 300 * MB}
 
 
 async def read_body(request: Request, kind: str) -> bytes:
@@ -1814,17 +1821,18 @@ async def install_skill(body: dict[str, Any] = Body(...)):
     source = str(body.get("source", "")).strip()
     if not source:
         raise SkillError("Give a folder path, GitHub link or .zip link.")
+    replace = body.get("replace") is True
     if source.lower().startswith(("http://", "https://")):
-        names = await svc().skills.install_from_url(source)
+        names = await svc().skills.install_from_url(source, replace=replace)
     else:
-        names = svc().skills.install_from_path(source)
+        names = svc().skills.install_from_path(source, replace=replace)
     return {"installed": names, "skills": svc().skills.list()}
 
 
 @app.post("/api/skills/install-zip")
-async def install_skill_zip(request: Request):
+async def install_skill_zip(request: Request, replace: bool = False):
     """Upload a .zip as the raw request body (Content-Type: application/zip)."""
-    names = svc().skills.install_from_zip_bytes(await read_body(request, "skills"), "zip upload")
+    names = svc().skills.install_from_zip_bytes(await read_body(request, "skills"), "zip upload", replace=replace)
     return {"installed": names, "skills": svc().skills.list()}
 
 

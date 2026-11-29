@@ -7,6 +7,7 @@ is never added to the story. Kept pictures are listed with their place, in-game 
 """
 from __future__ import annotations
 
+from .conversations import NotFound
 from .db import Database
 from .util import now, truncate
 
@@ -83,7 +84,10 @@ class CantoBook:
 
     def rename(self, canto_id: int, title: str) -> dict:
         self.db.execute("UPDATE cantos SET title = ? WHERE id = ?", (truncate(title.strip(), 80), canto_id))
-        return self.db.query_one("SELECT * FROM cantos WHERE id = ?", (canto_id,))
+        row = self.db.query_one("SELECT * FROM cantos WHERE id = ?", (canto_id,))
+        if not row:
+            raise NotFound("That Canto no longer exists.")
+        return row
 
     async def close(self, conv_id: int, title: str = "") -> dict:
         """Write the chronicle of the current Canto and open the next one."""
@@ -184,7 +188,10 @@ class CantoBook:
 
     def rename_picture(self, pic_id: int, title: str) -> dict:
         self.db.execute("UPDATE kept_pictures SET title = ? WHERE id = ?", (truncate(title.strip(), 80) or "A scene", pic_id))
-        return self.db.query_one("SELECT * FROM kept_pictures WHERE id = ?", (pic_id,))
+        row = self.db.query_one("SELECT * FROM kept_pictures WHERE id = ?", (pic_id,))
+        if not row:
+            raise NotFound("That picture no longer exists.")
+        return row
 
     def remove_picture(self, pic_id: int) -> dict | None:
         row = self.db.query_one("SELECT * FROM kept_pictures WHERE id = ?", (pic_id,))

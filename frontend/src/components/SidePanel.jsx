@@ -689,7 +689,10 @@ function JournalTab({ convId, summary, refreshKey, cantos, onCantos, busy }) {
         {shown.map((m) => (
           <div className="mem" key={m.id}>
             <div className="grow small">{m.text}<div className="muted tiny">{who(m) && `${who(m)} · `}{m.kind} · importance {m.importance}</div></div>
-            <button className="icon-btn" title="Forget" onClick={() => api.deleteMemory(m.id).then(load)}>✕</button>
+            <button className="icon-btn" title="Forget" onClick={async () => {
+              if (!await ask.confirm("Forget this memory?", { ok: "Forget", danger: true })) return;
+              try { await api.deleteMemory(m.id); setError(""); load(); } catch (err) { setError(err.message); }
+            }}>✕</button>
           </div>
         ))}
       </div>

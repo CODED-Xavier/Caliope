@@ -221,16 +221,17 @@ export const api = {
 
   skills: () => request("GET", "/api/skills"),
   suggestSkills: (text, k = 3) => request("POST", "/api/skills/suggest", { text, k }),
-  installSkill: (source) => request("POST", "/api/skills/install", { source }),
+  installSkill: (source, replace = false) => request("POST", "/api/skills/install", { source, replace }),
   toggleSkill: (name, enabled) => request("PATCH", `/api/skills/${encodeURIComponent(name)}`, { enabled }),
   deleteSkill: (name) => request("DELETE", `/api/skills/${encodeURIComponent(name)}`),
-  async uploadSkillZip(file) {
-    const res = await fetch("/api/skills/install-zip", {
+  async uploadSkillZip(file, replace = false) {
+    const res = await fetch(`/api/skills/install-zip${replace ? "?replace=true" : ""}`, {
       method: "POST",
       headers: { "Content-Type": "application/zip" },
       body: file,
     });
-    if (!res.ok) throw new Error(await errorMessage(res));
+    // 409: a skill of that name is installed, and the server asks before replacing it
+    if (!res.ok) throw Object.assign(new Error(await errorMessage(res)), res.status === 409 ? { confirm: "replace_skill" } : {});
     return res.json();
   },
 };

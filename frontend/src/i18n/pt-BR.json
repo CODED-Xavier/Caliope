@@ -1,5 +1,9 @@
 {
 "exact": {
+"Forget this memory?": "Esquecer esta memória?",
+"That Canto no longer exists.": "Esse Canto não existe mais.",
+"That picture no longer exists.": "Essa imagem não existe mais.",
+"The download redirected too many times.": "O download redirecionou vezes demais.",
 "Generate replaces this whole card (characters, pictures and lore too) with a new draft.": "Gerar substitui este card inteiro (personagens, imagens e lore também) por um novo rascunho.",
 "Leave without saving? Your changes to this card are lost.": "Sair sem salvar? As alterações neste card serão perdidas.",
 "Replace": "Substituir",
@@ -961,7 +965,7 @@
 "Download the program and one voice once (about 25 MB + 60 MB per voice, from Piper's official GitHub and Hugging Face); then it works offline. Pick an English voice for English stories and Faber for Portuguese.": "Baixe o programa e uma voz uma vez (cerca de 25 MB + 60 MB por voz, do GitHub oficial do Piper e do Hugging Face); depois funciona offline. Escolha uma voz em inglês para histórias em inglês e Faber para português.",
 "A few seconds of processor time per reply; nothing for the story model.": "Alguns segundos de processador por resposta; nada para o modelo da história.",
 "Once a day Calíope saves a copy of all your games, characters, memories and cards in data\\backups (one file per day, named by date). The oldest copies are deleted after the number of days you choose.": "Uma vez por dia o Calíope salva uma cópia de todos os seus jogos, personagens, memórias e cards em data\\backups (um arquivo por dia, com a data no nome). As cópias mais antigas são apagadas depois do número de dias que você escolher.",
-"To go back to a backup: close Calíope, rename data\\rpg.db to keep it, copy the backup you want into data and rename it rpg.db, then start Calíope. Pictures from folders and music are not inside the backup (they are files in data).": "Para voltar a um backup: feche o Calíope, renomeie data\\rpg.db para guardá-lo, copie o backup que você quer para data e renomeie para rpg.db, depois abra o Calíope. Imagens de pastas e músicas não ficam dentro do backup (são arquivos em data).",
+"To go back to a backup: close Calíope, rename data\\rpg.db to keep it, copy the backup you want into data and rename it rpg.db, then start Calíope. Only the database is copied: card pictures, portraits, kept scene pictures and music are files in data and are not inside the backup (copy the whole data folder to keep them too).": "Para voltar a um backup: feche o Calíope, renomeie data\\rpg.db para guardá-lo, copie o backup que você quer para data e renomeie para rpg.db, depois abra o Calíope. Só o banco de dados é copiado: imagens do card, retratos, imagens de cenas guardadas e músicas são arquivos em data e não ficam dentro do backup (copie a pasta data inteira para guardá-los também).",
 "A few MB per day; a copy takes a second.": "Alguns MB por dia; uma cópia leva um segundo.",
 "Fill the characters' boxes": "Preencher os campos dos personagens",
 "The AI reads what the card says about each character (their text and the lorebook passages that name them) and writes their empty Looks, Personality and Speech boxes. What the card says is used as it is; what it doesn't say is invented once to fit the character. It is saved in the card, so every game has the same character, and also written into games already using the card (only boxes still empty there).": "A IA lê o que o card diz sobre cada personagem (o texto dele e os trechos do lorebook que o citam) e escreve os campos vazios de Aparência, Personalidade e Fala. O que o card diz é usado como está; o que ele não diz é inventado uma vez para combinar com o personagem. Fica salvo no card, então todo jogo tem o mesmo personagem, e também é escrito nos jogos que já usam o card (só nos campos ainda vazios lá).",
@@ -2278,6 +2282,7 @@
 "About 80 tokens per turn.": "Cerca de 80 tokens por turno."
 },
 "patterns": [
+["Already installed: {0}. Replace?", "Já instalada: {0}. Substituir?"],
 ["Reading the story… {0}%", "Lendo a história… {0}%"],
 ["📏 Prompt: {0} of {1} tokens", "📏 Prompt: {0} de {1} tokens"],
 ["Recent story: {0} tokens in {1} messages", "História recente: {0} tokens em {1} mensagens"],

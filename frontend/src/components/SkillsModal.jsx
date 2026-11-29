@@ -14,9 +14,18 @@ export default function SkillsModal({ onClose }) {
   const load = () => api.skills().then(setSkills).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
 
-  const run = async (fn, okText) => {
+  const install = async (fn) => {
     setBusy(true); setError(""); setMsg("");
-    try { const r = await fn(); if (r?.skills) setSkills(r.skills); setMsg(okText(r)); } catch (e) { setError(e.message); } finally { setBusy(false); }
+    try {
+      let r;
+      try { r = await fn(false); } catch (e) {
+        if (e.confirm !== "replace_skill") throw e;
+        if (!await ask.confirm(e.message, { ok: "Replace", danger: true })) return;
+        r = await fn(true);
+      }
+      if (r?.skills) setSkills(r.skills);
+      setMsg(`Installed: ${r.installed.join(", ")}`);
+    } catch (e) { setError(e.message); } finally { setBusy(false); }
   };
 
   return (
@@ -41,13 +50,13 @@ export default function SkillsModal({ onClose }) {
       ))}
 
       <h3>Install a skill</h3>
-      <form className="row gap" onSubmit={(e) => { e.preventDefault(); if (source.trim()) run(() => api.installSkill(source.trim()), (r) => `Installed: ${r.installed.join(", ")}`); }}>
+      <form className="row gap" onSubmit={(e) => { e.preventDefault(); if (source.trim()) install((replace) => api.installSkill(source.trim(), replace)); }}>
         <input className="field grow" placeholder="GitHub link, .zip link, or a folder on this PC (C:\skills\my-skill)" value={source} onChange={(e) => setSource(e.target.value)} />
         <button className="btn primary" type="submit" disabled={busy}>{busy ? "Installing…" : "Install"}</button>
       </form>
       <div className="row gap center">
         <span className="muted small">or upload a .zip:</span>
-        <input ref={fileRef} type="file" accept=".zip" onChange={(e) => { const f = e.target.files?.[0]; if (f) run(() => api.uploadSkillZip(f), (r) => `Installed: ${r.installed.join(", ")}`); e.target.value = ""; }} />
+        <input ref={fileRef} type="file" accept=".zip" onChange={(e) => { const f = e.target.files?.[0]; if (f) install((replace) => api.uploadSkillZip(f, replace)); e.target.value = ""; }} />
       </div>
       {msg && <div className="ok-text small">✓ {msg}</div>}
       {error && <div className="error-text small">{error}</div>}

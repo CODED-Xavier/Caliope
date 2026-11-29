@@ -39,6 +39,25 @@ ENGINE_KEYS = ("ai_engine", "engine_model_path", "engine_embedding_path", "engin
 MODEL_DIRS = [DATA_DIR / "models"]  # Calíope's own folder (more can be added in Models > Browse this PC)
 
 
+def _process_name(pid: int) -> str:
+    """The program running under this process number, or "" when there is none."""
+    try:
+        if os.name == "nt":
+            out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"], capture_output=True,
+                                 text=True, errors="replace", creationflags=0x08000000).stdout.strip()
+            return out.split('","')[0].lstrip('"') if out.startswith('"') else ""
+        return (Path("/proc") / str(pid) / "comm").read_text().strip()
+    except OSError:
+        return ""
+
+
+def _end_process(pid: int) -> None:
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True, creationflags=0x08000000)
+    else:
+        os.kill(pid, 15)
+
+
 class EngineError(RuntimeError):
     pass
 
@@ -328,11 +347,10 @@ class EngineManager:
             return
         for pid in pids if isinstance(pids, list) else []:
             try:
-                if os.name == "nt":
-                    subprocess.run(["taskkill", "/PID", str(int(pid)), "/F"], capture_output=True, creationflags=0x08000000)
-                else:
-                    os.kill(int(pid), 15)
-            except (OSError, ValueError):
+                # After a restart of the PC the number can belong to another program: close only an engine.
+                if "llama-server" in _process_name(int(pid)).lower():
+                    _end_process(int(pid))
+            except (OSError, TypeError, ValueError):
                 pass
 
     def _set(self, state: str, message: str) -> None:

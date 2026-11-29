@@ -401,7 +401,7 @@ The original is used when the switch is off, when the description changed after 
 - **House rules** win over the book.
 - Scanned books need the free [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki).
 
-**🧩 Skills** are folders with a `SKILL.md` (style guides, genre advice). Install them in the Skills window and attach up to 3 to a card. Skill scripts are never run.
+**🧩 Skills** are folders with a `SKILL.md` (style guides, genre advice). Install them in the Skills window (it asks before replacing one you already have) and attach up to 3 to a card. Skill scripts are never run.
 
 ---
 
@@ -417,7 +417,7 @@ Everything lives in `backend\data` (with Play.bat) or `Caliope\data` (with the e
 | Music | `music\` |
 | Voice program, voices and spoken replies | `voice\` |
 
-**Backups:** once a day everything in `rpg.db` is copied to `backups`, and the last 7 days are kept (Settings > Backups: *Back up now*, *Open folder*, how many days).
+**Backups:** once a day everything in `rpg.db` is copied to `backups`, and the last 7 days are kept (Settings > Backups: *Back up now*, *Open folder*, how many days). The picture and music folders are not in these copies: copy the whole `data` folder to keep them too. Your saves include the keys you typed in Settings, so do not share that folder.
 To restore:
 1. Close Calíope.
 2. Rename `rpg.db` (keep it).

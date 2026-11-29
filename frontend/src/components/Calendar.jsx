@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
 import HelpTip from "./HelpTip.jsx";
+import { DraftField } from "./Fields.jsx";
 import { api } from "../api.js";
 
 const csv = (list) => (list || []).join(", ");
 const parseCsv = (t) => t.split(",").map((x) => x.trim()).filter(Boolean);
+const parseNum = (t) => { const n = parseInt(t, 10); return Number.isNaN(n) ? undefined : n; }; // empty: keep the old number
 
 /** Card editor: the world's calendar (week days, months, year, era, starting date and hour). */
 export function CalendarEditor({ value, onChange }) {
@@ -48,7 +50,7 @@ export function CalendarEditor({ value, onChange }) {
               <div key={i} className="row gap center">
                 <span className="muted tiny cal-num">{i + 1}</span>
                 <input className="field cal-name" value={m.name} onChange={(e) => set("months", months.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-                <input className="field cal-sm" title="Days" value={m.days} onChange={(e) => set("months", months.map((x, j) => (j === i ? { ...x, days: num(e.target.value, 1) } : x)))} />
+                <DraftField className="field cal-sm" title="Days" value={m.days} parse={parseNum} onChange={(v) => set("months", months.map((x, j) => (j === i ? { ...x, days: v } : x)))} />
                 <button className="icon-btn" title="Remove month" onClick={() => set("months", months.filter((_, j) => j !== i))}>✕</button>
               </div>
             ))}
@@ -58,7 +60,7 @@ export function CalendarEditor({ value, onChange }) {
             <label className="lbl">A month is called<input className="field" value={c.month_word} onChange={(e) => set("month_word", e.target.value)} placeholder="month, moon…" /></label>
             <label className="lbl">A year is called<input className="field" value={c.year_word} onChange={(e) => set("year_word", e.target.value)} placeholder="year, cycle…" /></label>
             <label className="lbl">Era (after the year)<input className="field" value={c.era} onChange={(e) => set("era", e.target.value)} placeholder="AE, of the Crown…" /></label>
-            <label className="lbl">Hours in a day<input className="field num" value={c.hours_per_day} onChange={(e) => set("hours_per_day", num(e.target.value, 24))} /></label>
+            <label className="lbl">Hours in a day<DraftField className="field num" value={c.hours_per_day} parse={parseNum} onChange={(v) => set("hours_per_day", v)} /></label>
             <label className="lbl">Weather (rolled by the app)
               <select className="field" value={c.climate || "temperate"} onChange={(e) => set("climate", e.target.value)}>
                 <option value="temperate">Temperate (four seasons)</option>
@@ -76,15 +78,15 @@ export function CalendarEditor({ value, onChange }) {
             <select className="field" value={c.start.weekday} onChange={(e) => setStart("weekday", num(e.target.value))}>
               {c.weekdays.map((w, i) => <option key={i} value={i}>{w}</option>)}
             </select>
-            <input className="field cal-sm" title="Day" value={c.start.day} onChange={(e) => setStart("day", num(e.target.value, 1))} />
+            <DraftField className="field cal-sm" title="Day" value={c.start.day} parse={parseNum} onChange={(v) => setStart("day", v)} />
             <select className="field" value={c.start.month} onChange={(e) => setStart("month", num(e.target.value, 1))}>
               {months.map((m, i) => <option key={i} value={i + 1}>{m.name}</option>)}
             </select>
-            <input className="field cal-sm" title="Year" value={c.start.year} onChange={(e) => setStart("year", num(e.target.value, 1))} />
+            <DraftField className="field cal-sm" title="Year" value={c.start.year} parse={parseNum} onChange={(v) => setStart("year", v)} />
             <span className="small">at</span>
-            <input className="field cal-sm" title="Hour" value={c.start.hour} onChange={(e) => setStart("hour", num(e.target.value, 8))} />
+            <DraftField className="field cal-sm" title="Hour" value={c.start.hour} parse={parseNum} onChange={(v) => setStart("hour", v)} />
             <span>:</span>
-            <input className="field cal-sm" title="Minute" value={String(c.start.minute).padStart(2, "0")} onChange={(e) => setStart("minute", num(e.target.value))} />
+            <DraftField className="field cal-sm" title="Minute" value={c.start.minute} format={(v) => String(v ?? 0).padStart(2, "0")} parse={parseNum} onChange={(v) => setStart("minute", v)} />
           </div>
           {preview && <div className="muted small">📅 {preview}</div>}
         </div>

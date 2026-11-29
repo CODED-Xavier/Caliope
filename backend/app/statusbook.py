@@ -184,6 +184,7 @@ def harvest(state: dict, template: str, block: str | None, skip: set | None = No
             if value and not state.get(key) and not state.get("date_label"):
                 state[key] = value
         if found:
+            found = {k: bump_progress(v) for k, v in found.items()}
             state["card_status"] = {**(state.get("card_status") or {}), **found}
 
 

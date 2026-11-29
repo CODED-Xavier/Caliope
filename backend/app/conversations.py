@@ -596,7 +596,36 @@ class ConversationRepository:
                     (new_id, msg_map.get(m["message_id"]) if m["message_id"] else None, m["text"], m["kind"], m["importance"],
                      m["participants"], m["embedding"], m["embed_model"], m["created_at"]),
                 )
+            self._copy_cantos(conv_id, new_id, message_id, msg_map)
+            self._copy_pictures(conv_id, new_id, message_id, msg_map)
         return new_id
+
+    def _copy_cantos(self, conv_id: int, new_id: int, message_id: int, msg_map: dict[int, int]) -> None:
+        """The chapters up to the save point; one that had not closed yet by then is open in the copy."""
+        kept = sorted(msg_map)
+        for c in self.db.query("SELECT * FROM cantos WHERE conversation_id = ? ORDER BY number", (conv_id,)):
+            first = c["first_message_id"]
+            if first:
+                first = next((msg_map[i] for i in kept if i >= first), None)
+                if first is None:
+                    continue  # it began after the save point
+            closed = c["closed_at"] is not None and c["last_message_id"] is not None and c["last_message_id"] <= message_id
+            last = next((msg_map[i] for i in reversed(kept) if i <= c["last_message_id"]), 0) if closed else None
+            self.db.execute(
+                "INSERT INTO cantos(conversation_id, number, title, chronicle, first_message_id, last_message_id, closed_at, created_at) "
+                "VALUES(?,?,?,?,?,?,?,?)",
+                (new_id, c["number"], c["title"], c["chronicle"] if closed else "", first, last,
+                 c["closed_at"] if closed else None, c["created_at"]))
+
+    def _copy_pictures(self, conv_id: int, new_id: int, message_id: int, msg_map: dict[int, int]) -> None:
+        """The map bag as it was at the save point (the picture files are shared)."""
+        for p in self.db.query("SELECT * FROM kept_pictures WHERE conversation_id = ? AND (message_id IS NULL OR message_id <= ?) "
+                               "ORDER BY id", (conv_id, message_id)):
+            self.db.execute(
+                "INSERT INTO kept_pictures(conversation_id, message_id, url, prompt, title, location, date_label, canto, auto, created_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (new_id, msg_map.get(p["message_id"]), p["url"], p["prompt"], p["title"], p["location"], p["date_label"],
+                 p["canto"], p["auto"], p["created_at"]))
 
     def _insert_npc_copy(self, conv_id: int, n: dict, npc_id: int) -> None:
         self.db.execute(

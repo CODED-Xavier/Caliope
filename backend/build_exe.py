@@ -85,6 +85,7 @@ def main() -> int:
         shutil.copytree(BACKEND / "data", OUT / "data", ignore=shutil.ignore_patterns("*.db-wal", "*.db-shm", "engine.pid"))
     say(f"\n  Done: {OUT / 'Caliope.exe'}")
     say("  The program keeps its own saves in Caliope\\data (copied from Play.bat's saves the first time).")
+    say("  Warning: those saves include any API keys you typed in Settings. Do not share the folder with Caliope\\data in it.")
     return 0
 
 
