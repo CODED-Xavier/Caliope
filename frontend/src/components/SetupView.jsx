@@ -13,6 +13,11 @@ import MoodEditor from "./MoodEditor.jsx";
 
 const SKILLS_FIELD = /^(skills?|habilidades?|abilities|powers|poderes)\b/i; // the card's own Skills field: filled from "Your skills"
 
+const filled = (values) => Object.fromEntries(Object.entries(values).filter(([, v]) => {
+  const t = String(v || "").trim();
+  return t && !/^-?\s*\[\d+\/\d+\]$/.test(t);
+}));
+
 /** The start screen of a new game: "Who are you?" (name, looks, personality, background), or let the card's own
  * story ask. */
 export default function SetupView({ scenarioId, onBack, onStart }) {
@@ -89,7 +94,7 @@ export default function SetupView({ scenarioId, onBack, onStart }) {
         const player = { ...p, name: p.name.trim() };
         delete player.stats;  // the card's own numbers stay as they are
         // only what you filled: an empty box or a stat without a grade ("- [0/100]") keeps the card's own value
-        const own = sheet ? Object.fromEntries(Object.entries(sheetValues).filter(([, v]) => { const t = String(v || "").trim(); return t && !/^-?\s*\[\d+\/\d+\]$/.test(t); })) : null;
+        const own = sheet ? filled(sheetValues) : null;
         const mySkills = skills.filter((k) => String(k.name || "").trim());
         await onStart(scenarioId, { setup: "app", player, ...common, ...(own ? { card_status: own } : {}),
           ...(mySkills.length ? { abilities: mySkills } : {}), ...(sys?.state ? { systems_state: sys.state } : {}) });
@@ -114,10 +119,18 @@ export default function SetupView({ scenarioId, onBack, onStart }) {
       </div>
 
       <div className="section-title">Your character</div>
-      <PersonaBar player={p} lore={lore} onLoad={(persona) => {
+      <PersonaBar player={p} lore={lore} sheet={filled(sheetValues)} skills={skills} systems={sys?.state?.values} onLoad={(persona) => {
         // the card's own sheet shape stays (stats, class list); the persona fills in who you are
         setP((x) => ({ ...x, ...Object.fromEntries(Object.entries(persona.player || {}).filter(([k, v]) => v !== "" && v != null && !(k === "stats" && !Object.keys(v || {}).length))) }));
         if ((persona.lore || []).length) { setLore(persona.lore); setLoreKey((k) => k + 1); }
+        // sheet values go only into fields this card also has
+        setSheetValues((x) => ({ ...x, ...Object.fromEntries(Object.entries(persona.sheet || {}).filter(([k]) => k in x)) }));
+        if ((persona.skills || []).length) {
+          const pools = (card.resources || []).map((r) => r.name);
+          setSkills(persona.skills.map((k) => ({ ...k, costs: Object.fromEntries(Object.entries(k.costs || {}).filter(([r]) => pools.includes(r))) })));
+        }
+        const mine = Object.entries(persona.systems || {}).filter(([k]) => k in (sys?.state?.values || {}));
+        if (mine.length) sysTry({ state: { ...sys.state, values: { ...sys.state.values, ...Object.fromEntries(mine) } } });
       }} />
       <div className="way-pick">
         <label className={`way ${way === "app" ? "active" : ""}`}>

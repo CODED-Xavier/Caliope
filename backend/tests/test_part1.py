@@ -46,6 +46,17 @@ class NotesTests(unittest.IsolatedAsyncioTestCase):
 
 
 class PersonaTests(unittest.TestCase):
+    def test_a_persona_keeps_the_sheet_and_skills(self):
+        s = make_services()
+        p = s.personas.save({"player": {"name": "Aria"}, "sheet": {"Tier": "Expert", "Body": "C [5/100]", "Rank": ""},
+                             "skills": [{"name": "Soul Forge", "costs": {"Mana": 3}}, {"name": " "}], "systems": {"Origin": "Commoner"}})
+        got = s.personas.get(p["id"])
+        self.assertEqual(got["sheet"], {"Tier": "Expert", "Body": "C [5/100]"})
+        self.assertEqual([k["name"] for k in got["skills"]], ["Soul Forge"])
+        self.assertEqual(got["systems"], {"Origin": "Commoner"})
+        old = s.personas.save({"player": {"name": "Old"}})
+        self.assertEqual((old["sheet"], old["skills"], old["systems"]), ({}, [], {}))
+
     def test_save_list_update_delete(self):
         s = make_services()
         p = s.personas.save({"player": {"name": "Seraphine", "background": "A disgraced knight."},

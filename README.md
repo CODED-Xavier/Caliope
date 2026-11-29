@@ -112,7 +112,7 @@ and **⤒ Import a card**. The 🏠 button at the top of the left column brings 
    - Or choose *Let the story ask me* to create your character in the chat. When you answer with your sheet (name, origin, department, attributes…), the app reads it once and fills your **Sheet** tab.
    - **✨ Fill the empty fields** suggests a background, looks and personality.
    - **Your world additions**: lore of your own (a great house, a home village, a secret order). It is canon in this game, even where the card says otherwise.
-   - **🎭 Personas**: pick one of your saved characters to fill this screen, or **💾 Save as persona** to reuse this one in other games (name, background, looks, personality and world additions).
+   - **🎭 Personas**: pick one of your saved characters to fill this screen, or **💾 Save as persona** to reuse this one in other games (name, background, looks, personality, world additions, the card's sheet and your skills). On another card, only sheet fields with the same name are filled.
 
 ### How to write
 | You write | Meaning |
