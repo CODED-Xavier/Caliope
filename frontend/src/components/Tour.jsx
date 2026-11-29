@@ -74,7 +74,7 @@ const STEPS = [
     body: (
       <>
         <p>Under each reply: <b>Continue</b>, <b>↻</b> write it again, <b>⏪</b> rewind, <b>🔊</b> read aloud. At the top: <b>↶ Undo</b>, <b>📜 Recap</b>, <b>🎵 Music</b>, <b>Aa</b> for text size and colours.</p>
-        <p>The right panel has your <b>Sheet</b>, <b>Bag</b>, <b>People</b> (relationships and notes) and <b>Journal</b> (Cantos, memories). The small <b>‹ ›</b> bubbles on the chat's edges hide the columns.</p>
+        <p>The right panel has six tabs: <b>Sheet</b> (with your Bag and Dice), <b>People</b> (relationships and notes), <b>Journal</b> (Cantos, memories), <b>World</b> (places and your world additions), <b>Arsenal</b> and <b>Notes</b>. The small <b>‹ ›</b> bubbles on the chat's edges hide the columns.</p>
       </>
     ),
   },

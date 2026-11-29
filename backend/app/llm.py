@@ -178,6 +178,8 @@ class LLMClient:
         if s.get("repeat_penalty"):
             payload["repeat_penalty"] = s["repeat_penalty"]
         story = bool(overrides.pop("story", False))
+        if overrides.pop("progress", False) and self._builtin():
+            payload["return_progress"] = True  # how far the engine is in reading the prompt
         if self._builtin():  # the built-in engine keeps the story and the helper calls in separate memory slots
             payload["id_slot"] = 0 if story else 1
             payload["cache_prompt"] = True
@@ -223,6 +225,12 @@ class LLMClient:
                             raise LLMError(str(obj["error"])[:500])
                         if isinstance(obj.get("usage"), dict):
                             self.last_usage = obj["usage"]
+                        read = obj.get("prompt_progress")
+                        if isinstance(read, dict) and payload.get("return_progress"):
+                            total = int(read.get("total") or 0) - int(read.get("cache") or 0)
+                            if total > 400:  # a short read is over before a bar would help
+                                done = int(read.get("processed") or 0) - int(read.get("cache") or 0)
+                                yield {"progress": max(0.0, min(1.0, done / total)), "tokens": total}
                         choices = obj.get("choices") or []
                         if not choices:
                             continue

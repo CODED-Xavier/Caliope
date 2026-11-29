@@ -1,5 +1,23 @@
 {
 "exact": {
+"Roleplay that runs entirely on your PC. No tokens, no limits, and it remembers everything.": "Roleplay que roda inteiro no seu PC. Sem tokens, sem limites, e lembra de tudo.",
+"Auto": "Automático",
+"character:": "personagem:",
+"lore:": "lore:",
+"world:": "mundo:",
+"Essential": "Essencial",
+"Scenes and routes": "Cenas e rotas",
+"No rule sets or rulebooks yet. Make one in Rules (in the sidebar).": "Nenhum conjunto de regras ou livro ainda. Crie um em Regras (na barra lateral).",
+"Uses who the AI plays, selected below.": "Usa quem a IA interpreta, escolhido abaixo.",
+"Home: games, rules, settings, the Muse": "Início: jogos, regras, configurações, a Musa",
+"Notes": "Notas",
+"The right panel has six tabs:": "O painel da direita tem seis abas:",
+"(with your Bag and Dice),": "(com sua Bolsa e Dados),",
+"(relationships and notes),": "(relações e notas),",
+"(Cantos, memories),": "(Cantos, memórias),",
+"(places and your world additions),": "(lugares e seus acréscimos ao mundo),",
+"Model server, language, voice…": "Servidor do modelo, idioma, voz…",
+"plays combat music during fights.": "toca música de combate durante as lutas.",
 "Fast game opening": "Abrir jogos mais rápido",
 "The engine saves what it already read of a game (its card and settings) to disk and loads it back, instead of reading it all again.": "O motor salva no disco o que já leu de um jogo (o card e as configurações) e carrega de volta, em vez de ler tudo outra vez.",
 "Leave it on. Turn it off if disk space is short.": "Deixe ligado. Desligue se faltar espaço no disco.",
@@ -2256,6 +2274,9 @@
 "About 80 tokens per turn.": "Cerca de 80 tokens por turno."
 },
 "patterns": [
+["Reading the story… {0}%", "Lendo a história… {0}%"],
+["📏 Prompt: {0} of {1} tokens", "📏 Prompt: {0} de {1} tokens"],
+["Recent story: {0} tokens in {1} messages", "História recente: {0} tokens em {1} mensagens"],
 ["⚠ Not in the card: {0}", "⚠ Não está no card: {0}"],
 ["({0} blocks)", "({0} blocos)"],
 ["Always in the prompt: {0} of {1} tokens (original: {2})", "Sempre no prompt: {0} de {1} tokens (original: {2})"],

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import Modal from "./Modal.jsx";
 import HelpTip from "./HelpTip.jsx";
-import KindPicker from "./KindPicker.jsx";
 import EnginePanel from "./EnginePanel.jsx";
 import { api } from "../api.js";
 import { UI_LANGUAGES, setUiLanguage } from "../i18n/index.js";
@@ -63,10 +62,6 @@ export default function SettingsModal({ onClose, onSaved, onTour }) {
           {UI_LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
         </select>
       </Row>
-
-      <h3>Play style <HelpTip id="default_card_kind" /></h3>
-      <KindPicker value={s.default_card_kind} onChange={(k) => set("default_card_kind", k)} />
-      <p className="muted tiny">The type new cards start with. Every card can change its own type and details in the card editor.</p>
 
       <h3>Model</h3>
       <Row label="AI engine" help="ai_engine">
@@ -173,9 +168,6 @@ export default function SettingsModal({ onClose, onSaved, onTour }) {
       </Row>
       <Row label="Continue from the last played card" help="continue_last">
         <input type="checkbox" checked={!!s.continue_last} onChange={(e) => set("continue_last", e.target.checked)} />
-      </Row>
-      <Row label="Start fights by themselves" help="auto_fight">
-        <input type="checkbox" checked={!!s.auto_fight} onChange={(e) => set("auto_fight", e.target.checked)} />
       </Row>
       <Row label="Open in its own window" help="app_window">
         <input type="checkbox" checked={s.app_window !== false} onChange={(e) => set("app_window", e.target.checked)} />

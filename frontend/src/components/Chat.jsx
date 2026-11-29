@@ -1,5 +1,4 @@
 import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { companionFace } from "./CompanionSetup.jsx";
 import { Markdown } from "../markdown.jsx";
 import { firstMood, hideStatus, moodUrl, portraitSrc, stripTags } from "../portraits.js";
 import Story from "./Story.jsx";
@@ -8,18 +7,6 @@ import { api } from "../api.js";
 import { cantoStarts } from "./Cantos.jsx";
 
 /** A picture of the scene, painted by Pollinations.ai the first time it is shown (can take up to a minute). */
-/** The round card, with a companion's Standard picture on their first turn in the fight ("[[face: Name]]"). */
-function CombatText({ text, npcs }) {
-  const parts = String(text || "").split(/\n?\[\[face:\s*([^\]\n]+?)\s*\]\]\n?/);
-  return parts.map((part, i) => {
-    if (i % 2 === 0) return part.trim() ? <Markdown key={i} text={part} /> : null;
-    const low = part.toLowerCase();
-    const npc = (npcs || []).find((n) => n.name.toLowerCase() === low) || (npcs || []).find((n) => n.name.toLowerCase().split(" ")[0] === low.split(" ")[0]);
-    const face = companionFace(npc);
-    return face ? <img key={i} className="combat-face" src={portraitSrc(face)} alt={part} title={part} loading="lazy" /> : null;
-  });
-}
-
 function ScenePicture({ pic, onReroll, canAct, kept, onKeep }) {
   const [state, setState] = useState("loading");
   const [tries, setTries] = useState(0);
@@ -82,18 +69,7 @@ function CheckButtons({ checks, onCheck }) {
   );
 }
 
-function FightOffer({ fight, onFight, onNoFight }) {
-  const foes = fight.enemies.map((e) => (e.count > 1 ? `${e.count}× ${e.name}` : e.name)).join(", ");
-  return (
-    <div className="fight-offer">
-      <span className="small"><b>⚔ A fight!</b> {foes}</span>
-      <button className="btn small primary" onClick={() => onFight(fight)}>Start the fight</button>
-      <button className="btn small" onClick={() => onNoFight(fight)} title="It isn't a fight (yet)">Not now</button>
-    </div>
-  );
-}
-
-const Message = memo(function Message({ m, npcs, speaker, playerPic, portraitStyle, scenePictures, onPaint, onCheck, onBuy, onFight, onNoFight, fightOpen, currency, isLast, isLastAssistant, onRegenerate, onContinue, canAct, lastContext, onEdit, onResend, onRewind, onFork, onSheet, hit, voiceOn, isSpeaking, onSpeak }) {
+const Message = memo(function Message({ m, npcs, speaker, playerPic, portraitStyle, scenePictures, onPaint, onCheck, onBuy, currency, isLast, isLastAssistant, onRegenerate, onContinue, canAct, lastContext, onEdit, onResend, onRewind, onFork, onSheet, hit, voiceOn, isSpeaking, onSpeak }) {
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -166,7 +142,7 @@ const Message = memo(function Message({ m, npcs, speaker, playerPic, portraitSty
           {editing ? editor : (
             <>
               <div className={`bubble ${isDice ? "dice" : ""} ${isCombat ? "combat-card" : ""} ${isCombat || isDice || m.meta?.app_line || (m.content.startsWith("\u2728") || m.content.startsWith("\u{1F4CC}")) ? "app-text" : ""}`}>
-                {isCombat ? <CombatText text={m.content} npcs={npcs} /> : <Markdown text={showThoughts(m.content)} story={!isDice} />}
+                <Markdown text={showThoughts(isCombat ? m.content.replace(/\n?\[\[face:[^\]\n]*\]\]/g, "") : m.content)} story={!isDice && !isCombat} />
               </div>
               {(m.meta?.moves || []).length > 0 && (
                 <div className="sheet-uses app-text">{moveLines(m.meta.moves).map((line, i) => <div key={i}>{line}</div>)}</div>
@@ -229,7 +205,6 @@ const Message = memo(function Message({ m, npcs, speaker, playerPic, portraitSty
             </div>
           )}
           {isLast && canAct && m.meta?.checks?.length > 0 && <CheckButtons checks={m.meta.checks} onCheck={(i, mode) => onCheck(m.id, i, mode)} />}
-          {isLast && canAct && m.meta?.fight && fightOpen && onFight && <FightOffer fight={m.meta.fight} onFight={onFight} onNoFight={onNoFight} />}
           {isLast && canAct && m.meta?.offers?.length > 0 && (
             <div className="check-row">
               {m.meta.offers.map((o, i) => (
@@ -245,6 +220,7 @@ const Message = memo(function Message({ m, npcs, speaker, playerPic, portraitSty
           {isLastAssistant && lastContext && lastContext.rules?.length > 0 && (
             <div className="muted small ctx" title={lastContext.rules.join("\n")}>📖 Rules used: {lastContext.rules.join(" · ")}</div>
           )}
+          {isLastAssistant && lastContext?.budget && <PromptBudget budget={lastContext.budget} />}
           {actions}
         </>
       )}
@@ -254,6 +230,18 @@ const Message = memo(function Message({ m, npcs, speaker, playerPic, portraitSty
 });
 
 const PHASES = { thinking: "Thinking…", writing: "", saved: "", updating: "Updating sheet and memories…" };
+
+/** What the model was given for this reply, block by block (estimated tokens). */
+function PromptBudget({ budget }) {
+  const blocks = Object.entries({ ...budget.section_tokens, ...budget.volatile_parts }).sort((a, b) => b[1] - a[1]);
+  return (
+    <details className="muted tiny ctx">
+      <summary>{`📏 Prompt: ${budget.prompt_tokens} of ${budget.context_window} tokens`}</summary>
+      <div>{`Recent story: ${budget.history_tokens} tokens in ${budget.history_messages} messages`}</div>
+      {blocks.map(([name, n]) => <div key={name} className="no-tr">{`${n} · ${name}`}</div>)}
+    </details>
+  );
+}
 
 // In your own messages, thoughts are shown as 💭 in italics (they stay 'single-quoted' in the saved text).
 const THOUGHT = /(?<![\w'])'(?=\S)((?:[^'\n]|(?<=\w)'(?=\w))*?[^\s'])'(?!\w)/g;
@@ -290,7 +278,7 @@ function withMode(t, mode) {
   return t;
 }
 
-export default function Chat({ game, stream, busy, error, lastContext, onSend, onStop, onRegenerate, onContinue, onDismissError, onEdit, onResend, onRewind, onFork, onSheet, onEpilogue, follow, searchOpen, onCloseSearch, portraitStyle = "big", scenePictures, onPaint, onCheck, onBuy, onFight, onNoFight, voiceOn, speaking, onSpeak }) {
+export default function Chat({ game, stream, busy, error, lastContext, onSend, onStop, onRegenerate, onContinue, onDismissError, onEdit, onResend, onRewind, onFork, onSheet, onEpilogue, follow, searchOpen, onCloseSearch, portraitStyle = "big", scenePictures, onPaint, onCheck, onBuy, voiceOn, speaking, onSpeak }) {
   const [text, setText] = useState("");
   const [fixing, setFixing] = useState(false);
   const [beforeFix, setBeforeFix] = useState(null);
@@ -422,8 +410,7 @@ export default function Chat({ game, stream, busy, error, lastContext, onSend, o
             <React.Fragment key={m.id}>
             {dividers[m.id] && <div className="canto-divider"><span>{dividers[m.id].label}{dividers[m.id].title ? ` · ${dividers[m.id].title}` : ""}</span></div>}
             <Message key={m.id} m={m} npcs={game.npcs} speaker={speaker} playerPic={playerPic} portraitStyle={portraitStyle}
-              scenePictures={scenePictures} onPaint={actions.onPaint} onCheck={actions.check} onBuy={actions.buy} onFight={onFight} onNoFight={onNoFight}
-              fightOpen={!game.state?.combat?.active && !(game.state?.adventure?.fought || []).includes(m.meta?.fight?.scene)} currency={game.conversation.scenario?.currency || "gold"} isLast={i === messages.length - 1} isLastAssistant={i === lastAssistantIdx}
+              scenePictures={scenePictures} onPaint={actions.onPaint} onCheck={actions.check} onBuy={actions.buy}
               onRegenerate={actions.regenerate} onContinue={actions.onContinue} onFork={actions.onFork} onSheet={actions.onSheet}
               hit={m.id === current ? "search-hit current" : hits.includes(m.id) ? "search-hit" : ""} canAct={!busy} lastContext={busy ? null : lastContext}
               onEdit={actions.onEdit} onResend={actions.onResend} onRewind={actions.onRewind}
@@ -453,6 +440,12 @@ export default function Chat({ game, stream, busy, error, lastContext, onSend, o
               {stream.continuing && <div className="muted tiny">continuing…</div>}
               {stream.text ? <Story text={streamAv ? streamAv.text : liveText(stream.text)} npcs={game.npcs} portraitStyle={portraitStyle} /> : null}
               {stream.phase === "writing" && <span className="cursor">▍</span>}
+              {stream.phase === "thinking" && stream.progress < 1 && (
+                <>
+                  <div className="muted tiny">{`Reading the story… ${Math.round(stream.progress * 100)}%`}</div>
+                  <div className="wait-bar"><span style={{ width: `${Math.round(stream.progress * 100)}%` }} /></div>
+                </>
+              )}
               {PHASES[stream.phase] && <div className="muted small phase">{stream.phase === "thinking" ? <span className="typing"><i /><i /><i /></span> : <span className="spinner" />} {PHASES[stream.phase]}</div>}
               {stream.context && stream.context.memories.length > 0 && (
                 <div className="muted small ctx">🧠 {stream.context.memories.length} memories recalled</div>
@@ -480,7 +473,7 @@ export default function Chat({ game, stream, busy, error, lastContext, onSend, o
             rows={1}
             spellCheck lang={chatLang(game)}
             value={text}
-            placeholder={game.state?.combat?.active ? "⚔ In the fight: write your attack (\"I swing at Goblin 2's neck\") or /attack goblin 2. The app rolls it." : MODES.find((x) => x.id === sendMode)?.hint}
+            placeholder={MODES.find((x) => x.id === sendMode)?.hint}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); }
@@ -506,7 +499,7 @@ export default function Chat({ game, stream, busy, error, lastContext, onSend, o
             ))}
           </span>
           <span className="mode-who">{MODES.find((x) => x.id === sendMode)?.who}</span>
-          <HelpTip id="writing" /> · {game.state?.combat?.active ? <><span className="mark">/attack</span> · <span className="mark">/dodge</span></> : <span className="mark">/roll 1d20</span>} · Shift+Enter: new line
+          <HelpTip id="writing" /> · <span className="mark">/roll 1d20</span> · Shift+Enter: new line
         </div>
       </div>
     </div>

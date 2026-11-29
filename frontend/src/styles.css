@@ -1086,3 +1086,12 @@ button.s5-ability:hover:not(:disabled) { border-color: var(--accent); }
 .fight-exp { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: color-mix(in srgb, var(--accent) 5%, transparent); }
 .fight-exp .stack { margin-top: 8px; }
 .fight-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+
+/* Card editor sections and the folded parts of the side panel */
+.card-section { border: 1px solid var(--border); border-radius: 10px; padding: 0 12px; margin: 8px 0; }
+.card-section[open] { padding-bottom: 10px; }
+.card-section > summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
+.panel-fold > .section-title { display: block; width: 100%; text-align: left; }
+.tab-body.folds { padding-top: 0; }
+.wait-bar { height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; margin: 4px 0; }
+.wait-bar > span { display: block; height: 100%; background: var(--accent); transition: width 1s linear; }

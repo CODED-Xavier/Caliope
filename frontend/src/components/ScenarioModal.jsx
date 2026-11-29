@@ -3,11 +3,8 @@ import { ask } from "../dialogs.jsx";
 import { CharacterPreview, FillCharacters, PicturesFolder, PlacesEditor, StartsEditor } from "./CardExtras.jsx";
 import Modal from "./Modal.jsx";
 import SheetPicker from "./SheetPicker.jsx";
-import AdventureEditor from "./AdventureEditor.jsx";
-import CompanionsEditor from "./CompanionsEditor.jsx";
 import CompileCard from "./CompileCard.jsx";
 import HelpTip from "./HelpTip.jsx";
-import KindPicker from "./KindPicker.jsx";
 import SetupView from "./SetupView.jsx";
 import MoodEditor from "./MoodEditor.jsx";
 import { portraitSrc } from "../portraits.js";
@@ -159,7 +156,7 @@ function RulebookPicker({ attached, onChange }) {
   return (
     <details open={attached.length > 0}>
       <summary className="muted small">Rule sets & rulebooks <HelpTip id="rulebooks" /> {attached.length > 0 && <span className="tiny">({attached.length} attached)</span>}</summary>
-      {books.length === 0 && <div className="muted small">No rule sets or rulebooks yet. Make one in 📚 Compendium (Rules in the sidebar).</div>}
+      {books.length === 0 && <div className="muted small">No rule sets or rulebooks yet. Make one in Rules (in the sidebar).</div>}
       {books.map((b) => (
         <label key={b.id} className={`check small ${b.status !== "ready" ? "dim" : ""}`}>
           <input type="checkbox" checked={attached.includes(b.id)} onChange={() => toggle(b.id)} disabled={b.status !== "ready" && !attached.includes(b.id)} />
@@ -295,205 +292,214 @@ function Editor({ initial, id, onCancel, onSaved }) {
 
   return (
     <>
-      <div className="section-title">Card type <HelpTip id="card_kind" /></div>
-      <KindPicker value={d.kind} onChange={(k) => set("kind", k)} />
+      <details className="card-section" open>
+        <summary>Essential</summary>
+        <div className="card">
+          <div className="lbl">✨ Generate from an idea (the AI drafts everything; you can edit it below)</div>
+          <textarea className="field" rows={2} value={idea} onChange={(e) => setIdea(e.target.value)} placeholder="e.g. A fantasy academy where four students keep a dangerous secret" />
+          <div className="row gap center">
+            <button className="btn" onClick={generate} disabled={gen || !idea.trim()}>{gen ? "Generating… (can take a minute)" : "Generate"}</button>
+            <span className="muted tiny">Uses who the AI plays, selected below.</span>
+          </div>
+        </div>
 
-      <div className="card">
-        <div className="lbl">✨ Generate from an idea (the AI drafts everything; you can edit it below)</div>
-        <textarea className="field" rows={2} value={idea} onChange={(e) => setIdea(e.target.value)} placeholder="e.g. A fantasy academy where four students keep a dangerous secret" />
-        <div className="row gap center">
-          <button className="btn" onClick={generate} disabled={gen || !idea.trim()}>{gen ? "Generating… (can take a minute)" : "Generate"}</button>
-          <span className="muted tiny">Uses the card type and mode selected here.</span>
-        </div>
-      </div>
 
-      <label className="lbl">Name</label>
-      <input className="field" value={d.name} onChange={(e) => set("name", e.target.value)} />
-      <div className="row gap">
-        <div className="grow">
-          <label className="lbl">Who the AI plays</label>
-          <select className="field" value={d.mode} onChange={(e) => set("mode", e.target.value)}>
-            {Object.entries(MODE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </div>
-        <div className="grow">
-          <label className="lbl">Language</label>
-          <select className="field" value={d.language} onChange={(e) => set("language", e.target.value)}>
-            <option value="">Use my settings</option>
-            <option value="en">English</option>
-            <option value="pt-BR">Português (Brasil)</option>
-            <option value="auto">Same as I write</option>
-          </select>
-        </div>
-      </div>
-      <p className="muted tiny">
-        {d.mode === "gm_world" && "The AI is the Aedo, your game master, and invents places and characters as you play."}
-        {d.mode === "gm_cast" && "The AI is the Aedo, your game master, and runs the cast you define below."}
-        {d.mode === "character" && "The AI plays ONE character (the first one below). The story is about your relationship."}
-      </p>
-      <label className="lbl">Short description (shown in the picker) <DraftButton field="description" card={d} onText={(t) => set("description", t)} /></label>
-      <input className="field" value={d.description} onChange={(e) => set("description", e.target.value)} />
-      <label className="lbl">World / setting <DraftButton field="world" card={d} onText={(t) => set("world", t)} /></label>
-      <textarea className="field" rows={4} value={d.world} onChange={(e) => set("world", e.target.value)} />
-      <label className="lbl">Races or species in this world <HelpTip id="species" /></label>
-      <input className="field" placeholder="Elf, Dwarf, Tiefling (empty = everyone is human)" value={speciesText} onChange={(e) => setSpeciesText(e.target.value)} />
-      {d.mode !== "character" && (<>
-        <label className="lbl">Game rules <DraftButton field="system_rules" card={d} onText={(t) => set("system_rules", t)} /></label>
-        <textarea className="field" rows={5} value={d.system_rules} onChange={(e) => set("system_rules", e.target.value)} />
-      </>)}
-      <label className="lbl">Tone / style <DraftButton field="tone" card={d} onText={(t) => set("tone", t)} /></label>
-      <textarea className="field" rows={2} value={d.tone} onChange={(e) => set("tone", e.target.value)} />
-      <details className="story-frame" open={!!(d.fixed_facts || d.relations || d.secrets || d.known_at_start || d.ending)}>
-        <summary className="lbl">Facts, secrets and the ending <HelpTip id="story_frame" /></summary>
-        <label className="lbl">What the player's character knows from the start</label>
-        <textarea className="field" rows={3} value={d.known_at_start || ""} onChange={(e) => set("known_at_start", e.target.value)}
-          placeholder="Who hired them, the mission, the people they already know… (anything else must be found out in play)" />
-        <label className="lbl">Fixed facts (always true, never contradicted)</label>
-        <textarea className="field" rows={3} value={d.fixed_facts || ""} onChange={(e) => set("fixed_facts", e.target.value)}
-          placeholder="The king is alive but dying. The player was hired by the king's letter. Wren is a young woman…" />
-        <label className="lbl">Family and ties (one per line)</label>
-        <textarea className="field" rows={4} value={d.relations || ""} onChange={(e) => set("relations", e.target.value)}
-          placeholder="Anna Vale + Isa Vale: sisters, Anna is the eldest" />
-        <label className="lbl">Secrets (discovered only through play)</label>
-        <textarea className="field" rows={3} value={d.secrets || ""} onChange={(e) => set("secrets", e.target.value)}
-          placeholder="Who the culprit is, hidden motives, the clues that lead to them…" />
+        <label className="lbl">Name</label>
+        <input className="field" value={d.name} onChange={(e) => set("name", e.target.value)} />
         <div className="row gap">
-          <div>
-            <label className="lbl">Story length</label>
-            <select className="field" value={d.length || "open"} onChange={(e) => set("length", e.target.value)}>
-              <option value="open">Open (no set ending)</option>
-              <option value="one-shot">One-shot (one sitting)</option>
-              <option value="short">Short story</option>
-              <option value="long">Long campaign</option>
+          <div className="grow">
+            <label className="lbl">Who the AI plays</label>
+            <select className="field" value={d.mode} onChange={(e) => set("mode", e.target.value)}>
+              {Object.entries(MODE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </div>
           <div className="grow">
-            <label className="lbl">It ends when…</label>
-            <input className="field" value={d.ending || ""} onChange={(e) => set("ending", e.target.value)}
-              placeholder="the poisoner is accused with proof, or the king dies on the seventh night" />
+            <label className="lbl">Language</label>
+            <select className="field" value={d.language} onChange={(e) => set("language", e.target.value)}>
+              <option value="">Use my settings</option>
+              <option value="en">English</option>
+              <option value="pt-BR">Português (Brasil)</option>
+              <option value="auto">Same as I write</option>
+            </select>
           </div>
         </div>
-      </details>
-      <details className="story-frame" open={!!d.sheet_template}>
-        <summary className="lbl">Character sheet (Status tab) <HelpTip id="sheet_template" /></summary>
-        {/(^|\n)\s*(\*\*|\[)?INFO(\*\*|\])?\s*(\n|$)/.test(d.information?.post_history || "")
-          ? <div className="muted small">This card has its own INFO block in its reminders, and that one is used.</div>
-          : <SheetPicker value={d.sheet_template || ""} onChange={(v) => set("sheet_template", v)} />}
-      </details>
-      <label className="lbl">Opening message <DraftButton field="opening_message" card={d} onText={(t) => set("opening_message", t)} /></label>
-      <textarea className="field" rows={4} value={d.opening_message} onChange={(e) => set("opening_message", e.target.value)} />
-      <StartsEditor starts={d.starts} npcs={d.npcs} onChange={(v) => set("starts", v)}
-        defaultStart={d.default_start} onDefault={(v) => set("default_start", v)} />
-      <PlacesEditor places={d.places} onChange={(v) => set("places", v)} />
-      {d.mode !== "character" && <AdventureEditor cardId={id} adventure={d.adventure} onChange={(v) => set("adventure", v)}
-        onImported={(card) => setD((p) => {
-          const have = new Set(p.npcs.map((n) => n.name.toLowerCase()));
-          return { ...p, adventure: card.data.adventure, opening_message: p.opening_message || card.data.opening_message,
-            npcs: [...p.npcs, ...(card.data.npcs || []).filter((n) => !have.has(n.name.toLowerCase()))] };
-        })} />}
+        <p className="muted tiny">
+          {d.mode === "gm_world" && "The AI is the Aedo, your game master, and invents places and characters as you play."}
+          {d.mode === "gm_cast" && "The AI is the Aedo, your game master, and runs the cast you define below."}
+          {d.mode === "character" && "The AI plays ONE character (the first one below). The story is about your relationship."}
+        </p>
+        <label className="lbl">Short description (shown in the picker) <DraftButton field="description" card={d} onText={(t) => set("description", t)} /></label>
+        <input className="field" value={d.description} onChange={(e) => set("description", e.target.value)} />
+        <label className="lbl">World / setting <DraftButton field="world" card={d} onText={(t) => set("world", t)} /></label>
+        <textarea className="field" rows={4} value={d.world} onChange={(e) => set("world", e.target.value)} />
+        {d.mode !== "character" && (<>
+          <label className="lbl">Game rules <DraftButton field="system_rules" card={d} onText={(t) => set("system_rules", t)} /></label>
+          <textarea className="field" rows={5} value={d.system_rules} onChange={(e) => set("system_rules", e.target.value)} />
+        </>)}
+        <label className="lbl">Tone / style <DraftButton field="tone" card={d} onText={(t) => set("tone", t)} /></label>
+        <textarea className="field" rows={2} value={d.tone} onChange={(e) => set("tone", e.target.value)} />
 
-      {d.mode !== "character" && <CompanionsEditor cardId={id} npcs={d.npcs} onChange={(v) => set("npcs", v)} />}
 
-      <div className="section-title">{d.mode === "character" ? "The character" : "Characters (NPCs)"} <span className="muted tiny">({d.npcs.filter((n) => !n.companion).length})</span></div>
-      <PicturesFolder cardId={id} npcs={d.npcs} onApplied={(card) => {
-        const pics = Object.fromEntries((card.data.npcs || []).map((n) => [n.name, n.portraits]));
-        setD((p) => {
-          const have = new Set(p.npcs.map((n) => n.name));
-          const added = (card.data.npcs || []).filter((n) => !have.has(n.name)); // "＋ Add as a new character"
-          return { ...p, npcs: [...p.npcs.map((n) => (pics[n.name] ? { ...n, portraits: pics[n.name] } : n)), ...added] };
-        });
-      }} />
-      <FillCharacters cardId={id} npcs={d.npcs} onFilled={(card) => {
-        const by = Object.fromEntries((card.data.npcs || []).map((n) => [n.name, n]));
-        setD((p) => ({ ...p, npcs: p.npcs.map((n) => (by[n.name] ? { ...n, appearance: by[n.name].appearance, personality: by[n.name].personality, speech_style: by[n.name].speech_style } : n)) }));
-      }} />
-      {d.npcs.length > 8 && <div className="row gap center"><input className="field grow" placeholder="Find a character…" value={npcFilter} onChange={(e) => setNpcFilter(e.target.value)} /></div>}
-      {d.npcs.map((n, i) => (n.companion || (npcFilter && !n.name.toLowerCase().includes(npcFilter.toLowerCase()))) ? null : (
-        <div className="card" key={i}>
-          <div className="row gap center">
-            <input className="field grow" placeholder="Name" value={n.name} onChange={(e) => setNpc(i, "name", e.target.value)} />
-            <label className="small">Relationship</label>
-            <input className="field num" style={{ width: 64 }} value={n.relationship ?? 0} onChange={(e) => setNpc(i, "relationship", parseInt(e.target.value, 10) || 0)} />
-            <button className="icon-btn" onClick={() => set("npcs", d.npcs.filter((_, j) => j !== i))}>✕</button>
+
+        <label className="lbl">Opening message <DraftButton field="opening_message" card={d} onText={(t) => set("opening_message", t)} /></label>
+        <textarea className="field" rows={4} value={d.opening_message} onChange={(e) => set("opening_message", e.target.value)} />
+      </details>
+
+      <details className="card-section">
+        <summary>Characters</summary>
+        <div className="section-title">{d.mode === "character" ? "The character" : "Characters (NPCs)"} <span className="muted tiny">({d.npcs.length})</span></div>
+        <PicturesFolder cardId={id} npcs={d.npcs} onApplied={(card) => {
+          const pics = Object.fromEntries((card.data.npcs || []).map((n) => [n.name, n.portraits]));
+          setD((p) => {
+            const have = new Set(p.npcs.map((n) => n.name));
+            const added = (card.data.npcs || []).filter((n) => !have.has(n.name)); // "＋ Add as a new character"
+            return { ...p, npcs: [...p.npcs.map((n) => (pics[n.name] ? { ...n, portraits: pics[n.name] } : n)), ...added] };
+          });
+        }} />
+        <FillCharacters cardId={id} npcs={d.npcs} onFilled={(card) => {
+          const by = Object.fromEntries((card.data.npcs || []).map((n) => [n.name, n]));
+          setD((p) => ({ ...p, npcs: p.npcs.map((n) => (by[n.name] ? { ...n, appearance: by[n.name].appearance, personality: by[n.name].personality, speech_style: by[n.name].speech_style } : n)) }));
+        }} />
+        {d.npcs.length > 8 && <div className="row gap center"><input className="field grow" placeholder="Find a character…" value={npcFilter} onChange={(e) => setNpcFilter(e.target.value)} /></div>}
+        {d.npcs.map((n, i) => (npcFilter && !n.name.toLowerCase().includes(npcFilter.toLowerCase())) ? null : (
+          <div className="card" key={i}>
+            <div className="row gap center">
+              <input className="field grow" placeholder="Name" value={n.name} onChange={(e) => setNpc(i, "name", e.target.value)} />
+              <label className="small">Relationship</label>
+              <input className="field num" style={{ width: 64 }} value={n.relationship ?? 0} onChange={(e) => setNpc(i, "relationship", parseInt(e.target.value, 10) || 0)} />
+              <button className="icon-btn" onClick={() => set("npcs", d.npcs.filter((_, j) => j !== i))}>✕</button>
+            </div>
+            <textarea className="field" rows={2} placeholder="Description / history" value={n.description || ""} onChange={(e) => setNpc(i, "description", e.target.value)} />
+            <textarea className="field" rows={2} placeholder="Personality" value={n.personality || ""} onChange={(e) => setNpc(i, "personality", e.target.value)} />
+            <input className="field" placeholder="Speech style (how they talk)" value={n.speech_style || ""} onChange={(e) => setNpc(i, "speech_style", e.target.value)} />
+            <div className="lbl">Looks <HelpTip id="appearance" /></div>
+            <div className="looks-grid">
+              {LOOKS.map(([key, label]) => (
+                <input key={key} className="field" placeholder={label} value={(n.appearance || {})[key] || ""} onChange={(e) => setLook(i, key, e.target.value)} />
+              ))}
+            </div>
+            <details className="npc-pics" open={d.npcs.length <= 6}>
+              <summary className="small">🖼 Pictures and moods (one picture per mood) {(n.portraits?.default || n.portraits?.moods?.length) ? <span className="muted tiny">({(n.portraits.moods || []).length} moods)</span> : <span className="muted tiny">(none)</span>} <HelpTip id="portraits" /></summary>
+              <MoodEditor portraits={n.portraits} compact onChange={(v) => setNpc(i, "portraits", v)} />
+            </details>
+            <label className="check small"><input type="checkbox" checked={n.in_prompt !== false} onChange={(e) => setNpc(i, "in_prompt", e.target.checked)} />
+              Profile always in the prompt <HelpTip id="in_prompt" /></label>
+            {(d.starts || []).length > 0 && (
+              <label className="row gap center small">Appears in
+                <select value={n.route || ""} onChange={(e) => setNpc(i, "route", e.target.value)} title="A character of one route only (like the cult's students) never shows up in the card's other routes">
+                  <option value="">every route</option>
+                  <option value="default">{`${d.default_start?.name || "the default start"} only`}</option>
+                  {d.starts.map((st) => <option key={st.id || st.name} value={st.id || st.name}>{`${st.name} only`}</option>)}
+                </select>
+              </label>
+            )}
           </div>
-          <textarea className="field" rows={2} placeholder="Description / history" value={n.description || ""} onChange={(e) => setNpc(i, "description", e.target.value)} />
-          <textarea className="field" rows={2} placeholder="Personality" value={n.personality || ""} onChange={(e) => setNpc(i, "personality", e.target.value)} />
-          <input className="field" placeholder="Speech style (how they talk)" value={n.speech_style || ""} onChange={(e) => setNpc(i, "speech_style", e.target.value)} />
-          <div className="lbl">Looks <HelpTip id="appearance" /></div>
-          <div className="looks-grid">
-            {LOOKS.map(([key, label]) => (
-              <input key={key} className="field" placeholder={label} value={(n.appearance || {})[key] || ""} onChange={(e) => setLook(i, key, e.target.value)} />
-            ))}
-          </div>
-          <details className="npc-pics" open={d.npcs.length <= 6}>
-            <summary className="small">🖼 Pictures and moods (one picture per mood) {(n.portraits?.default || n.portraits?.moods?.length) ? <span className="muted tiny">({(n.portraits.moods || []).length} moods)</span> : <span className="muted tiny">(none)</span>} <HelpTip id="portraits" /></summary>
-            <MoodEditor portraits={n.portraits} compact onChange={(v) => setNpc(i, "portraits", v)} />
-          </details>
-          <label className="check small"><input type="checkbox" checked={n.in_prompt !== false} onChange={(e) => setNpc(i, "in_prompt", e.target.checked)} />
-            Profile always in the prompt <HelpTip id="in_prompt" /></label>
-          {(d.starts || []).length > 0 && (
-            <label className="row gap center small">Appears in
-              <select value={n.route || ""} onChange={(e) => setNpc(i, "route", e.target.value)} title="A character of one route only (like the cult's students) never shows up in the card's other routes">
-                <option value="">every route</option>
-                <option value="default">{`${d.default_start?.name || "the default start"} only`}</option>
-                {d.starts.map((st) => <option key={st.id || st.name} value={st.id || st.name}>{`${st.name} only`}</option>)}
+        ))}
+        <button className="btn small" onClick={() => set("npcs", [...d.npcs, { name: "", description: "", personality: "", speech_style: "", relationship: 0, appearance: {} }])}>＋ Add character</button>
+
+      </details>
+
+      <details className="card-section">
+        <summary>World</summary>
+        <label className="lbl">Races or species in this world <HelpTip id="species" /></label>
+        <input className="field" placeholder="Elf, Dwarf, Tiefling (empty = everyone is human)" value={speciesText} onChange={(e) => setSpeciesText(e.target.value)} />
+        <details className="story-frame" open={!!(d.fixed_facts || d.relations || d.secrets || d.known_at_start || d.ending)}>
+          <summary className="lbl">Facts, secrets and the ending <HelpTip id="story_frame" /></summary>
+          <label className="lbl">What the player's character knows from the start</label>
+          <textarea className="field" rows={3} value={d.known_at_start || ""} onChange={(e) => set("known_at_start", e.target.value)}
+            placeholder="Who hired them, the mission, the people they already know… (anything else must be found out in play)" />
+          <label className="lbl">Fixed facts (always true, never contradicted)</label>
+          <textarea className="field" rows={3} value={d.fixed_facts || ""} onChange={(e) => set("fixed_facts", e.target.value)}
+            placeholder="The king is alive but dying. The player was hired by the king's letter. Wren is a young woman…" />
+          <label className="lbl">Family and ties (one per line)</label>
+          <textarea className="field" rows={4} value={d.relations || ""} onChange={(e) => set("relations", e.target.value)}
+            placeholder="Anna Vale + Isa Vale: sisters, Anna is the eldest" />
+          <label className="lbl">Secrets (discovered only through play)</label>
+          <textarea className="field" rows={3} value={d.secrets || ""} onChange={(e) => set("secrets", e.target.value)}
+            placeholder="Who the culprit is, hidden motives, the clues that lead to them…" />
+          <div className="row gap">
+            <div>
+              <label className="lbl">Story length</label>
+              <select className="field" value={d.length || "open"} onChange={(e) => set("length", e.target.value)}>
+                <option value="open">Open (no set ending)</option>
+                <option value="one-shot">One-shot (one sitting)</option>
+                <option value="short">Short story</option>
+                <option value="long">Long campaign</option>
               </select>
-            </label>
-          )}
-        </div>
-      ))}
-      <button className="btn small" onClick={() => set("npcs", [...d.npcs, { name: "", description: "", personality: "", speech_style: "", relationship: 0, appearance: {} }])}>＋ Add character</button>
-
-      <RulebookPicker attached={d.rulebooks || []} onChange={(v) => set("rulebooks", v)} />
-      <InformationEditor info={d.information} onChange={(v) => set("information", v)} />
-      <CompileCard description={d.information?.description} value={d.compiled} onChange={(v) => set("compiled", v)} />
-      <LorebookEditor book={d.lorebook} onChange={(v) => set("lorebook", v)} />
-      <CalendarEditor value={d.calendar} onChange={(v) => set("calendar", v)} />
-      <PowersEditor card={d} onChange={(patch) => setD((p) => ({ ...p, ...patch }))} />
-      <SystemsEditor cardId={id} systems={d.systems} onChange={(v) => set("systems", v)} />
-      <div className="row gap center">
-        <label className="small">Money is called <HelpTip id="currency" /></label>
-        <input className="field" style={{ width: 140 }} value={d.currency || "gold"} onChange={(e) => set("currency", e.target.value)} />
-      </div>
-
-      <SkillPicker attached={d.skills.attached} onChange={(a) => set("skills", { attached: a })} cardText={cardText} />
-
-      <details>
-        <summary className="muted small">Advanced: what the AI tracks on this card</summary>
-        <div className="set-row">
-          <div className="set-label">What the AI tracks <HelpTip id="tracker" /><div className="muted tiny">Empty = the default of the card type</div></div>
-          <div className="set-control">
-            <select className="field" value={d.features.tracker || ""} onChange={(e) => setFeature("tracker", e.target.value)}>
-              <option value="">Default for {KIND_LABELS[d.kind]}</option>
-              <option value="off">Nothing</option>
-              <option value="lite">Light (relationships, characters, memories)</option>
-              <option value="full">Full (also HP, gold, items, quests)</option>
-            </select>
+            </div>
+            <div className="grow">
+              <label className="lbl">It ends when…</label>
+              <input className="field" value={d.ending || ""} onChange={(e) => set("ending", e.target.value)}
+                placeholder="the poisoner is accused with proof, or the king dies on the seventh night" />
+            </div>
           </div>
+        </details>
+        <PlacesEditor places={d.places} onChange={(v) => set("places", v)} />
+        <LorebookEditor book={d.lorebook} onChange={(v) => set("lorebook", v)} />
+        <CalendarEditor value={d.calendar} onChange={(v) => set("calendar", v)} />
+        <div className="row gap center">
+          <label className="small">Money is called <HelpTip id="currency" /></label>
+          <input className="field" style={{ width: 140 }} value={d.currency || "gold"} onChange={(e) => set("currency", e.target.value)} />
         </div>
-        <div className="set-row">
-          <div className="set-label">INFO status block <HelpTip id="status_by" /></div>
-          <div className="set-control">
-            <select className="field" value={d.features.status_by || ""} onChange={(e) => setFeature("status_by", e.target.value)}>
-              <option value="">Kept by the app (default)</option>
-              <option value="ai">Written by the AI</option>
-            </select>
-          </div>
-        </div>
-        <div className="set-row">
-          <div className="set-label">Track every N replies <HelpTip id="tracker_interval" /></div>
-          <div className="set-control">
-            <select className="field" value={d.features.tracker_interval || ""} onChange={(e) => setFeature("tracker_interval", e.target.value ? parseInt(e.target.value, 10) : "")}>
-              <option value="">Default for {KIND_LABELS[d.kind]}</option>
-              {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n === 1 ? "Every reply" : `Every ${n} replies`}</option>)}
-            </select>
-          </div>
-        </div>
+
+        <PowersEditor card={d} onChange={(patch) => setD((p) => ({ ...p, ...patch }))} />
       </details>
 
-      <details>
-        <summary className="muted small">Starting character sheet (advanced, JSON)</summary>
-        <textarea className="field mono" rows={10} value={playerJson} onChange={(e) => setPlayerJson(e.target.value)} />
+      <details className="card-section">
+        <summary>Scenes and routes</summary>
+        <StartsEditor starts={d.starts} npcs={d.npcs} onChange={(v) => set("starts", v)}
+          defaultStart={d.default_start} onDefault={(v) => set("default_start", v)} />
+      </details>
+
+      <details className="card-section">
+        <summary>Advanced</summary>
+        <InformationEditor info={d.information} onChange={(v) => set("information", v)} />
+        <CompileCard description={d.information?.description} value={d.compiled} onChange={(v) => set("compiled", v)} />
+        <RulebookPicker attached={d.rulebooks || []} onChange={(v) => set("rulebooks", v)} />
+        <details className="story-frame" open={!!d.sheet_template}>
+          <summary className="lbl">Character sheet (Status tab) <HelpTip id="sheet_template" /></summary>
+          {/(^|\n)\s*(\*\*|\[)?INFO(\*\*|\])?\s*(\n|$)/.test(d.information?.post_history || "")
+            ? <div className="muted small">This card has its own INFO block in its reminders, and that one is used.</div>
+            : <SheetPicker value={d.sheet_template || ""} onChange={(v) => set("sheet_template", v)} />}
+        </details>
+        <SystemsEditor cardId={id} systems={d.systems} onChange={(v) => set("systems", v)} />
+        <SkillPicker attached={d.skills.attached} onChange={(a) => set("skills", { attached: a })} cardText={cardText} />
+        <details>
+          <summary className="muted small">Advanced: what the AI tracks on this card</summary>
+          <div className="set-row">
+            <div className="set-label">What the AI tracks <HelpTip id="tracker" /><div className="muted tiny">Empty = the default of the card type</div></div>
+            <div className="set-control">
+              <select className="field" value={d.features.tracker || ""} onChange={(e) => setFeature("tracker", e.target.value)}>
+                <option value="">Default for {KIND_LABELS[d.kind]}</option>
+                <option value="off">Nothing</option>
+                <option value="lite">Light (relationships, characters, memories)</option>
+                <option value="full">Full (also HP, gold, items, quests)</option>
+              </select>
+            </div>
+          </div>
+          <div className="set-row">
+            <div className="set-label">INFO status block <HelpTip id="status_by" /></div>
+            <div className="set-control">
+              <select className="field" value={d.features.status_by || ""} onChange={(e) => setFeature("status_by", e.target.value)}>
+                <option value="">Kept by the app (default)</option>
+                <option value="ai">Written by the AI</option>
+              </select>
+            </div>
+          </div>
+          <div className="set-row">
+            <div className="set-label">Track every N replies <HelpTip id="tracker_interval" /></div>
+            <div className="set-control">
+              <select className="field" value={d.features.tracker_interval || ""} onChange={(e) => setFeature("tracker_interval", e.target.value ? parseInt(e.target.value, 10) : "")}>
+                <option value="">Default for {KIND_LABELS[d.kind]}</option>
+                {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n === 1 ? "Every reply" : `Every ${n} replies`}</option>)}
+              </select>
+            </div>
+          </div>
+        </details>
+        <details>
+          <summary className="muted small">Starting character sheet (advanced, JSON)</summary>
+          <textarea className="field mono" rows={10} value={playerJson} onChange={(e) => setPlayerJson(e.target.value)} />
+        </details>
       </details>
 
       {error && <div className="error-text small">{error}</div>}

@@ -80,11 +80,6 @@ export const api = {
     if (!res.ok) throw new Error(await errorMessage(res));
     return res.json();
   },
-  combatDefaults: (id, system) => request("GET", `/api/conversations/${id}/combat/defaults?system=${system}`),
-  combatSuggest: (id, system) => request("POST", `/api/conversations/${id}/combat/suggest`, { system }),
-  paintSceneMap: (id, kind = "", scene = "") => request("POST", `/api/conversations/${id}/adventure/paint-map`, { kind, scene }),
-  combatPaintMap: (id, kind = "") => request("POST", `/api/conversations/${id}/combat/paint-map`, { kind }),
-  combatEdit: (id, cid, patch) => request("PATCH", `/api/conversations/${id}/combat/${cid}`, patch),
   paintScene: (convId, messageId, reroll = false) => request("POST", `/api/conversations/${convId}/messages/${messageId}/scene-picture`, { reroll }),
   engine: () => request("GET", "/api/engine"),
   engineModels: () => request("GET", "/api/engine/models"),
@@ -108,27 +103,7 @@ export const api = {
   closeCanto: (id, title) => request("POST", `/api/conversations/${id}/cantos/close`, { title }),
   renameCanto: (id, title) => request("PATCH", `/api/cantos/${id}`, { title }),
   recap: (id) => request("POST", `/api/conversations/${id}/recap`),
-  async importAdventure(cardId, body, part = "", filename = "") {
-    const qs = new URLSearchParams({ part, filename }).toString();
-    const res = await fetch(`/api/scenarios/${cardId}/adventure/import?${qs}`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body });
-    if (!res.ok) throw new Error(await errorMessage(res));
-    return res.json();
-  },
-  adventureScene: (id, scene) => request("POST", `/api/conversations/${id}/adventure/scene`, { scene }),
-  adventureNoFight: (id, scene) => request("POST", `/api/conversations/${id}/adventure/no-fight`, { scene }),
-  adventureXp: (id, scene) => request("POST", `/api/conversations/${id}/adventure/xp`, { scene }),
-  bestiary: () => request("GET", "/api/bestiary"),
-  bestiaryFind: (name) => request("GET", `/api/bestiary/find?name=${encodeURIComponent(name)}`),
-  bestiarySave: (monster, oldId = "") => request("POST", "/api/bestiary", { monster, old_id: oldId }),
-  bestiaryDelete: (id) => request("DELETE", `/api/bestiary/${id.split("/").map(encodeURIComponent).join("/")}`),
-  bestiaryOpen: (book = "") => request("POST", "/api/bestiary/open", { book }),
-  async bestiaryImport(body, replace = false, book = "") {
-    const res = await fetch(`/api/bestiary/import?replace=${replace ? "true" : "false"}&book=${encodeURIComponent(book)}`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body });
-    if (!res.ok) throw new Error(await errorMessage(res));
-    return res.json();
-  },
   sheetTemplates: () => request("GET", "/api/sheet-templates"),
-  saveCompanions: (scenarioId, companions) => request("POST", `/api/scenarios/${scenarioId}/companions`, { companions }),
   findSystems: (scenarioId) => request("POST", `/api/scenarios/${scenarioId}/systems/find`),
   trySystems: (scenarioId, body) => request("POST", `/api/scenarios/${scenarioId}/systems/try`, body),
   changeSystems: (convId, body) => request("POST", `/api/conversations/${convId}/systems`, body),
@@ -184,11 +159,6 @@ export const api = {
   addMusicLink: (body) => request("POST", "/api/music", body),
   updateMusic: (id, body) => request("PATCH", `/api/music/${id}`, body),
   deleteMusic: (id) => request("DELETE", `/api/music/${id}`),
-  maps: () => request("GET", "/api/maps"),
-  generateMap: (body) => request("POST", "/api/maps/generate", body),
-  createMap: (body) => request("POST", "/api/maps", body),
-  updateMap: (id, body) => request("PUT", `/api/maps/${id}`, body),
-  deleteMap: (id) => request("DELETE", `/api/maps/${id}`),
   rulebooks: () => request("GET", "/api/rulebooks"),
   async uploadRulebook(file, name, system) {
     const qs = new URLSearchParams({ name, system, filename: file.name });
@@ -223,28 +193,6 @@ export const api = {
   createConversation: (body) => request("POST", "/api/conversations", body),
   renameConversation: (id, title) => request("PATCH", `/api/conversations/${id}`, { title }),
   deleteConversation: (id) => request("DELETE", `/api/conversations/${id}`),
-  combatMove: (id, x, y) => request("POST", `/api/conversations/${id}/combat`, { action: "move", x, y }),
-  draftCompanions: (cardId) => request("POST", `/api/scenarios/${cardId}/companions/draft`, {}),
-  librarySearch: (type, q, edition, category = "", hidden = false, cls = "", maxLevel = -1) => request("GET", `/api/library/5e?type=${encodeURIComponent(type)}&q=${encodeURIComponent(q || "")}&edition=${edition}${category ? `&category=${category}` : ""}${hidden ? "&hidden=true" : ""}${cls ? `&cls=${encodeURIComponent(cls)}` : ""}${maxLevel >= 0 ? `&max_level=${maxLevel}` : ""}`),
-  characterStarting: (id, who = "") => request("GET", `/api/conversations/${id}/character/starting${who ? `?who=${encodeURIComponent(who)}` : ""}`),
-  libraryChoices: () => request("GET", "/api/library/5e/choices"),
-  saveLibraryChoices: (choices) => request("PUT", "/api/library/5e/choices", choices),
-  libraryEntry: (type, source, name) => request("GET", `/api/library/5e/entry?type=${encodeURIComponent(type)}&source=${encodeURIComponent(source)}&name=${encodeURIComponent(name)}`),
-  libraryStatus: () => request("GET", "/api/library/5e/status"),
-  libraryReload: () => request("POST", "/api/library/5e/reload", {}),
-  character5e: (id, who = "") => request("GET", `/api/conversations/${id}/character${who ? `?who=${encodeURIComponent(who)}` : ""}`),
-  changeCharacter5e: (id, change, who = "") => request("PATCH", `/api/conversations/${id}/character${who ? `?who=${encodeURIComponent(who)}` : ""}`, { change }),
-  builder5e: (id, who = "") => request("GET", `/api/conversations/${id}/character/builder${who ? `?who=${encodeURIComponent(who)}` : ""}`),
-  levelUpPlan: (id, who = "") => request("GET", `/api/conversations/${id}/character/levelup${who ? `?who=${encodeURIComponent(who)}` : ""}`),
-  characterLevels: (id, who = "") => request("GET", `/api/conversations/${id}/character/levels${who ? `?who=${encodeURIComponent(who)}` : ""}`),
-  levelUp: (id, answers, who = "") => request("POST", `/api/conversations/${id}/character/levelup${who ? `?who=${encodeURIComponent(who)}` : ""}`, { answers }),
-  autoParty5e: (id, body = {}) => request("POST", `/api/conversations/${id}/character/party/auto`, body),
-  libraryDetails: (type, source, name) => request("GET", `/api/library/5e/details?type=${encodeURIComponent(type)}&source=${encodeURIComponent(source)}&name=${encodeURIComponent(name)}`),
-  combatOptions: (id) => request("GET", `/api/conversations/${id}/combat/options`),
-  combatDescribe: (id, text) => request("POST", `/api/conversations/${id}/combat`, { action: "describe", text }),
-  combatStep: (id, body) => request("POST", `/api/conversations/${id}/combat`, { action: "step", ...body }),
-  combatAuto: (id, key, on) => request("POST", `/api/conversations/${id}/combat`, { action: "auto", key, on }),
-  convertCharacter5e: (id) => request("POST", `/api/conversations/${id}/character/convert`, {}),
   restartConversation: (id, keep) => request("POST", `/api/conversations/${id}/restart`, { keep }),
   refreshFromCard: (id) => request("POST", `/api/conversations/${id}/refresh-card`, {}),
   undo: (id) => request("POST", `/api/conversations/${id}/undo`),

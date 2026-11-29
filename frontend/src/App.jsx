@@ -9,10 +9,7 @@ import SettingsModal from "./components/SettingsModal.jsx";
 import SkillsModal from "./components/SkillsModal.jsx";
 import RulebooksModal from "./components/RulebooksModal.jsx";
 import ModelsModal, { FirstModel } from "./components/ModelsModal.jsx";
-import BestiaryModal from "./components/BestiaryModal.jsx";
 import Lightbox from "./components/Lightbox.jsx";
-import EngineStrip from "./components/EngineStrip.jsx";
-import Library from "./components/Library.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import Home from "./components/Home.jsx";
 import MuseModal from "./components/MuseModal.jsx";
@@ -20,7 +17,7 @@ import { RecapView } from "./components/Cantos.jsx";
 import Tour from "./components/Tour.jsx";
 import { JukeboxModal, JukeboxPlayer } from "./components/Jukebox.jsx";
 import ScenarioModal from "./components/ScenarioModal.jsx";
-import { KIND_LABELS, MODE_LABELS, SYSTEM_LABELS } from "./utils.js";
+import { KIND_LABELS, MODE_LABELS } from "./utils.js";
 
 const VIEW_DEFAULTS = { fontSize: 16, wide: false, compact: false, follow: false, panelWidth: 372, portraits: "full",
   sideCollapsed: false, panelHidden: false,
@@ -94,10 +91,8 @@ export default function App() {
   const [theme, setTheme] = useState(initialTheme);
   const [convs, setConvs] = useState([]);
   const [activeId, setActiveId] = useState(null);
-  const [openBuilder, setOpenBuilder] = useState(false);
-  const [homeView, setHomeViewState] = useState(() => { try { return localStorage.getItem("caliope.home") || "hub"; } catch { return "hub"; } });
+  const [homeView, setHomeViewState] = useState(() => { try { const v = localStorage.getItem("caliope.home"); return v === "games" || v === "settings" ? v : "hub"; } catch { return "hub"; } });
   const setHomeView = (v) => { setHomeViewState(v); try { localStorage.setItem("caliope.home", v); } catch { /* ignore */ } };
-  const [libraryType, setLibraryType] = useState("spell");
   const goHome = (v = "hub") => { if (busy) return; setActiveId(null); setGame(null); localStorage.removeItem("activeConv"); setHomeView(v); }; // a new game made with "Build with the 5e builder"
   const [game, setGame] = useState(null); // {conversation, messages, state, npcs, memory_count}
   const [stream, setStream] = useState(null); // {text, phase, context}
@@ -129,8 +124,6 @@ export default function App() {
   // The narration voice: one reply at a time; clicking 🔊 on the reply that is playing stops it.
   const audioRef = useRef(null);
   const lastReplyRef = useRef(null);
-  const fightRef = useRef(null);
-  const startFightRef = useRef(null);
   const [speaking, setSpeaking] = useState(null);
   const playVoice = (messageId) => {
     if (audioRef.current) { audioRef.current.pause(); audioRef.current = null; }
@@ -234,7 +227,10 @@ export default function App() {
         break;
       case "context":
         setStream((s) => (s ? { ...s, context: ev } : s));
-        setLastContext({ skills: ev.skills || [], memories: ev.memories || [], rules: ev.rules || [] });
+        setLastContext({ skills: ev.skills || [], memories: ev.memories || [], rules: ev.rules || [], budget: ev.debug || null });
+        break;
+      case "progress":
+        setStream((s) => (s ? { ...s, progress: ev.progress } : s));
         break;
       case "token":
         bufferRef.current += ev.text;
@@ -242,7 +238,6 @@ export default function App() {
         break;
       case "assistant_message":
         lastReplyRef.current = ev.message.id;
-        fightRef.current = ev.message.meta?.fight || null; // a fight broke out: it starts by itself after the reply
         if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = 0; }
         bufferRef.current = "";
         setGame((g) => (g ? { ...g, messages: [...g.messages, ev.message] } : g));
@@ -303,36 +298,13 @@ export default function App() {
       await reloadGame();
       refreshConvs();
       refreshHealth();
-      const fight = fightRef.current;
-      fightRef.current = null;
-      if (fight) api.settings().then((st) => { if (st.auto_fight === true) setTimeout(() => startFightRef.current?.(fight), 30); }).catch(() => {});
     }
   }
 
   const send = (text) => runTurn(`/api/conversations/${activeRef.current}/chat`, { content: text });
   const regenerate = () => runTurn(`/api/conversations/${activeRef.current}/regenerate`, {});
-  const combatAction = (body) => runTurn(`/api/conversations/${activeRef.current}/combat`, body);
-  const combatEdit = async (cid, patch) => {
-    try { const state = await api.combatEdit(activeId, cid, patch); setGame((g) => (g ? { ...g, state } : g)); } catch (e) { setError(e.message); }
-  };
-  const startSceneFight = async (fight) => { // ⚔ under a reply: the scene's enemies, on the adventure's map when it has one
-    try {
-      const r = await api.combatSuggest(activeRef.current, "d20");
-      const b = r.battle;
-      setPanelOpen(true); setTab("combat");
-      combatAction({ action: "start", system: "d20", enemies: r.enemies, scene: fight.scene,
-        grid: b ? { w: b.w, h: b.h } : { w: 12, h: 8 },
-        map: b ? { tiles: b.tiles || [], background: b.background, name: b.name, geom: b.geom, fog: b.fog, painted: !!b.painted } : undefined,
-        near: b?.near || undefined });
-    } catch (e) { setError(e.message); }
-  };
-  startFightRef.current = startSceneFight;
-  const noSceneFight = async (fight) => {
-    try { const r = await api.adventureNoFight(activeRef.current, fight.scene); setGame((g) => (g ? { ...g, state: r.state } : g)); } catch (e) { setError(e.message); }
-  };
   const buyOffer = (messageId, index) => runTurn(`/api/conversations/${activeRef.current}/buy`, { message_id: messageId, index, qty: 1 });
   const usePower = (id) => runTurn(`/api/conversations/${activeRef.current}/ability`, { ability: id });
-  const useFeature5e = (name, amount) => runTurn(`/api/conversations/${activeRef.current}/character/use`, { name, ...(amount ? { amount } : {}) });
   const restNow = (kind) => runTurn(`/api/conversations/${activeRef.current}/rest`, { kind });
   const payGold = (body) => runTurn(`/api/conversations/${activeRef.current}/pay`, body);
   const rollCheck = (messageId, index, mode) => runTurn(`/api/conversations/${activeRef.current}/check`, { message_id: messageId, index, mode });
@@ -445,16 +417,14 @@ export default function App() {
   };
 
   // --- conversations -------------------------------------------------------
-  const startGame = async (scenarioId, { open_builder: openB, ...opts } = {}) => {
+  const startGame = async (scenarioId, opts = {}) => {
     const data = await api.createConversation({ scenario_id: scenarioId, ...opts });
-    setOpenBuilder(!!openB);
     setModal(null);
     setActiveId(data.conversation.id);
     localStorage.setItem("activeConv", String(data.conversation.id));
     setGame(data);
     setLastContext(null);
-    setTab(openB ? "sheet" : data.features?.panels?.[0] || "sheet");
-    if (openB) setPanelOpen(true);
+    setTab("sheet");
     refreshConvs();
   };
 
@@ -471,7 +441,7 @@ export default function App() {
       setActiveId(data.conversation.id);
       localStorage.setItem("activeConv", String(data.conversation.id));
       setGame(data); setLastContext(null); setError("");
-      setTab(data.features?.panels?.[0] || "sheet");
+      setTab("sheet");
       refreshConvs();
     } catch (e) { setError(e.message); }
   };
@@ -509,7 +479,6 @@ export default function App() {
 
   const online = health?.llm?.ok;
   const scenario = game?.conversation?.scenario;
-  const sceneName = (scenario?.adventure?.scenes || []).find((x) => x.id === game?.state?.adventure?.scene)?.name || "";
 
   return (
     <div className={`app ${view.wide ? "wide" : ""} ${view.compact ? "compact" : ""}`}
@@ -518,9 +487,9 @@ export default function App() {
       data-story-colors={view.storyColors === false ? "off" : "on"}>
       <Sidebar
         convs={convs} activeId={activeId} onSelect={(id) => !busy && openConversation(id)} onNew={() => { setMenuInit(null); setModal("new"); }}
-        onHome={() => goHome("hub")} onGames={() => goHome("games")} onLibraryHome={() => goHome("library")}
+        onHome={() => goHome("hub")} onGames={() => goHome("games")}
         lastGame={convs[0]} onContinue={() => convs[0] && !busy && openConversation(convs[0].id)}
-        onRename={renameConv} onRestart={restartConv} onRefresh={refreshConv} onDelete={deleteConv} onSkills={() => setModal("skills")} onRulebooks={() => setModal("rulebooks")} onBestiary={() => setModal("bestiary")} onLibrary={() => setModal("library")} onModels={() => openModels()} onMuse={() => setModal("muse")} onSettings={() => setModal("settings")}
+        onRename={renameConv} onRestart={restartConv} onRefresh={refreshConv} onDelete={deleteConv} onSkills={() => setModal("skills")} onRulebooks={() => setModal("rulebooks")} onModels={() => openModels()} onMuse={() => setModal("muse")} onSettings={() => setModal("settings")}
         health={health} theme={theme} onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
         collapsed={view.sideCollapsed} onCollapse={setSideCollapsed}
       />
@@ -533,10 +502,9 @@ export default function App() {
               <div className="grow">
                 <div className="top-title" title={game.conversation.title}>{game.conversation.title}</div>
                 <div className="muted small top-sub" title={`${scenario?.name || ""} · ${MODE_LABELS[scenario?.mode] || ""}`}>
-                  {`${scenario?.name || ""} · ${SYSTEM_LABELS[scenario?.system] || KIND_LABELS[game.features?.kind] || MODE_LABELS[scenario?.mode] || ""}`}
+                  {`${scenario?.name || ""} · ${KIND_LABELS[game.features?.kind] || MODE_LABELS[scenario?.mode] || ""}`}
                 </div>
               </div>
-              {sceneName && <span className="chip" title="The adventure's current scene">{`📍 ${sceneName}`}</span>}
               {(game.state?.date_label || game.state?.time) && <span className="chip" title="In-story date and time (kept by the app)">
                 {`📅 ${game.state.date_label || game.state.time}${game.state.weather ? ` · ${game.state.weather}` : ""}`}</span>}
               {!online && <button className="btn small danger" onClick={() => setModal("settings")}>Model offline</button>}
@@ -551,12 +519,11 @@ export default function App() {
               <button className="btn small" onClick={undo} disabled={busy} title="Remove the last exchange">↶<span className="btn-label"> Undo</span></button>
               <button className="btn small" onClick={() => restartConv(game.conversation)} disabled={busy} title="Start this game over from the opening (same character, HP full)">↺<span className="btn-label"> Restart</span></button>
             </div>
-            <EngineStrip game={game} />
             <ErrorBoundary label="The story" resetKey={game.conversation.id}><Chat game={game} stream={stream} busy={busy} error={error} lastContext={lastContext}
               onSend={send} onStop={stop} onRegenerate={regenerate} onContinue={continueReply} onDismissError={() => setError("")}
               onEdit={editMessage} onResend={resendMessage} onRewind={rewindTo} onFork={forkAt} onSheet={sheetFrom} onEpilogue={writeEpilogue}
               follow={view.follow} portraitStyle={view.portraits} searchOpen={searchOpen}
-              scenePictures={scenePictures} onPaint={paintScene} onCheck={rollCheck} onBuy={buyOffer} onFight={startSceneFight} onNoFight={noSceneFight}
+              scenePictures={scenePictures} onPaint={paintScene} onCheck={rollCheck} onBuy={buyOffer}
               voiceOn={!!voice.name} speaking={speaking} onSpeak={playVoice} onCloseSearch={() => setSearchOpen(false)} /></ErrorBoundary>
           </>
         ) : (
@@ -564,7 +531,7 @@ export default function App() {
             <div className="row gap center welcome-head">
               <img className="welcome-dice small" src="/favicon.png" alt="" />
               <div className="grow"><h1 className="brand-name">Calíope</h1>
-                <p className="muted small">Roleplay and tabletop adventures that run entirely on your PC. No tokens, no limits, and it remembers everything.</p></div>
+                <p className="muted small">Roleplay that runs entirely on your PC. No tokens, no limits, and it remembers everything.</p></div>
             </div>
             <div className="welcome-rule" aria-hidden="true"><span>✦</span></div>
             {!online && <FirstModel onOpen={(init) => { setModelsInit({ tab: init.tab, query: init.query || "" }); setModal("models"); }} />}
@@ -574,7 +541,7 @@ export default function App() {
               onEdit={(id) => { setMenuInit({ action: "edit", id }); setModal("new"); }}
               onCreate={() => { setMenuInit({ action: "create" }); setModal("new"); }}
               onImport={() => { setMenuInit({ action: "import" }); setModal("new"); }}
-              onLibrary={(t) => { setLibraryType(t || "spell"); setModal("library"); }} onBestiary={() => setModal("bestiary")} onRulebooks={() => setModal("rulebooks")}
+              onRulebooks={() => setModal("rulebooks")}
               onSkills={() => setModal("skills")} onModels={() => openModels()} onSettings={() => setModal("settings")} onMuse={() => setModal("muse")}
               onMusic={() => setModal("jukebox")} onTour={() => setTour(true)}
               lastGame={convs[0]} onContinue={() => convs[0] && !busy && openConversation(convs[0].id)} />
@@ -587,9 +554,7 @@ export default function App() {
           onNpcAdd={npcAdd} onRollToChat={(expr) => send(`/roll ${expr}`)} canRoll={!busy} memoryKey={memoryKey} onClose={() => setPanelOpen(false)} onPinnedSave={savePinned}
           onStateLoaded={(st) => setGame((g) => (g ? { ...g, state: st } : g))}
           onLoreSaved={(conv) => setGame((g) => (g ? { ...g, conversation: { ...g.conversation, player_lore: conv.player_lore } } : g))}
-          onCombat={(body) => { setTab("combat"); combatAction(body); }} onCombatEdit={combatEdit}
-          onCantos={(list) => setGame((g) => (g ? { ...g, cantos: list } : g))} onReload={reloadGame}
-          onFeature={useFeature5e} openBuilder={openBuilder} onBuilderShown={() => setOpenBuilder(false)} /></ErrorBoundary>
+          onCantos={(list) => setGame((g) => (g ? { ...g, cantos: list } : g))} onReload={reloadGame} /></ErrorBoundary>
       )}
       {recap && <RecapView text={recap.text} loading={recap.loading} onClose={() => setRecap(null)} onAgain={showRecap} />}
       {modal === "muse" && <MuseModal onClose={() => setModal(null)} />}
@@ -601,8 +566,6 @@ export default function App() {
       {modal === "settings" && <SettingsModal onClose={() => setModal(null)} onSaved={() => { refreshHealth(); loadSettingsFlags(); }} onTour={() => { setModal(null); setTour(true); }} />}
       {modal === "skills" && <SkillsModal onClose={() => setModal(null)} />}
       {modal === "rulebooks" && <RulebooksModal onClose={() => setModal(null)} />}
-      {modal === "bestiary" && <BestiaryModal onClose={() => setModal(null)} />}
-      {modal === "library" && <Library initialType={libraryType} onClose={() => setModal(null)} />}
       {modal === "jukebox" && <JukeboxModal onClose={() => setModal(null)} onChanged={setTracks} />}
     </div>
   );

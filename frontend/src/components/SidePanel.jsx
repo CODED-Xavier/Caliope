@@ -4,13 +4,9 @@ import { api } from "../api.js";
 import { NumberField, TextField } from "./Fields.jsx";
 import HelpTip from "./HelpTip.jsx";
 import MoodEditor from "./MoodEditor.jsx";
-import CombatTab from "./CombatTab.jsx";
-import Sheet5e from "./Sheet5e.jsx";
-import Builder from "./Builder.jsx";
 import { abilityMod, clamp, fmtMod, relationshipColor, relationshipEffect, relationshipLabel } from "../utils.js";
 import { latestStatus, portraitSrc } from "../portraits.js";
 import SheetPicker from "./SheetPicker.jsx";
-import { GridOverlay } from "./AdventureEditor.jsx";
 import PlayerLore from "./PlayerLore.jsx";
 import ArsenalTab from "./Arsenal.jsx";
 import CardSheetForm, { startValues } from "./CardSheetForm.jsx";
@@ -138,7 +134,6 @@ function ResourcesBox({ state, onPatch, onPower, onRest, busy, convId, onState }
       </div>
     );
   }
-  const inFight = !!state.combat?.active;
   return (
     <>
       <div className="section-title">Resources <HelpTip id="resources" /></div>
@@ -155,8 +150,8 @@ function ResourcesBox({ state, onPatch, onPower, onRest, busy, convId, onState }
         );
       })}
       <div className="row gap">
-        <button className="btn small grow" disabled={busy || inFight} onClick={() => onRest("short")} title="About an hour of rest">☕ Short rest</button>
-        <button className="btn small grow" disabled={busy || inFight} onClick={() => onRest("long")} title="A night's sleep: refills more and heals">🛌 Long rest</button>
+        <button className="btn small grow" disabled={busy} onClick={() => onRest("short")} title="About an hour of rest">☕ Short rest</button>
+        <button className="btn small grow" disabled={busy} onClick={() => onRest("long")} title="A night's sleep: refills more and heals">🛌 Long rest</button>
       </div>
       <button className="link-btn tiny" disabled={busy} onClick={sync} title="After editing the card's resources or powers">↻ Update from the card</button>
       {err && <div className="error-text small">{err}</div>}
@@ -169,7 +164,6 @@ function ResourcesBox({ state, onPatch, onPower, onRest, busy, convId, onState }
 function SkillsBox({ state, onPatch, onPower, busy, kind }) {
   const list = state.abilities || [];
   const pools = state.resources || {};
-  const inFight = !!state.combat?.active;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState([]);
   if (!list.length && kind !== "roleplay") return null;
@@ -189,8 +183,8 @@ function SkillsBox({ state, onPatch, onPower, busy, kind }) {
               <strong>{a.name}</strong> <span className="muted tiny">· {Object.entries(a.costs || {}).map(([k, v]) => `${v} ${k}`).join(", ") || "free"}{a.dice ? ` · ${a.dice}` : ""}</span>
               {a.description && <div className="muted tiny">{a.description}</div>}
             </div>
-            <button className="btn small" disabled={busy || inFight || !!short} onClick={() => onPower(a.id)}
-              title={inFight ? "In a fight, use it from the Combat tab" : short ? `Not enough ${short[0]}` : "Use it now: the app pays the cost and tells the Aedo"}>Use</button>
+            <button className="btn small" disabled={busy || !!short} onClick={() => onPower(a.id)}
+              title={short ? `Not enough ${short[0]}` : "Use it now: the app pays the cost and tells the Aedo"}>Use</button>
           </div>
         );
       })}
@@ -201,33 +195,6 @@ function SkillsBox({ state, onPatch, onPower, busy, kind }) {
         </>
       ) : <button className="btn small" disabled={busy} onClick={() => { setDraft(list.map((a) => ({ ...a }))); setEditing(true); }}>✎ Edit skills</button>}
     </>
-  );
-}
-
-/** A game without a 5e sheet: turn the free-form sheet into one, or build one from scratch. */
-function Convert5e({ convId, state, busy, onState, openBuilder, onBuilderShown }) {
-  const [building, setBuilding] = useState(false);
-  const [working, setWorking] = useState(false);
-  const [error, setError] = useState("");
-  useEffect(() => { if (openBuilder) { setBuilding(true); onBuilderShown?.(); } }, [openBuilder]); // eslint-disable-line react-hooks/exhaustive-deps
-  const pending = useRef(null); // while the builder is open the sheet waits, or this box (and the builder) would close after the first choice
-  const took = (r) => onState({ ...state, character5e: r.character, ...(r.player ? { player: r.player } : {}) });
-  const closeBuilder = () => { setBuilding(false); if (pending.current) { took(pending.current); pending.current = null; } };
-  const convert = async () => {
-    setWorking(true); setError("");
-    try { took(await api.convertCharacter5e(convId)); } catch (e) { setError(e.message); } finally { setWorking(false); }
-  };
-  return (
-    <div className="tab-body convert5e">
-      <div className="small"><strong>D&D 5e sheet</strong></div>
-      <div className="muted tiny">Let the app keep your numbers: AC, HP, attacks, features and level-ups worked out from the 5e rules.</div>
-      <div className="row gap">
-        <button type="button" className="btn small primary grow" disabled={busy || working} onClick={convert} title="Your class, race, background and items are matched in the Library">Convert to a 5e sheet</button>
-        <button type="button" className="btn small grow" disabled={busy || working} onClick={() => setBuilding(true)}>Build with the 5e builder</button>
-      </div>
-      {error && <div className="error-text tiny">{error}</div>}
-      {building && <Builder convId={convId} onClose={closeBuilder} onChanged={(r) => { pending.current = r; }} />}
-    </div>
   );
 }
 
@@ -290,7 +257,6 @@ function SheetTab({ state, onPatch, mode, kind, onPower, onRest, busy, convId, o
       {picOpen && <MoodEditor portraits={p.portraits} mainOnly onChange={(v) => onPatch({ player: { portraits: v } })} />}
       {cardStatus}
       {systemsView && <CardSystems view={systemsView} convId={convId} onReload={onReload} busy={busy} />}
-      <FixedFacts facts={state.corrections} onPatch={onPatch} busy={busy} />
       <SkillsBox state={state} onPatch={onPatch} onPower={onPower} busy={busy} kind={kind} />
       {cardStatus && <button type="button" className="section-title link-btn" onClick={() => setAbout((v) => !v)}>{about ? "▾ About you" : "▸ About you"}</button>}
       {about && <>
@@ -345,8 +311,6 @@ function SheetTab({ state, onPatch, mode, kind, onPower, onRest, busy, convId, o
       <label className="lbl">✨ Wishes for the story <HelpTip id="wishes" /></label>
       <TextField multiline rows={3} value={state.wishes || ""} placeholder="e.g. Kaida and I could go from rivals to lovers. I'd like a duel with Artemis someday."
         onCommit={(v) => onPatch({ wishes: v })} />
-      <label className="lbl">Your notes</label>
-      <TextField multiline rows={3} value={state.notes} placeholder="Private notes (the AI does not see these)" onCommit={(v) => onPatch({ notes: v })} />
       </>}
     </div>
   );
@@ -380,7 +344,7 @@ function BagTab({ state, onPatch, onPay, busy, currency }) {
   const inv = state.inventory;
   const setInv = (next) => onPatch({ inventory: next });
   return (
-    <div className="tab-body">
+    <div className="fold-body">
       {onPay && <PayBox gold={state.gold} currency={currency} onPay={onPay} busy={busy} />}
       <div className="section-title">Inventory ({inv.length})</div>
       {inv.length === 0 && <div className="muted small">Your bag is empty.</div>}
@@ -455,7 +419,7 @@ function RelBar({ value }) {
 const LOOKS = [["race", "Race / species"], ["hair", "Hair"], ["eyes", "Eyes"], ["build", "Build"], ["skin", "Skin"], ["outfit", "Style / outfit"], ["extra", "Other details"]];
 const looksSummary = (app) => ["race", "hair", "eyes"].map((k) => (app || {})[k]).filter(Boolean).join(" · ");
 
-function NpcCard({ npc, onUpdate, onDelete, log = [], member = null }) {
+function NpcCard({ npc, onUpdate, onDelete, log = [] }) {
   const [open, setOpen] = useState(false);
   const pics = npc.portraits || { default: "", moods: [] };
   const thumb = pics.moods?.[0]?.url || pics.default;
@@ -464,8 +428,7 @@ function NpcCard({ npc, onUpdate, onDelete, log = [], member = null }) {
       <div className="row gap center" onClick={() => setOpen(!open)} style={{ cursor: "pointer" }}>
         {thumb && <img className="npc-thumb" src={portraitSrc(thumb)} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
         <div className="grow">
-          <div className="npc-name">{npc.name}{npc.is_main && <span className="tag">main</span>}
-            {member && <span className="tag" title="Travels and fights with you">{`👥 ${member.hp}/${member.max_hp} HP`}</span>}</div>
+          <div className="npc-name">{npc.name}{npc.is_main && <span className="tag">main</span>}</div>
           <div className="small" style={{ color: relationshipColor(npc.relationship) }} title={relationshipEffect(npc.relationship)}>
             {relationshipLabel(npc.relationship)} ({npc.relationship > 0 ? "+" : ""}{npc.relationship})
           </div>
@@ -524,7 +487,7 @@ function NpcCard({ npc, onUpdate, onDelete, log = [], member = null }) {
   );
 }
 
-function PeopleTab({ npcs, onUpdate, onDelete, onAdd, repLog = [], party = {} }) {
+function PeopleTab({ npcs, onUpdate, onDelete, onAdd, repLog = [] }) {
   const logOf = (n) => repLog.filter((e) => (e.npc || "").toLowerCase() === n.name.toLowerCase());
   const [name, setName] = useState("");
   const met = npcs.filter((n) => n.met !== false);
@@ -533,7 +496,7 @@ function PeopleTab({ npcs, onUpdate, onDelete, onAdd, repLog = [], party = {} })
     <div className="tab-body">
       <div className="section-title">Characters ({met.length})</div>
       {met.length === 0 && <div className="muted small">No characters met yet. They appear here as the story introduces them.</div>}
-      {met.map((n) => <NpcCard key={n.id} npc={n} onUpdate={onUpdate} onDelete={onDelete} log={logOf(n)} member={party[n.name]} />)}
+      {met.map((n) => <NpcCard key={n.id} npc={n} onUpdate={onUpdate} onDelete={onDelete} log={logOf(n)} />)}
       {unmet.length > 0 && (
         <details className="unmet">
           <summary className="section-title">Not met yet ({unmet.length})</summary>
@@ -586,7 +549,7 @@ function layoutNodes(locations, current) {
   return { pos, edges, W, H };
 }
 
-function MapTab({ state, convId, refreshKey }) {
+function WorldTab({ state, convId, refreshKey, onState, lore, onLoreSaved }) {
   const locs = state.locations;
   const [sel, setSel] = useState(null);
   const key = JSON.stringify(locs.map((l) => [l.name, l.connections]));
@@ -594,6 +557,7 @@ function MapTab({ state, convId, refreshKey }) {
   const chosen = locs.find((l) => l.name === sel);
   return (
     <div className="tab-body">
+      {state?.date_label && <CalendarBox convId={convId} state={state} onState={onState} />}
       <div className="section-title">Known places ({locs.length})</div>
       {locs.length === 0 ? (
         <div className="muted small">The map fills in as you explore. Places appear when the story names them.</div>
@@ -623,6 +587,7 @@ function MapTab({ state, convId, refreshKey }) {
         </div>
       )}
       <MapBag convId={convId} refreshKey={refreshKey} />
+      <PlayerLore key={convId} entries={lore} convId={convId} onSaved={onLoreSaved} />
     </div>
   );
 }
@@ -644,8 +609,7 @@ function DiceTab({ onRollToChat, canRoll }) {
   };
   const [toChat, setToChat] = useState(true);
   return (
-    <div className="tab-body">
-      <div className="section-title">Dice</div>
+    <div className="fold-body">
       <div className="dice-grid">
         {DICE.map((s) => <button key={s} className="die" onClick={() => roll(build(s), toChat && canRoll)}>d{s}</button>)}
       </div>
@@ -704,7 +668,7 @@ function PinnedBox({ value, limit, onSave }) {
   );
 }
 
-function JournalTab({ convId, summary, refreshKey, pinned, pinnedLimit, onPinnedSave, lore, onLoreSaved, state, onState, cantos, onCantos, busy }) {
+function JournalTab({ convId, summary, refreshKey, cantos, onCantos, busy }) {
   const [mems, setMems] = useState([]);
   const [filter, setFilter] = useState("");
   const [text, setText] = useState("");
@@ -715,10 +679,7 @@ function JournalTab({ convId, summary, refreshKey, pinned, pinnedLimit, onPinned
   const who = (m) => { try { return JSON.parse(m.participants || "[]").join(", "); } catch { return ""; } };
   return (
     <div className="tab-body">
-      {state?.date_label && <CalendarBox convId={convId} state={state} onState={onState} />}
       <CantosBox convId={convId} cantos={cantos} onCantos={onCantos} busy={busy} />
-      <PinnedBox value={pinned} limit={pinnedLimit} onSave={onPinnedSave} />
-      <PlayerLore key={convId} entries={lore} convId={convId} onSaved={onLoreSaved} />
       <div className="section-title">Story so far</div>
       <div className="card small">{summary || <span className="muted">The summary appears once the conversation gets long. Older messages are condensed here so the AI never loses the plot.</span>}</div>
       <div className="section-title">Remembered facts ({mems.length})</div>
@@ -741,211 +702,88 @@ function JournalTab({ convId, summary, refreshKey, pinned, pinnedLimit, onPinned
   );
 }
 
-/* -------------------------------------------------------------- tab strip */
-/** The tab row scrolls sideways: the mouse wheel, dragging, or the ‹ › arrows; the open tab is kept in view. */
-function TabStrip({ active, children }) {
-  const ref = useRef(null);
-  const drag = useRef(null);
-  const [edges, setEdges] = useState({ left: false, right: false });
-  const measure = () => {
-    const el = ref.current;
-    if (el) setEdges({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
-  };
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return undefined;
-    const wheel = (e) => { // a vertical wheel scrolls the row sideways
-      if (el.scrollWidth <= el.clientWidth) return;
-      e.preventDefault();
-      el.scrollLeft += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-    };
-    el.addEventListener("wheel", wheel, { passive: false });
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    measure();
-    return () => { el.removeEventListener("wheel", wheel); ro.disconnect(); };
-  }, []);
-  useEffect(() => { // the open tab stays visible
-    const t = ref.current?.querySelector(`[data-tab="${active}"]`);
-    t?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
-  }, [active]);
-  const by = (d) => ref.current?.scrollBy({ left: d * 160, behavior: "smooth" });
+/* ------------------------------------------------------------------ Notes */
+function NotesTab({ state, onPatch, pinned, pinnedLimit, onPinnedSave, busy }) {
   return (
-    <div className="tab-strip-wrap">
-      {edges.left && <button className="tab-arrow left" onClick={() => by(-1)} aria-label="Scroll left">‹</button>}
-      <div className="tab-strip" ref={ref} onScroll={measure}
-        onMouseDown={(e) => { drag.current = { x: e.clientX, left: ref.current.scrollLeft, moved: false }; }}
-        onMouseMove={(e) => {
-          const d = drag.current;
-          if (!d || !(e.buttons & 1)) return;
-          if (Math.abs(e.clientX - d.x) > 4) d.moved = true;
-          if (d.moved) ref.current.scrollLeft = d.left - (e.clientX - d.x);
-        }}
-        onClickCapture={(e) => { if (drag.current?.moved) { e.stopPropagation(); e.preventDefault(); } drag.current = null; }}
-        onMouseLeave={() => { drag.current = null; }}>
-        {children}
-      </div>
-      {edges.right && <button className="tab-arrow right" onClick={() => by(1)} aria-label="Scroll right">›</button>}
+    <div className="tab-body">
+      <PinnedBox value={pinned} limit={pinnedLimit} onSave={onPinnedSave} />
+      <FixedFacts facts={state.corrections} onPatch={onPatch} busy={busy} />
+      <div className="section-title">Your notes</div>
+      <TextField multiline rows={6} value={state.notes} placeholder="Private notes (the AI does not see these)" onCommit={(v) => onPatch({ notes: v })} />
     </div>
   );
 }
 
-/* -------------------------------------------------------------- Adventure */
-/** Fog of war over an adventure map: dark except around the places already visited. */
-function FogOverlay({ map, clear }) {
-  const id = React.useId().replace(/:/g, "");
-  const g = map.grid?.size ? map.grid : null;
-  const W = g ? g.nat_w / g.size : map.cols || 30, H = g ? g.nat_h / g.size : map.rows || 20;  // in squares
+/** A section that opens and closes; it remembers how you left it. */
+function Fold({ id, title, children }) {
+  const key = `fold-${id}`;
+  const [open, setOpen] = useState(() => { try { return localStorage.getItem(key) === "1"; } catch { return false; } });
+  const toggle = () => setOpen((v) => { try { localStorage.setItem(key, v ? "0" : "1"); } catch { /* private window */ } return !v; });
   return (
-    <svg className="fog-overlay" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-      <defs>
-        <filter id={`b${id}`}><feGaussianBlur stdDeviation="0.8" /></filter>
-        <mask id={`m${id}`}>
-          <rect x="0" y="0" width={W} height={H} fill="white" />
-          <g filter={`url(#b${id})`}>{clear.map(([fx, fy], i) => <circle key={i} cx={fx * W} cy={fy * H} r={map.reveal} fill="black" />)}</g>
-        </mask>
-      </defs>
-      <rect x="0" y="0" width={W} height={H} fill="#0b0912" opacity="0.9" mask={`url(#m${id})`} />
-    </svg>
-  );
-}
-
-function AdventureTab({ adventure, state, convId, onState, onFight, busy }) {
-  const st = state.adventure || {};
-  const scenes = adventure.scenes || [];
-  const cur = scenes.find((s) => s.id === st.scene);
-  const visited = new Set(st.visited || []);
-  const [error, setError] = useState("");
-  const go = async (id) => { try { const r = await api.adventureScene(convId, id); onState(r.state); setError(""); } catch (e) { setError(e.message); } };
-  const xp = async () => { try { const r = await api.adventureXp(convId, cur.id); onState(r.state); } catch (e) { setError(e.message); } };
-  const map = cur && (adventure.maps || []).find((m) => m.id === cur.map);
-  const pic = map && (map.player_picture || map.picture);
-  const leadIds = !cur ? [] : cur.leads?.length ? cur.leads : (() => { // no keyed areas: the next scene of the same part
-    if (/^[A-Z]?\d/.test(cur.name)) return [];
-    const i = scenes.indexOf(cur), nxt = scenes[i + 1];
-    return nxt && nxt.part === cur.part ? [nxt.id] : [];
-  })();
-  const leads = leadIds.map((id) => scenes.find((s) => s.id === id)).filter(Boolean);
-  const parts = adventure.parts || [];
-  return (
-    <div className="tab-body adventure-tab">
-      {cur ? (
-        <>
-          <div className="section-title">{cur.group ? <span className="muted">{cur.group} · </span> : null}{cur.name}</div>
-          {cur.read_aloud && <details className="read-aloud"><summary className="small">📖 What you see</summary><div className="small pre">{cur.read_aloud}</div></details>}
-          <div className="row gap wrap">
-            {cur.enemies?.length > 0 && !state.combat?.active && <button className="btn small" disabled={busy} onClick={onFight}>{`⚔ Fight here (${cur.enemies.map((e) => (e.count > 1 ? `${e.count}× ${e.name}` : e.name)).join(", ")})`}</button>}
-            {cur.xp > 0 && !(st.xp_given || []).includes(cur.id) && <button className="btn small" onClick={xp}>{`🏅 Give the XP (+${cur.xp})`}</button>}
-          </div>
-          {pic && (
-            <div className="adv-map small-map">
-              <img src={portraitSrc(pic)} alt="" />
-              {map.grid?.size && <GridOverlay grid={map.grid} color="rgba(255,255,255,.25)" />}
-              {map.reveal > 0 && <FogOverlay map={map} clear={scenes.filter((s) => visited.has(s.id) && map.markers?.[s.id]).map((s) => map.markers[s.id])} />}
-              {scenes.filter((s) => s.map === map.id && map.markers?.[s.id] && (visited.has(s.id) || leads.includes(s))).map((s) => (
-                <button key={s.id} className={`adv-pin ${s.id === cur.id ? "on" : visited.has(s.id) ? "seen" : "lead"}`}
-                  style={{ left: `${map.markers[s.id][0] * 100}%`, top: `${map.markers[s.id][1] * 100}%` }}
-                  title={s.name} onClick={() => s.id !== cur.id && go(s.id)}>{(s.name.match(/^[A-Z]?\d+[a-z]?/) || ["•"])[0]}</button>
-              ))}
-            </div>
-          )}
-          {leads.length > 0 && (
-            <>
-              <div className="small muted">Ways on from here</div>
-              <div className="conds">{leads.map((s) => <button key={s.id} className="chip" onClick={() => go(s.id)}>→ {s.name}</button>)}</div>
-            </>
-          )}
-        </>
-      ) : <div className="muted small">Not in a scene of the adventure yet. Pick one below.</div>}
-      <details className="visited" open={!cur}>
-        <summary className="small">{`Where you have been (${visited.size})`}</summary>
-        {(parts.length ? parts : [{ id: "", title: "" }]).map((p) => {
-          const mine = scenes.filter((s) => (s.part || "") === p.id && (visited.has(s.id) || !cur && s === scenes[0]));
-          if (!mine.length) return null;
-          return (
-            <div key={p.id}>
-              {p.title && <div className="tiny muted">{p.title}</div>}
-              {mine.map((s) => (
-                <button key={s.id} className={`link-btn small block ${s.id === st.scene ? "on" : ""}`} onClick={() => go(s.id)}>
-                  {s.group ? `${s.group} · ` : ""}{s.name}{(st.xp_given || []).includes(s.id) ? " 🏅" : ""}
-                </button>
-              ))}
-            </div>
-          );
-        })}
-      </details>
-      <div className="muted tiny">The Aedo follows the adventure: the read-aloud text on the first visit, the checks with their DC, the enemies here. The scene changes when the story moves on (or when you pick one here).</div>
-      {error && <div className="error-text small">{error}</div>}
-    </div>
+    <section className="panel-fold">
+      <button type="button" className="section-title link-btn" aria-expanded={open} onClick={toggle}>{open ? "▾" : "▸"} <span>{title}</span></button>
+      {open && children}
+    </section>
   );
 }
 
 /* ------------------------------------------------------------------ Panel */
 export const TABS = [
-  ["adventure", "📕", "Adventure"],
   ["sheet", "🧙", "Sheet"],
-  ["bag", "🎒", "Bag"],
   ["people", "👥", "People"],
-  ["arsenal", "✴", "Arsenal"],
-  ["map", "🗺", "Map"],
-  ["combat", "⚔", "Combat"],
-  ["dice", "🎲", "Dice"],
   ["journal", "📖", "Journal"],
+  ["world", "🗺", "World"],
+  ["arsenal", "✴", "Arsenal"],
+  ["notes", "🗒", "Notes"],
 ];
 
-export default function SidePanel({ game, tab, onTab, onPatch, onNpcUpdate, onNpcDelete, onNpcAdd, onRollToChat, canRoll, memoryKey, onClose, onPinnedSave, onLoreSaved, onStateLoaded, onPay, onPower, onRest, onCombat, onCombatEdit, onCantos, onReload, onFeature, openBuilder, onBuilderShown, style }) {
+export default function SidePanel({ game, tab, onTab, onPatch, onNpcUpdate, onNpcDelete, onNpcAdd, onRollToChat, canRoll, memoryKey, onClose, onPinnedSave, onLoreSaved, onStateLoaded, onPay, onPower, onRest, onCantos, onReload }) {
   const { state, npcs, conversation } = game;
   const mode = conversation.scenario?.mode;
   const kind = game.features?.kind || (mode === "character" ? "roleplay" : "adventure");
-  const allowed = [...(game.features?.panels || TABS.map(([k]) => k)), ...(state.combat?.active ? ["combat"] : []),
-    "sheet",  // always: your character, and on role-play cards the card's own values (the old Status tab) too
-    ...(kind === "roleplay" ? ["arsenal"] : []),  // named techniques and spells (app/arsenal.py)
-    ...((game.messages || []).some((m) => m.meta?.scene_picture) ? ["map"] : []),
-    ...(conversation.scenario?.adventure?.scenes?.length ? ["adventure", "combat"] : [])];  // the map bag lives on the map tab
-  const tabs = TABS.filter(([k]) => allowed.includes(k) && k !== "status");
-  const active = tabs.some(([k]) => k === tab) ? tab : tabs[0]?.[0];
+  const panels = game.features?.panels || [];
+  const has = (name) => !panels.length || panels.includes(name);
+  const tabs = TABS.filter(([k]) => k !== "arsenal" || kind === "roleplay");  // named techniques and spells (app/arsenal.py)
+  const active = tabs.some(([k]) => k === tab) ? tab : "sheet";
   return (
     <aside className="side-panel">
       <div className="tabs">
-        <TabStrip active={active}>
+        <div className="tab-strip">
           {tabs.map(([k, icon, label]) => (
             <button key={k} data-tab={k} className={`tab ${active === k ? "active" : ""}`} onClick={() => onTab(k)}>
               <span>{icon}</span><span className="tab-label">{label}</span>
             </button>
           ))}
-        </TabStrip>
+        </div>
         <button className="icon-btn close-panel" onClick={onClose} title="Hide panel">✕</button>
       </div>
       <div className="tab-scroll">
-        {active === "adventure" && <AdventureTab adventure={conversation.scenario.adventure} state={state} convId={conversation.id}
-          onState={onStateLoaded} onFight={() => onTab("combat")} busy={!canRoll} />}
-
-        {active === "sheet" && kind === "adventure" && state.character5e && (
-          <Sheet5e convId={conversation.id} state={state} npcs={npcs} busy={!canRoll} onUse={onFeature} onRest={onRest} onRoll={onRollToChat}
-            onState={onStateLoaded} openBuilder={openBuilder} onBuilderShown={onBuilderShown} />
-        )}
-        {active === "sheet" && !(kind === "adventure" && state.character5e) && (
+        {active === "sheet" && (
           <>
-            {kind === "adventure" && <Convert5e convId={conversation.id} state={state} busy={!canRoll} onState={onStateLoaded} openBuilder={openBuilder} onBuilderShown={onBuilderShown} />}
             <SheetTab state={state} onPatch={onPatch} mode={mode} kind={kind} onPower={onPower} onRest={onRest} busy={!canRoll}
               convId={conversation.id} onState={onStateLoaded} systemsView={game.systems_view} onReload={onReload}
               cardStatus={kind === "roleplay" ? <StatusTab messages={game.messages} every={conversation.scenario?.information?.status_every}
                 byApp={!!game.status_by_app} fields={game.status_fields} sheetOwn={!!game.sheet_own}
                 picked={conversation.scenario?.sheet_template || ""} convId={conversation.id} onReload={onReload} now={game.status_now}
                 values={state.card_status} onPatch={onPatch} form={game.status_form} /> : null} />
+            <div className="tab-body folds">
+              {has("bag") && <Fold id="bag" title="Bag">
+                <BagTab state={state} onPatch={onPatch} onPay={onPay} busy={!canRoll} currency={conversation.scenario?.currency || "gold"} />
+              </Fold>}
+              {has("dice") && <Fold id="dice" title="Dice">
+                <DiceTab onRollToChat={onRollToChat} canRoll={canRoll} />
+              </Fold>}
+            </div>
           </>
         )}
-        {active === "bag" && <BagTab state={state} onPatch={onPatch} onPay={onPay} busy={!canRoll} currency={conversation.scenario?.currency || "gold"} />}
-        {active === "people" && <PeopleTab npcs={npcs} onUpdate={onNpcUpdate} onDelete={onNpcDelete} onAdd={onNpcAdd} repLog={state.rep_log || []}
-          party={state.party_mode === "companions" ? state.party || {} : {}} />}
-        {active === "arsenal" && <ArsenalTab convId={conversation.id} state={state} npcs={npcs} busy={!canRoll} onState={onStateLoaded} />}
-        {active === "map" && <MapTab state={state} convId={conversation.id} refreshKey={game.messages?.length} />}
-        {active === "combat" && <CombatTab game={game} busy={!canRoll} onCombat={onCombat} onCombatEdit={onCombatEdit} onState={onStateLoaded} />}
-        {active === "dice" && <DiceTab onRollToChat={onRollToChat} canRoll={canRoll} />}
+        {active === "people" && <PeopleTab npcs={npcs} onUpdate={onNpcUpdate} onDelete={onNpcDelete} onAdd={onNpcAdd} repLog={state.rep_log || []} />}
         {active === "journal" && <JournalTab convId={conversation.id} summary={conversation.summary} refreshKey={memoryKey}
-          pinned={conversation.pinned_memory} pinnedLimit={game.pinned_limit || 2000} onPinnedSave={onPinnedSave}
-          lore={conversation.player_lore} onLoreSaved={onLoreSaved} state={state} onState={onStateLoaded}
           cantos={game.cantos} onCantos={onCantos} busy={!canRoll} />}
+        {active === "world" && <WorldTab state={state} convId={conversation.id} refreshKey={game.messages?.length} onState={onStateLoaded}
+          lore={conversation.player_lore} onLoreSaved={onLoreSaved} />}
+        {active === "arsenal" && <ArsenalTab convId={conversation.id} state={state} npcs={npcs} busy={!canRoll} onState={onStateLoaded} />}
+        {active === "notes" && <NotesTab state={state} onPatch={onPatch} pinned={conversation.pinned_memory}
+          pinnedLimit={game.pinned_limit || 2000} onPinnedSave={onPinnedSave} busy={!canRoll} />}
       </div>
     </aside>
   );

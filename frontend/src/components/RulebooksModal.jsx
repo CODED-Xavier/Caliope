@@ -189,7 +189,7 @@ export default function RulebooksModal({ onClose }) {
   };
 
   return (
-    <Modal title="📚 Compendium" onClose={onClose} wide>
+    <Modal title="📚 Rules" onClose={onClose} wide>
       <p className="muted small">
         Rule sets and rulebooks, saved once and ticked on each card (✎ → Rulebooks). A <strong>rule set</strong> is your own short rules
         (the Combat Spectrums, a magic system, house rules) sent to the Aedo always, only in fights and shows of power, or when its words come up.

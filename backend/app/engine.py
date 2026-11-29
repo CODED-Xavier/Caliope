@@ -862,8 +862,12 @@ class ChatEngine:
         error: str | None = None
         t_first: float | None = None
         try:
-            async with aclosing(self.llm.stream_chat(messages, stop=stop, max_tokens=reply_token_limit(settings), story=True)) as pieces:
+            async with aclosing(self.llm.stream_chat(messages, stop=stop, max_tokens=reply_token_limit(settings), story=True,
+                                                     progress=True)) as pieces:
                 async for piece in pieces:
+                    if isinstance(piece, dict):  # still reading the prompt: how far it is
+                        yield {"type": "progress", **piece}
+                        continue
                     if t_first is None:
                         t_first = time.perf_counter()
                     partial.append(piece)

@@ -48,11 +48,8 @@ export function JukeboxPlayer({ game, tracks, onOpenLibrary }) {
   const other = () => (active.current === "a" ? b.current : a.current);
 
   const cardId = game?.conversation?.scenario_id;
-  const combat = game?.state?.combat;
-  const fighting = !!combat?.active;
-  const won = combat && !combat.active && combat.combatants?.filter((c) => c.side === "enemy").every((c) => c.hp <= 0);
+  const fighting = !!game?.state?.fight?.active;  // a spar or battle the Aedo marked
   let mood = fighting ? "combat" : (!prefs.auto && prefs.mood) || game?.state?.scene_mood || "calm";
-  if (fighting && combat.combatants?.some((c) => c.side === "enemy" && /boss|dragon|lord|queen|king|demon/i.test(c.name))) mood = "boss";
 
   const play = useCallback((track) => {
     if (!track) return;
@@ -81,7 +78,7 @@ export function JukeboxPlayer({ game, tracks, onOpenLibrary }) {
   useEffect(() => {
     if (!prefs.auto || !tracks.length || !game || (prefs.loop && current && playing)) return; // a looped song stays
     let want = mood;
-    if (wasFighting.current && !fighting && won) { want = "victory"; victoryUntilEnd.current = true; }
+    if (wasFighting.current && !fighting) { want = "victory"; victoryUntilEnd.current = true; }
     wasFighting.current = fighting;
     if (want === lastMood.current) return;
     lastMood.current = want;
@@ -197,7 +194,7 @@ export function JukeboxModal({ onClose, onChanged }) {
     <Modal title="Jukebox" onClose={onClose} wide>
       <audio ref={audio} onEnded={() => setPreview(null)} />
       <p className="muted small">Add songs and tag them with moods. With <strong>Auto</strong> on, the player in the top bar follows the
-        mood of each scene, plays combat music during fights and a victory song when you win. <HelpTip id="jukebox" /></p>
+        mood of each scene, plays combat music during fights. <HelpTip id="jukebox" /></p>
 
       <div className="card">
         <div className="small">Moods for the songs you add now <span className="muted tiny">(none picked: the song's name chooses, e.g. "Tavern Jig" → tavern)</span>:</div>
