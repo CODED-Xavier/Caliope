@@ -21,7 +21,7 @@ from . import arsenal, adventure, canon, fights, aedo_desk, reputation, resource
 from .places import find_place, place_picture
 from .shop import find_offers, is_trade
 from . import statusbook
-from .signals import needs_tracking, quiet_minutes
+from .signals import needs_tracking, quiet_minutes, unknown_names
 from .cards import resolve_features
 from .config import SettingsStore
 from .conversations import ConversationRepository, NotFound
@@ -33,7 +33,7 @@ from .lorebook import select_entries
 from .compiler import applied as compiled_card
 from .memory import MemoryManager
 from .portraits import process_reply
-from .prompts import PromptBuilder, analysis_schema, reply_token_limit
+from .prompts import PromptBuilder, analysis_schema, history_target, reply_token_limit
 from .skills import SkillManager
 from .state import apply_state_updates, normalize_updates
 from .status import split_template
@@ -542,7 +542,9 @@ class ChatEngine:
         recent = [m["content"] for m in reversed(history)]
         card = compiled_card(scenario)  # app/compiler.py: short description + keyword lore
         lore = select_entries(card.get("lorebook"), recent, int(int(settings["context_window"]) * 0.1))
-        _, house, _ = await self._rules_for(scenario, "", settings)
+        said = next((m["content"] for m in reversed(history) if m["role"] == "assistant"), "")[-300:]
+        rules, house, rules_now = await self._rules_for(scenario, said, settings,
+                                                        fighting=bool((state.get("combat") or {}).get("active")))
         tpl = self._status_template(scenario, settings)
         messages, _debug = self.prompts.build(
             scenario=card, state=state, npcs=npcs, summary=conv["summary"], memories=[],
@@ -550,6 +552,8 @@ class ChatEngine:
             history=history if tpl else with_latest_status(history), settings=settings,
             app_status=statusbook.render(tpl, state, npcs) if tpl else None, pinned=conv.get("pinned_memory", ""),
             player_lore=conv.get("player_lore"), lore=lore, player_name=state["player"].get("name") or "", house_rules=house,
+            rules=rules, rules_now=rules_now, fight_rules=self._fight_rules(scenario),
+            status_due=None if tpl else self._status_due(conv_id, scenario),
             cantos=self.cantos.prompt_section(conv_id, int(settings["context_window"]) * 3 // 10) if self.cantos else "",
         )
         return messages
@@ -1202,10 +1206,11 @@ class ChatEngine:
                                                 calendar=cal if cal_on else None, status_fields=status_lines, resource_line=res_line,
                                                 language=scenario.get("language") or settings.get("response_language", "en"))
         try:
-            raw = await self.llm.chat(prompt, json_schema=analysis_schema(tracker, cal_on, bool(status_lines), bool(resources.tracker_line(state)),
-                                                                          bool(sys_line)),
-                                      temperature=0.2,
-                                      max_tokens=1100 if tracker == "full" else 900)  # a cut JSON would lose the whole update
+            known = [n["name"] for n in npcs] + [state["player"].get("name") or ""] + [x["name"] for x in state.get("locations", [])]
+            schema = analysis_schema(tracker, cal_on, bool(status_lines), bool(resources.tracker_line(state)), bool(sys_line),
+                                     new_names=any(unknown_names(f"{u}\n{r}", known) for u, r in exchanges))
+            raw = await self.llm.chat(prompt, json_schema=schema, temperature=0.2,
+                                      max_tokens=900 if tracker == "full" else 700)  # a cut JSON would lose the whole update
         except LLMError as exc:
             log.warning("State analysis failed: %s", exc)
             return None
@@ -1317,10 +1322,10 @@ class ChatEngine:
                 if not r["meta"].get("opening")]
         max_msgs = max(4, int(settings["recent_rounds"]) * 2)
         block_msgs = max(2, int(settings["fold_block_rounds"]) * 2)
-        history_budget = (int(settings["context_window"]) - reply_token_limit(settings)) * 0.5
+        target = history_target(int(settings["context_window"]))  # the prompt keeps this much of the story word for word
         total = sum(estimate_tokens(r["content"]) + 6 for r in rows)
         over_count = len(rows) > max_msgs
-        over_tokens = total > history_budget * 0.85
+        over_tokens = total > target - 400  # room for the next exchange, so nothing is trimmed before it is summarized
         if not (over_count or over_tokens):
             return None
         if over_count:
@@ -1328,7 +1333,7 @@ class ChatEngine:
         else:  # long replies: fold until about half of the history budget is free again
             fold, remaining = 0, total
             for r in rows:
-                if remaining <= history_budget * 0.55:
+                if remaining <= target * 0.6:
                     break
                 remaining -= estimate_tokens(r["content"]) + 6
                 fold += 1

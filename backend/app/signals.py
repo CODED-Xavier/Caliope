@@ -38,6 +38,14 @@ COMMON = STOPWORDS | {"not", "yes", "now", "then", "still", "just", "even", "onl
                       "ainda", "depois", "antes", "aqui", "ali", "talvez", "senhor", "senhora", "deus"}
 
 
+def unknown_names(text: str, known: list[str]) -> list[str]:
+    """Capitalized words that are not a known name or an ordinary word: possible new characters."""
+    names = {w.lower() for n in known for w in re.findall(r"\w+", n)}
+    inside = set(re.findall(r"[a-z,;:] ([A-ZÀ-Ý][a-zà-ÿ]{2,})\b", text))  # not only the first word of a sentence
+    found = [w for w in CAPITAL.findall(text) if w.lower() not in names and w.lower() not in COMMON]
+    return sorted({w for w in found if w in inside or found.count(w) > 1})
+
+
 def needs_tracking(player_text: str, reply: str, known: list[str], resources: list[str] | None = None) -> bool:
     """True when the exchange probably changed something the tracker records."""
     text = f"{player_text}\n{reply}"

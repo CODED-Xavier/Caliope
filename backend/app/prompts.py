@@ -332,6 +332,17 @@ def shed_for_history(sections: dict[str, str], need: int) -> list[str]:
 
 WINDOW_STEP = 6  # messages (3 rounds): see build()
 
+
+def history_target(ctx: int) -> int:
+    """Tokens of recent story sent word for word (engine._maybe_summarize folds older rounds to stay under it)."""
+    return max(HISTORY_FLOOR, int(ctx * 0.3))
+
+
+# This turn's notes, top to bottom: steadiest first, what changes every turn last.
+VOLATILE_ORDER = ["resources", "sheet", "own_skills", "creation", "corrections", "wishes", "fights", "moves", "rules_ref",
+                  "rules_now", "player_lore", "lore", "bonds", "character_notes", "combat", "relationships", "state",
+                  "status", "date", "scene", "memories", "new_characters", "used", "sheet_used", "redo", "status_due"]
+
 SECTION_ORDER = [
     "intro", "rules", "writing", "card_system", "world", "card_description", "card_personality", "card_scenario", "known_at_start", "fixed_facts", "secrets", "ending", "route", "adventure", "places",
     "lore_always", "player_lore", "calendar", "resources", "arsenal", "game_rules", "house_rules", "style", "skills", "card_examples", "card_reminders", "card_overrides", "portraits", "npcs", "companions", "npc_hint",
@@ -432,75 +443,62 @@ class PromptBuilder:
 
         used_memories = fit_memories(memories, mem_budget)
         met = [n for n in npcs if n.get("met", True)]
-        extra = self._card_volatile(scenario, fit_lore(lore[1], int(ctx * 0.10)), status_due, macro, app_status)
+        # This turn's notes, by name. VOLATILE_ORDER decides where each goes: what rarely changes first, so the
+        # engine keeps what it read ahead (engine.warm) and only reads from the first thing that changed.
+        notes: dict[str, str] = self._card_volatile(scenario, fit_lore(lore[1], int(ctx * 0.10)), status_due, macro, app_status)
         res_notes = resource_notes(state, state.get("abilities") or [])
         if res_notes:
-            extra = "## Resources (kept by the app)\n" + res_notes + ("\n\n" + extra if extra else "")
+            notes["resources"] = "## Resources (kept by the app)\n" + res_notes
         from .resources import skills_section, used_section
         last_user_msg = next((h for h in reversed(history) if h["role"] == "user"), None)
-        used = used_section((last_user_msg or {}).get("meta", {}).get("skills_used") or [], state.get("abilities") or [], state)
-        if used:
-            extra = used + ("\n\n" + extra if extra else "")
+        notes["used"] = used_section((last_user_msg or {}).get("meta", {}).get("skills_used") or [], state.get("abilities") or [], state)
         from .dnd5e.chatuse import prompt_section as sheet_used_section
-        sheet_used = sheet_used_section((last_user_msg or {}).get("meta", {}).get("sheet_uses") or [])
-        if sheet_used:
-            extra = sheet_used + ("\n\n" + extra if extra else "")
+        notes["sheet_used"] = sheet_used_section((last_user_msg or {}).get("meta", {}).get("sheet_uses") or [])
         redo = (last_user_msg or {}).get("meta", {}).get("redo")
         if redo:  # /correction: this reply is the corrected version of the one the player rejected
             from .aedo_desk import REDO_NOTE
-            extra = REDO_NOTE.format(text=redo) + ("\n\n" + extra if extra else "")
+            notes["redo"] = REDO_NOTE.format(text=redo)
         fixed = [f for f in state.get("corrections") or [] if f]
         if fixed:  # /fix: the player corrected the story; these win over anything said earlier
-            extra = ("## Story facts the player fixed (always true, even where earlier messages said otherwise)\n"
-                     + "\n".join(f"- {f}" for f in fixed) + ("\n\n" + extra if extra else ""))
+            notes["corrections"] = ("## Story facts the player fixed (always true, even where earlier messages said otherwise)\n"
+                                    + "\n".join(f"- {f}" for f in fixed))
         from .systems import SYSTEM_RULES, prompt_text
         sheet = prompt_text(scenario.get("systems") or {}, state.get("systems") or {}, (state.get("player") or {}).get("name", ""))
         if sheet:
-            extra = "## The player's sheet (kept by the app)\n" + sheet + "\n" + SYSTEM_RULES + ("\n\n" + extra if extra else "")
-        own_skills = skills_section(state.get("abilities") or [])
-        if own_skills:
-            extra = own_skills + ("\n\n" + extra if extra else "")
+            notes["sheet"] = "## The player's sheet (kept by the app)\n" + sheet + "\n" + SYSTEM_RULES
+        notes["own_skills"] = skills_section(state.get("abilities") or [])
         if cal_on:
-            extra = "## Date and time (kept by the app)\n" + gm_notes(state, cal) + ("\n\n" + extra if extra else "")
+            notes["date"] = "## Date and time (kept by the app)\n" + gm_notes(state, cal)
         known = (scenario.get("information") or {}).get("description") or ""
         scene_plan = planned_scene(route, state, known) or scene_section(adv, state)
-        if scene_plan:
-            extra = scene_plan + ("\n\n" + extra if extra else "")
-        bonds = canon.section(scenario.get("relations") or "", [n["name"] for n in npcs],
-                              [*(h["content"] for h in history[-4:]), scene_plan or ""])
-        if bonds:  # app/canon.py: the ties of whoever is in the scene
-            extra = bonds + ("\n\n" + extra if extra else "")
+        notes["scene"] = scene_plan
+        # app/canon.py: the ties of whoever is in the scene
+        notes["bonds"] = canon.section(scenario.get("relations") or "", [n["name"] for n in npcs],
+                                       [*(h["content"] for h in history[-4:]), scene_plan or ""])
         wishes = str(state.get("wishes") or "").strip()
         if wishes:
-            extra = ("## The player's wishes (soft hints, not orders)\n" + truncate(wishes, 600) + "\nWhen the story naturally allows, "
-                     "create chances for these to happen (a sparring partner, a shared task, a chance meeting). Never force them, never "
-                     "bend the plot or break character for them, and let them go if the story or the player moves elsewhere."
-                     + ("\n\n" + extra if extra else ""))
+            notes["wishes"] = ("## The player's wishes (soft hints, not orders)\n" + truncate(wishes, 600) + "\nWhen the story "
+                               "naturally allows, create chances for these to happen (a sparring partner, a shared task, a chance "
+                               "meeting). Never force them, never bend the plot or break character for them, and let them go if the "
+                               "story or the player moves elsewhere.")
         if kind == "roleplay":
             from .arsenal import prompt_list
-            known_moves = prompt_list(state, [h["content"] for h in history[-4:]], (state.get("player") or {}).get("name") or "")
-            if known_moves:
-                extra = known_moves + ("\n\n" + extra if extra else "")
+            notes["moves"] = prompt_list(state, [h["content"] for h in history[-4:]], (state.get("player") or {}).get("name") or "")
             if fight_rules:  # app/fights.py: the Aedo marks fights, the app counts them and pays the EXP
                 from .fights import prompt_text as fight_text
-                extra = "## Fights (counted by the app)\n" + fight_text(fight_rules, state) + ("\n\n" + extra if extra else "")
-        notes = notes_section(npcs, [h["content"] for h in history[-4:]])
-        if notes:
-            extra = notes + ("\n\n" + extra if extra else "")
+                notes["fights"] = "## Fights (counted by the app)\n" + fight_text(fight_rules, state)
+        notes["character_notes"] = notes_section(npcs, [h["content"] for h in history[-4:]])
         lore_hits = triggered(player_lore or [], [h["content"] for h in reversed(history)], int(ctx * 0.06))
         if lore_hits:
-            mine = "## The player's world additions (relevant right now, canon)\n" + "\n\n".join(
+            notes["player_lore"] = "## The player's world additions (relevant right now, canon)\n" + "\n\n".join(
                 f"{e['name']}: {e['content']}" for e in lore_hits)
-            extra = mine + ("\n\n" + extra if extra else "")
         if rules_now:  # World Compendium rule sets that apply this turn (a fight, a show of power, their trigger words)
-            extra = ("## Rules in play right now\n" + "\n\n".join(f"{name}:\n{text}" for name, text in rules_now)
-                     + ("\n\n" + extra if extra else ""))
+            notes["rules_now"] = "## Rules in play right now\n" + "\n\n".join(f"{name}:\n{text}" for name, text in rules_now)
         if rules:
-            ref = "## Rules reference (from the rulebook; apply it, do not quote it at length)\n" + "\n\n".join(
+            notes["rules_ref"] = "## Rules reference (from the rulebook; apply it, do not quote it at length)\n" + "\n\n".join(
                 f"[{r['book']}, p. {r['page']}{' - ' + r['heading'] if r['heading'] else ''}]\n{r['text']}" for r in rules)
-            extra = ref + ("\n\n" + extra if extra else "")
         early = sum(1 for h in history if h["role"] == "user") <= 2  # the first turns of a game
-        volatile = self._volatile(state, met, used_memories, mode, appearance_hint, extra, early, app_status is not None)
+        volatile = self._volatile(state, met, used_memories, mode, appearance_hint, notes, early, app_status is not None)
         # The recent story must keep room. The amount cut depends only on the stable part (not on this turn's notes),
         # so the stable part stays identical from turn to turn and the engine keeps reusing what it already read.
         need = (estimate_tokens(system_text) + reserve + min(HISTORY_FLOOR, ctx // 4)
@@ -512,7 +510,8 @@ class PromptBuilder:
                 system_text = self._join(sections)
                 section_tokens = {k: estimate_tokens(v) for k, v in sections.items() if v.strip()}
                 log.warning("Prompt too big for the window: to keep the story's recent messages, %s", "; ".join(shed))
-        budget = ctx - reserve - estimate_tokens(system_text) - estimate_tokens(volatile)
+        # The story gets a target size, not everything that is left: less to read when it has to be read again.
+        budget = min(history_target(ctx), ctx - reserve - estimate_tokens(system_text) - estimate_tokens(volatile))
 
         kept: list[dict] = []
         used = 0
@@ -541,7 +540,7 @@ class PromptBuilder:
             fresh = [m for m in used_memories if m.get("message_id") is None or m["message_id"] < first_id]
             if len(fresh) != len(used_memories):
                 used_memories = fresh
-                volatile = self._volatile(state, met, used_memories, mode, appearance_hint, extra, early, app_status is not None)
+                volatile = self._volatile(state, met, used_memories, mode, appearance_hint, notes, early, app_status is not None)
 
         # Many chat templates require the first turn after the system prompt to come from the user.
         while kept and kept[0]["role"] == "assistant" and len(kept) > 1:
@@ -673,118 +672,101 @@ class PromptBuilder:
         return sec
 
     @staticmethod
-    def _card_volatile(scenario: dict, triggered: list[dict], status_due: bool | None, macro, app_status: str | None = None) -> str:
-        """Per-turn parts from a card: lorebook entries whose keywords came up, the card's reminders, the status block."""
+    def _card_volatile(scenario: dict, triggered: list[dict], status_due: bool | None, macro, app_status: str | None = None) -> dict:
+        """Per-turn parts from a card: lorebook entries whose keywords came up and the status block."""
         info = scenario.get("information") or {}
-        parts: list[str] = []
+        parts: dict[str, str] = {}
         if triggered:
-            parts.append("## World info (relevant right now)\n" + "\n\n".join(strip_links(macro(e["content"])).strip() for e in triggered))
-        rules, template = split_template(info.get("post_history") or "")
+            parts["lore"] = "## World info (relevant right now)\n" + "\n\n".join(
+                strip_links(macro(e["content"])).strip() for e in triggered)
+        _, template = split_template(info.get("post_history") or "")
         if app_status:
-            parts.append("## Status (kept by the app; do not write it)\n" + app_status)
+            parts["status"] = "## Status (kept by the app; do not write it)\n" + app_status
         elif template and status_due is not None:
-            if status_due:
-                parts.append("## Status block\nEnd THIS reply with the status block, exactly in this format:\n" + macro(template))
-            else:
-                parts.append("## Status block\nDo not write the INFO status block in this reply.")
-        return "\n\n".join(parts)
+            parts["status_due"] = ("## Status block\nEnd THIS reply with the status block, exactly in this format:\n" + macro(template)
+                                   if status_due else "## Status block\nDo not write the INFO status block in this reply.")
+        return parts
 
     @staticmethod
-    def _volatile(state, npcs, memories, mode, appearance_hint: str = "", extra: str = "", early: bool = False,
+    def _volatile(state, npcs, memories, mode, appearance_hint: str = "", notes: dict | None = None, early: bool = False,
                   compact: bool = False) -> str:
-        parts: list[str] = []
+        parts = dict(notes or {})
         fight = describe_combat(state.get("combat") or {})
         if fight:
-            parts.append("## Combat (tracked by the app)\n" + fight + "\n" + COMBAT_RULES)
+            parts["combat"] = "## Combat (tracked by the app)\n" + fight + "\n" + COMBAT_RULES
         if mode != "character":
-            parts.append("## Current game state\n" + describe_state(state, compact))
+            parts["state"] = "## Current game state\n" + describe_state(state, compact)
         elif describe_scene(state):
-            parts.append("## Scene\n" + describe_scene(state))
+            parts["state"] = "## Scene\n" + describe_scene(state)
         rel = describe_relationships(npcs)
         if rel:
-            parts.append("## Relationships with the player\n" + rel)
+            parts["relationships"] = "## Relationships with the player\n" + rel
         if memories:
-            parts.append("## Relevant memories\n" + "\n".join(f"- {m['text']}" for m in memories))
+            parts["memories"] = "## Relevant memories\n" + "\n".join(f"- {m['text']}" for m in memories)
         if state.get("setup") == "app" and early:
-            parts.append("## Character creation\nThe player already created their character (see \"The player's character\"). "
-                         "Do not ask the card's character creation questions; weave their details into the scene naturally.")
+            parts["creation"] = ("## Character creation\nThe player already created their character (see \"The player's character\"). "
+                                 "Do not ask the card's character creation questions; weave their details into the scene naturally.")
         if appearance_hint:
-            parts.append(f"## New characters\nIf you introduce a new named character this turn, give them: {appearance_hint}.")
-        if extra:  # card reminders go last, closest to the player's message, as cards expect
-            parts.append(extra)
-        return "\n\n".join(parts)
+            parts["new_characters"] = f"## New characters\nIf you introduce a new named character this turn, give them: {appearance_hint}."
+        return "\n\n".join(parts[k] for k in VOLATILE_ORDER if parts.get(k))
 
     # ----------------------------------------------------- analysis / summarizing
     def analysis_messages(self, *, scenario: dict, state: dict, npcs: list[dict], exchanges: list[tuple[str, str]],
                           tracker: str = "full", calendar: dict | None = None, status_fields: str = "",
                           resource_line: str = "", language: str = "en") -> list[dict]:
-        """Ask the model what changed in the latest exchange(s). `lite` skips HP, gold, items and quests."""
+        """Ask the model what changed in the latest exchange(s). `lite` skips HP, gold, items and quests.
+
+        The instructions are short and the same every turn of a game (the engine reuses them); what changes goes in
+        the message with the exchange."""
         mode = scenario.get("mode", "gm_world")
-        npc_names = ", ".join(n["name"] for n in npcs) or "none yet"
         full = tracker == "full"
-        lines = ["You are a precise game-state tracker for a text roleplaying game. You do not write story.",
-                 "Read the latest exchange(s) and report ONLY changes that clearly happened in them, as ONE JSON object."]
+        lines = ["You track changes in a text roleplay; you do not write story. Reply with ONE JSON object listing only what "
+                 "HAPPENED in the exchange; offers, prices, plans and threats are not changes. Never invent: "
+                 'when nothing changed use 0, "" or [].']
         if language == "pt-BR":  # the update lines under each reply are read by the player
-            lines.append("Write every free-text value (reasons, notes, item, quest and place names you make up) in Brazilian "
-                         "Portuguese (pt-BR); keep names that already exist exactly as they are.")
+            lines.append("Write free-text values in Brazilian Portuguese (pt-BR); keep existing names as they are.")
         if full:
-            lines += [
-                "- hp_change: net change to the player's hit points (negative = damage, positive = healing), else 0.",
-                "- gold_change: net change to the player's gold, else 0.",
-                "- inventory_add / inventory_remove: items the player gained, or lost/used up (name, qty). Dropping an item or having it knocked away is NOT losing it: it stays unless someone takes it or it is destroyed.",
-                "- quests: quests started, updated or finished (title, status: active|completed|failed, notes).",
-            ]
+            lines += ["- hp_change, gold_change: net change to the player's HP / gold.",
+                      "- inventory_add, inventory_remove: items gained, or lost/used up (name, qty). Dropped is not lost.",
+                      "- quests: started, updated or finished (title, status active|completed|failed, notes).",
+                      "- new_locations: places first mentioned (name, description, connects_to)."]
+        where = "- location: the player's new place if they moved."
         if calendar:
-            lines += [
-                "- location: the player's new location name if they moved, else \"\"."
-                + ("" if calendar.get("climate", "temperate") != "none" else " weather: the new weather if it changed, else \"\"."),
-                "- minutes_passed: how many in-story minutes the exchange took (a short talk 5, a meal 45, a walk across town 30, "
-                "a night's sleep 480). Do not count time already stated in a line starting with \u23f3 (the app counted it).",
-                "- appointments: future plans with a day that someone states (\"the festival is on Sunday\", \"meet me tomorrow at noon\"): "
-                "text (what and who), when (the words used: \"Sunday\", \"tomorrow at noon\", \"in three days\"), days_from_now (your count). "
-                "Only NEW ones; already planned: " + ("; ".join(e["text"] for e in state.get("events", [])[-8:]) or "none") + ".",
-            ]
+            if calendar.get("climate", "temperate") == "none":
+                where += " weather: only if it changed."
+            lines += [where,
+                      "- minutes_passed: in-story minutes taken (talk 5, meal 45, walk 30, night 480); not time on a \u23f3 line.",
+                      "- appointments: NEW plans that name a day (text, when: the words used, days_from_now)."]
         else:
-            lines += [
-                "- location: the player's new location name if they moved, else \"\". time: the new time of day if it changed, else \"\". "
-                "weather: the new weather if it changed, else \"\".",
-            ]
+            lines.append(where + " time, weather: only if they changed.")
         lines += [
-            "- scene_mood: the feeling of the scene for background music, one of: " + ", ".join(MOODS) + ".",
+            "- scene_mood: one of " + ", ".join(MOODS) + ".",
+            "- relationship_changes: what the PLAYER did to a character who saw it (npc, event, short "
+            "reason). Events: " + ", ".join(reputation.EVENTS) + ".",
+            "- new_npcs: characters not in the known list (name, description, personality, appearance: only what the "
+            "text says).",
+            "- character_notes: a promise, debt, secret, deal or grudge that really happened (npc, note).",
+            "- memories: 0-2 short facts worth remembering long-term, with names (text, importance 1-5, characters).",
         ]
-        if status_fields:
-            lines.append(status_fields)
-        if resource_line:
-            lines.append(resource_line)
-        if full:
-            lines += ["- new_locations: newly mentioned places (name, description, connects_to: names of existing places)."]
-        lines += [
-            reputation.tracker_line(),
-            "- new_npcs: named characters appearing for the first time (name, description, personality, appearance). "
-            "appearance has race, hair, eyes, build, skin, outfit, extra: copy ONLY what the text says about their looks, use \"\" when it does not say.",
-            "- character_notes: 0-2 lasting things about ONE character that matter for how they treat the player: a promise made, "
-            "a debt, a secret shared, a deal, a grudge or a change of heart (npc, note). Short, with the reason. Only when it really happened.",
-            "- memories: 0-3 short, self-contained facts worth remembering long-term, for example \"Doran swore loyalty to Seraphine\" or "
-            "\"Wren sold the player's secret\". Include names. importance 1-5. characters: the names of the characters involved "
-            "(use the exact names from Known NPCs).",
-            "Only record things that actually HAPPENED. Prices, offers, promises, threats and plans are NOT changes"
-            + (": gold changes only when money really changes hands, items only when really given, taken or used, HP only when the player is really hurt or healed." if full else "."),
-            "Never invent anything. Use 0, \"\" or [] when nothing changed.",
-            "",
-        ]
+
         if full:
             inv = ", ".join(i["name"] for i in state["inventory"]) or "nothing"
-            lines.append(f"Current state: HP {state['player']['hp']['current']}/{state['player']['hp']['max']}, gold {state['gold']}, "
-                         f"inventory: {inv}. Location: {state.get('location') or 'unknown'}.")
+            now = [f"HP {state['player']['hp']['current']}/{state['player']['hp']['max']}, gold {state['gold']}, "
+                   f"inventory: {inv}. Location: {state.get('location') or 'unknown'}."]
         else:
-            lines.append(f"Current location: {state.get('location') or 'unknown'}.")
-        lines.append(f"Known NPCs: {npc_names}.")
+            now = [f"Current location: {state.get('location') or 'unknown'}."]
+        heard = " ".join(f"{u} {r}" for u, r in exchanges).lower()
+        named = [n["name"] for n in npcs if any(w in heard for w in n["name"].lower().split() if len(w) > 2)]
+        now.append("Known characters here: " + (", ".join(named[:12]) or "none") + ".")
+        if calendar:
+            now.append("Already planned (do not repeat): " + ("; ".join(e["text"] for e in state.get("events", [])[-5:]) or "none") + ".")
+        now += [x for x in (status_fields, resource_line) if x]
         speaker = "CHARACTER" if mode == "character" else "GAME MASTER"
         parts = []
         for i, (user_text, reply) in enumerate(exchanges, 1):
             label = f"EXCHANGE {i}\n" if len(exchanges) > 1 else ""
-            parts.append(f"{label}PLAYER:\n{truncate(user_text, 1200)}\n\n{speaker}:\n{truncate(reply, 2500)}")
-        user = "\n\n".join(parts) + "\n\nOutput the JSON object now."
+            parts.append(f"{label}PLAYER:\n{truncate(user_text, 600)}\n\n{speaker}:\n{truncate(reply, 1600)}")
+        user = "\n".join(now) + "\n\n" + "\n\n".join(parts) + "\n\nOutput the JSON object now."
         return [{"role": "system", "content": "\n".join(lines)}, {"role": "user", "content": user}]
 
     def summary_messages(self, *, previous: str, transcript: str, language: str, max_chars: int = 1500) -> list[dict]:
@@ -840,8 +822,37 @@ _APPOINTMENT = {"type": "object", "properties": {"text": {"type": "string"}, "wh
                                                 "days_from_now": {"type": "integer"}}, "required": ["text", "when", "days_from_now"]}
 
 
+# The most the model may write, so a turn's tracking stays short (it writes about 14 tokens a second on an RX 580).
+_MAX_ITEMS = {"relationship_changes": 3, "memories": 2, "character_notes": 1, "new_npcs": 2, "appointments": 1,
+              "status_changes": 4, "system_changes": 3, "resource_changes": 3, "inventory_add": 4, "inventory_remove": 4,
+              "quests": 2, "new_locations": 2, "characters": 4, "connects_to": 3}
+_MAX_CHARS = {"reason": 80, "text": 140, "note": 120, "description": 120, "personality": 80, "notes": 100, "location": 60,
+              "time": 30, "weather": 30, "name": 40, "npc": 40, "field": 40, "value": 60, "when": 30, "title": 60,
+              "race": 20, "hair": 30, "eyes": 20, "build": 20, "skin": 20, "outfit": 50, "extra": 40}
+
+
+def _bounded(schema: dict, key: str = "") -> dict:
+    out = dict(schema)
+    if out.get("type") == "object":
+        out["properties"] = {k: _bounded(v, k) for k, v in out.get("properties", {}).items()}
+    elif out.get("type") == "array":
+        out["items"] = _bounded(out["items"], key)
+        out["maxItems"] = _MAX_ITEMS.get(key, 4)
+    elif out.get("type") == "string" and "enum" not in out:
+        out["maxLength"] = _MAX_CHARS.get(key, 40)
+    return out
+
+
 def analysis_schema(tracker: str, calendar: bool = False, status: bool = False, resources: bool = False,
-                    systems: bool = False) -> dict:
+                    systems: bool = False, new_names: bool = True) -> dict:
+    """`new_names`: the exchange has a name nobody knows yet. Without one, no new character can be reported."""
+    schema = _bounded(_analysis_shape(tracker, calendar, status, resources, systems))
+    if not new_names:
+        schema["properties"]["new_npcs"]["maxItems"] = 0
+    return schema
+
+
+def _analysis_shape(tracker: str, calendar: bool, status: bool, resources: bool, systems: bool) -> dict:
     base = ANALYSIS_SCHEMA if tracker == "full" else ANALYSIS_SCHEMA_LITE
     if not calendar and not status and not resources and not systems:
         return base

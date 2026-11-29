@@ -212,7 +212,8 @@ def apply_changes(state: dict, template: str, changes: list[dict]) -> list[str]:
     out = []
     for ch in changes:
         field, value = str(ch.get("field", "")).strip(), truncate(str(ch.get("value", "")).strip(), 160)
-        if field not in allowed or not value or RULE_TEXT.match(value) or PLACEHOLDER.fullmatch(value):
+        if field not in allowed or not value or RULE_TEXT.match(value) or PLACEHOLDER.fullmatch(value) \
+                or re.fullmatch(r"[+\-]\s*\d+", value):  # "+1" is a change, not the field's new value
             continue
         value = bump_progress(value)
         if custom.get(field) == value:
