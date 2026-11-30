@@ -50,6 +50,33 @@ function speakerAvatar(text, speaker) {
   return { url: moodUrl(speaker.portraits, mood || ""), mood: mood || "", text: stripTags(text) };
 }
 
+/** Who is here (app/scene.py): kept by the app from the story; the player puts in or takes out. */
+function SceneBar({ game, busy, onScene }) {
+  if (!game.scene) return null;  // the director is off for this game
+  const active = game.npcs.filter((n) => n.active).map((n) => n.name);
+  const here = (game.state?.present?.here || game.scene.here).filter((n) => active.includes(n));
+  const others = active.filter((n) => !here.includes(n));
+  return (
+    <div className="scene-bar">
+      <span className="muted small">In the scene:</span>
+      {here.map((name) => (
+        <span key={name} className="scene-chip">
+          <span className="no-tr">{name}</span>
+          <button className="icon-btn" disabled={busy} title="Take out of the scene" onClick={() => onScene({ remove: name })}>✕</button>
+        </span>
+      ))}
+      {here.length === 0 && <span className="muted small">nobody</span>}
+      {others.length > 0 && (
+        <select value="" disabled={busy} title="Put someone in the scene" onChange={(e) => e.target.value && onScene({ add: e.target.value })}>
+          <option value="">+</option>
+          {others.map((name) => <option key={name} value={name} className="no-tr">{name}</option>)}
+        </select>
+      )}
+      <HelpTip id="scene_director" />
+    </div>
+  );
+}
+
 const CHECK_KIND = { save: "saving throw", check: "check" };
 
 /** Buttons for the rolls the Aedo just asked for: the app adds the sheet's bonus and tells the Aedo the result. */
@@ -289,7 +316,7 @@ function withMode(t, mode) {
   return t;
 }
 
-export default function Chat({ game, stream, busy, error, lastContext, onSend, onStop, onRegenerate, onContinue, onDismissError, onEdit, onResend, onRewind, onFork, onSheet, onEpilogue, follow, searchOpen, onCloseSearch, portraitStyle = "big", scenePictures, onPaint, onCheck, onBuy, onAddName, voiceOn, speaking, onSpeak }) {
+export default function Chat({ game, stream, busy, error, lastContext, onSend, onStop, onRegenerate, onContinue, onDismissError, onEdit, onResend, onRewind, onFork, onSheet, onEpilogue, follow, searchOpen, onCloseSearch, portraitStyle = "big", scenePictures, onPaint, onCheck, onBuy, onAddName, onScene, voiceOn, speaking, onSpeak }) {
   const [text, setText] = useState("");
   const [fixing, setFixing] = useState(false);
   const [beforeFix, setBeforeFix] = useState(null);
@@ -478,6 +505,7 @@ export default function Chat({ game, stream, busy, error, lastContext, onSend, o
         </button>
       )}
       <div className="composer-wrap">
+        <SceneBar game={game} busy={busy} onScene={onScene} />
         <div className="composer">
           <textarea
             ref={taRef}

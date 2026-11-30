@@ -8,6 +8,7 @@ from __future__ import annotations
 import copy
 import uuid
 
+from . import scene
 from .appearance import normalize_appearance
 from .portraits import normalize_portraits
 import json
@@ -122,6 +123,7 @@ def _calendar_part(merged: dict) -> dict:
             **{k: merged[k] for k in ("sheet_locks", "sheet_drops") if isinstance(merged.get(k), dict)},  # zero rules
             "wishes": truncate(str(merged.get("wishes") or ""), 600),          # the player's hints for the Aedo
             "finished": bool(merged.get("finished")),                           # the card's ending was reached
+            **({"present": scene.normalize(merged["present"])} if isinstance(merged.get("present"), dict) else {}),
             "sheet_from_chat": bool(merged.get("sheet_from_chat")),
             "corrections": [truncate(" ".join(str(c).split()), 200) for c in (merged.get("corrections") or [])
                             if isinstance(c, str) and c.strip()][-20:],  # story facts the player fixed (/fix)

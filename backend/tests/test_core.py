@@ -446,7 +446,7 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(ctx["skills"], ["combat-encounters"])  # attached to the card
         system_prompt = llm.stream_calls[0][0]["content"]
         notes = llm.stream_calls[0][-1]["content"]  # changing information rides on the newest player message
-        self.assertIn("Relationships with the player", notes)
+        self.assertIn("Current game state", notes)
         self.assertIn("Extra guidance for this card", system_prompt)  # card skills sit in the stable start
         self.assertIn("Resolve attacks by asking", system_prompt)
         self.assertNotIn("Extra guidance", notes)

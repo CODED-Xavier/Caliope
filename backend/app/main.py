@@ -1459,6 +1459,7 @@ def full_conversation(conv_id: int) -> dict:
         "status_now": _status_now(conv_id),
         "card_has_resources": _card_has_resources(conv_id),
         "cantos": s.cantos.list(conv_id),
+        "scene": s.engine.scene_view(conv_id),
     }
 
 
@@ -1777,6 +1778,13 @@ async def edit_fight(conv_id: int, change: dict[str, Any] = Body(...)):
     combat.edit(scenario, state, s.conversations.list_npcs(conv_id), change)
     s.conversations.save_state(conv_id, state)
     return {"state": s.conversations.get_state(conv_id), "fight": _fight_view(conv_id)}
+
+
+@app.post("/api/conversations/{conv_id}/scene")
+async def edit_scene(conv_id: int, change: dict[str, Any] = Body(...)):
+    """The "In the scene" line: the player puts someone in or takes someone out."""
+    state = svc().engine.edit_scene(conv_id, add=change.get("add"), remove=change.get("remove"))
+    return {"state": state, "scene": svc().engine.scene_view(conv_id)}
 
 
 @app.patch("/api/conversations/{conv_id}/state")

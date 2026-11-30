@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 import re
 
-from . import canon
+from . import canon, scene as director
 from .appearance import appearance_line
 from .cards import resolve_features
 from .fights import EVENTS as EXP_EVENTS
@@ -361,7 +361,8 @@ class PromptBuilder:
               status_due: bool | None = None, player_name: str = "", rules: list[dict] | None = None,
               house_rules: list[tuple[str, str]] | None = None, player_lore: list[dict] | None = None,
               app_status: str | None = None, cantos: str = "", rules_now: list[tuple[str, str]] | None = None,
-              fight_rules: dict | None = None, fight_now: str = "") -> tuple[list[dict], dict]:
+              fight_rules: dict | None = None, fight_now: str = "",
+              present: list[dict] | None = None) -> tuple[list[dict], dict]:
         """Return (messages, debug_info). History items need id, role, content and meta."""
         ctx = int(settings["context_window"])
         reserve = reply_token_limit(settings) + 150
@@ -490,7 +491,9 @@ class PromptBuilder:
             notes["rules_ref"] = "## Rules reference (from the rulebook; apply it, do not quote it at length)\n" + "\n\n".join(
                 f"[{r['book']}, p. {r['page']}{' - ' + r['heading'] if r['heading'] else ''}]\n{r['text']}" for r in rules)
         early = sum(1 for h in history if h["role"] == "user") <= 2  # the first turns of a game
-        volatile = self._volatile(state, met, used_memories, mode, appearance_hint, notes, early, app_status is not None)
+        # app/scene.py: with the director on, who is here replaces everyone's relationships
+        here = None if present is None else director.block(present, state.get("rep_log") or [], lore[0] + lore[1])
+        volatile = self._volatile(state, met, used_memories, mode, appearance_hint, notes, early, app_status is not None, here)
         # The recent story must keep room. The amount cut depends only on the stable part (not on this turn's notes),
         # so the stable part stays identical from turn to turn and the engine keeps reusing what it already read.
         need = (estimate_tokens(system_text) + reserve + min(HISTORY_FLOOR, ctx // 4)
@@ -532,7 +535,7 @@ class PromptBuilder:
             fresh = [m for m in used_memories if m.get("message_id") is None or m["message_id"] < first_id]
             if len(fresh) != len(used_memories):
                 used_memories = fresh
-                volatile = self._volatile(state, met, used_memories, mode, appearance_hint, notes, early, app_status is not None)
+                volatile = self._volatile(state, met, used_memories, mode, appearance_hint, notes, early, app_status is not None, here)
 
         # Many chat templates require the first turn after the system prompt to come from the user.
         while kept and kept[0]["role"] == "assistant" and len(kept) > 1:
@@ -682,14 +685,16 @@ class PromptBuilder:
 
     @staticmethod
     def _volatile(state, npcs, memories, mode, appearance_hint: str = "", notes: dict | None = None, early: bool = False,
-                  compact: bool = False) -> str:
+                  compact: bool = False, here: str | None = None) -> str:
         parts = dict(notes or {})
         if mode != "character":
             parts["state"] = "## Current game state\n" + describe_state(state, compact)
         elif describe_scene(state):
             parts["state"] = "## Scene\n" + describe_scene(state)
         rel = describe_relationships(npcs)
-        if rel:
+        if here is not None:  # same place in the order: it changes about as often
+            parts["relationships"] = here
+        elif rel:
             parts["relationships"] = "## Relationships with the player\n" + rel
         if memories:
             parts["memories"] = "## Relevant memories\n" + "\n".join(f"- {m['text']}" for m in memories)

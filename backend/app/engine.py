@@ -41,7 +41,7 @@ from .state import apply_state_updates, normalize_updates
 from .status import split_template
 from .writing import is_gm_message, strip_thoughts, ROLL_COMMAND, WAIT_COMMAND
 from .util import clamp, estimate_tokens, extract_json, set_chars_per_token, truncate
-from . import worldtime
+from . import scene, worldtime
 
 log = logging.getLogger("rpg.engine")
 
@@ -275,9 +275,12 @@ class ChatEngine:
                         meta = {**(meta or {}), "fight_lines": [gone]} if gone else meta
                     self.repo.save_state(conv_id, st_now)
                     meta = {**(meta or {}), "snapshot": before}
+            meta, moved = self._scene_before(conv_id, text, meta)  # app/scene.py: who is here, before the prompt
             user_msg = self.repo.add_message(conv_id, "user", text, meta)
             self._auto_title(conv_id, text)
             yield {"type": "user_message", "message": user_msg}
+            if moved:
+                yield {"type": "state", "state": moved, "npcs": self.repo.list_npcs(conv_id), "changes": []}
             async with aclosing(self._reply(conv_id, user_msg)) as turn:
                 async for event in turn:
                     yield event
@@ -295,6 +298,89 @@ class ChatEngine:
         if faded and self._fight_rules(scenario):  # said under the reply only where fights already were
             meta["fight_lines"] = [faded]
         return meta
+
+    # ------------------------------------------------------- who is in the scene (app/scene.py)
+    def _scene_on(self, conv_id: int) -> bool:
+        return scene.enabled(self.settings.all(), self.repo.get(conv_id)["scenario"], self.repo.list_npcs(conv_id))
+
+    def _scene_names(self, conv_id: int) -> list[str]:
+        return [n["name"] for n in self.repo.list_npcs(conv_id) if n.get("active", True)]
+
+    def _present(self, conv_id: int, state: dict) -> dict:
+        """The list as it stands; a game without one starts from the opening or the last reply."""
+        if isinstance(state.get("present"), dict):
+            return state["present"]
+        story = aedo_desk.without_ooc(self.repo.list_messages(conv_id))
+        last = next((m["content"] for m in reversed(story) if m["role"] == "assistant"), "")
+        return scene.start(last, self._scene_names(conv_id))
+
+    def scene_view(self, conv_id: int) -> dict | None:
+        """The "In the scene" line; None when the director is off for this game."""
+        if not self._scene_on(conv_id):
+            return None
+        present = self._present(conv_id, self.repo.get_state(conv_id))
+        return {"here": [n["name"] for n in scene.people(present, self.repo.list_npcs(conv_id))]}
+
+    def edit_scene(self, conv_id: int, add: str | None = None, remove: str | None = None) -> dict:
+        """The player's correction on the "In the scene" line."""
+        if self.is_busy(conv_id):
+            raise BusyError("Wait for the current reply to finish.")
+        if not self._scene_on(conv_id):
+            raise ValueError("The scene director is off for this game.")
+        names = self._scene_names(conv_id)
+        if not (add or remove) or any(n and n not in names for n in (add, remove)):
+            raise ValueError("That character is not in this game, or is hidden from the scene.")
+        state = self.repo.get_state(conv_id)
+        state["present"] = scene.edit(self._present(conv_id, state), add=add, remove=remove)
+        self.repo.save_state(conv_id, state)
+        return state
+
+    def _scene_before(self, conv_id: int, content: str, meta: dict | None) -> tuple[dict | None, dict | None]:
+        """The player's message moves the scene (and the player) before the prompt is built.
+        Returns the message's meta, with the undo copy when something changed, and the new state then."""
+        if is_gm_message(content) or content.startswith("/") or not self._scene_on(conv_id):
+            return meta, None
+        scenario = self.repo.get(conv_id)["scenario"]
+        state = self.repo.get_state(conv_id)
+        before = (meta or {}).get("snapshot") or self.repo.capture_snapshot(conv_id)
+        was = json.dumps(state, sort_keys=True)
+        present = self._present(conv_id, state)
+        own = strip_app_line(content, meta or {})
+        skipped = bool((meta or {}).get("time_skip") or (meta or {}).get("rest")) or content.startswith(("\u23f3", "\U0001F6CC"))
+        places = scenario.get("places") or []
+        moved = scene.moved_to(places, own, state.get("location", ""))
+        if moved:
+            meta = {**(meta or {}), "moved_from": state.get("location", ""), "moved_to": moved}
+            state["location"] = moved
+        state["present"] = scene.apply_player(present, own, self._scene_names(conv_id), places, moved=moved, skipped=skipped)
+        if json.dumps(state, sort_keys=True) == was:
+            return meta, None
+        self.repo.save_state(conv_id, state)
+        return {**(meta or {}), "snapshot": before}, state
+
+    def _scene_after(self, conv_id: int, user_text: str, reply: str) -> dict | None:
+        """The reply moves the scene: the new state, or None when nothing changed. The reply's undo copy was
+        taken before this (_settle_reply)."""
+        if not self._scene_on(conv_id):
+            return None
+        state = self.repo.get_state(conv_id)
+        present = scene.apply_reply(self._present(conv_id, state), user_text, reply, self._scene_names(conv_id))
+        if present == state.get("present"):
+            return None
+        state["present"] = present
+        self.repo.save_state(conv_id, state)
+        return state
+
+    def _scene_fixed(self, conv_id: int) -> dict:
+        return (self.repo.get_state(conv_id).get("present") or {}).get("fixed") or {}
+
+    def _scene_reapply(self, conv_id: int, fixed: dict) -> None:
+        """A reply written again keeps the corrections made after it."""
+        if not fixed:
+            return
+        state = self.repo.get_state(conv_id)
+        state["present"] = scene.reapply(self._present(conv_id, state), fixed)
+        self.repo.save_state(conv_id, state)
 
     def _fight_rules(self, scenario: dict) -> dict:
         """Fight EXP rules from the card's ticked rule sets (role-play cards only; {} = fights are left to the story)."""
@@ -437,7 +523,9 @@ class ChatEngine:
         if not last or last["role"] != "assistant" or last["meta"].get("ooc") or last["meta"].get("opening"):
             yield {"type": "error", "message": "There is no story reply to correct yet. Use /fix to keep a fact."}
             return
+        fixed = self._scene_fixed(conv_id)
         self._rollback_message(conv_id, last)
+        self._scene_reapply(conv_id, fixed)
         user = self.repo.last_message(conv_id)
         if not user or user["role"] != "user":
             yield {"type": "error", "message": "There is no story reply to correct yet. Use /fix to keep a fact."}
@@ -470,7 +558,9 @@ class ChatEngine:
                 if last["meta"].get("opening"):
                     yield {"type": "error", "message": "The opening scene cannot be regenerated."}
                     return
+                fixed = self._scene_fixed(conv_id)
                 self._rollback_message(conv_id, last)
+                self._scene_reapply(conv_id, fixed)
                 last = self.repo.last_message(conv_id)
             if not last or last["role"] != "user":
                 yield {"type": "error", "message": "There is nothing to regenerate yet."}
@@ -544,6 +634,7 @@ class ChatEngine:
                     self.repo.update_message(last["id"], text)
                     self.repo.update_message_meta(last["id"], {**extra, **more, **self._under_reply(text, scenario, npcs, conv_id),
                                                                "continued": True})
+                    self._scene_after(conv_id, "", added)
             if error:
                 yield {"type": "error", "message": error}
                 return
@@ -551,6 +642,8 @@ class ChatEngine:
                 yield {"type": "error", "message": "The model had nothing to add."}
                 return
             yield {"type": "message_updated", "message": self.repo.get_message(last["id"])}
+            if self._scene_on(conv_id):
+                yield {"type": "state", "state": self.repo.get_state(conv_id), "npcs": self.repo.list_npcs(conv_id), "changes": []}
             yield {"type": "done"}
 
     # ------------------------------------------------------- editing history
@@ -579,6 +672,7 @@ class ChatEngine:
             player_lore=conv.get("player_lore"), lore=lore, player_name=state["player"].get("name") or "", house_rules=house,
             rules=rules, rules_now=rules_now, fight_rules=self._fight_rules(scenario),
             fight_now=combat.prompt_text(scenario, state, npcs),
+            present=scene.people(self._present(conv_id, state), npcs) if self._scene_on(conv_id) else None,
             status_due=None if tpl else self._status_due(conv_id, scenario),
             cantos=self.cantos.prompt_section(conv_id, int(settings["context_window"]) * 3 // 10) if self.cantos else "",
         )
@@ -753,12 +847,14 @@ class ChatEngine:
                 yield {"type": "error", "message": "A message cannot be empty."}
                 return
             snap = self.repo.get_message(message_id, with_snapshot=True).get("snapshot")
-            if snap:  # a fight action, trade, ability, rest or time skip: its dice and effects are undone
+            # a fight action, trade, ability, rest or time skip: its dice and effects are undone
+            if snap and any(msg["meta"].get(k) for k in PREPARE_KINDS + ("app_line",)):
                 content = strip_app_line(content, msg["meta"])
                 if not content:
                     yield {"type": "error", "message": "This message is only the app's result (dice, purchase, rest…). "
                                                        "Use Undo or Rewind and take the action again to roll fresh."}
                     return
+            fixed = self._scene_fixed(conv_id)
             self._truncate_after(conv_id, message_id, inclusive=False)
             conv = self.repo.get(conv_id)
             if conv["summary"] and conv["summary_upto"] >= message_id:
@@ -792,6 +888,15 @@ class ChatEngine:
             elif (st_now.get("fight") or {}).get("active") and self._fight_rules(scenario):
                 fights.count_turn(st_now, content)  # the new words are this fight's exchange (the snapshot undid the old one)
                 self.repo.save_state(conv_id, st_now)
+            self._scene_reapply(conv_id, fixed)
+            self.repo.update_message_meta(message_id, {}, drop=("moved_from", "moved_to"))
+            kept = self.repo.get_message(message_id)["meta"]  # a time skip just redone empties the scene
+            meta, _ = self._scene_before(conv_id, content, {k: kept[k] for k in ("time_skip", "app_line") if k in kept})
+            before = (meta or {}).pop("snapshot", None)
+            if before:
+                if not self.repo.get_message(message_id, with_snapshot=True).get("snapshot"):
+                    self.repo.set_message_snapshot(message_id, before)
+                self.repo.update_message_meta(message_id, meta)
             self.repo.update_message(message_id, content)
             self.repo.update_message_meta(message_id, {"edited": True})
             user_msg = self.repo.get_message(message_id)
@@ -1021,7 +1126,12 @@ class ChatEngine:
         previous_text = previous_assistant["content"] if previous_assistant else ""
         said = strip_thoughts(user_msg["content"])  # NPC-visible part of the player's message
         query = said + (" " + previous_text[-300:] if previous_text else "")
-        active = scene_names(npcs, said, previous_text)
+        here = None  # the scene director's list (None: off for this game)
+        if self._scene_on(conv_id):
+            here = scene.people(self._present(conv_id, state), npcs)
+            active = list(dict.fromkeys([n["name"] for n in here] + scene_names(npcs, said)))
+        else:
+            active = scene_names(npcs, said, previous_text)
         memories = await self.memory.search(conv_id, query, active_names=active)
         skills = self.skills.attached((scenario.get("skills") or {}).get("attached", []))
         features = resolve_features(scenario, settings)
@@ -1042,7 +1152,7 @@ class ChatEngine:
             appearance_hint=hint, lore=lore, status_due=None if tpl else self._status_due(conv_id, scenario),
             player_name=state["player"].get("name") or "", rules=rules, house_rules=house, rules_now=rules_now,
             cantos=self.cantos.prompt_section(conv_id, int(settings["context_window"]) * 3 // 10) if self.cantos else "",
-            fight_rules=self._fight_rules(scenario), fight_now=combat.prompt_text(scenario, state, npcs),
+            fight_rules=self._fight_rules(scenario), fight_now=combat.prompt_text(scenario, state, npcs), present=here,
         )
         yield {"type": "context", "debug": debug, "skills": [s["name"] for s in skills],
                "memories": [m["text"] for m in memories][: debug["memories"]], "rules": debug.get("rules", [])}
@@ -1074,6 +1184,7 @@ class ChatEngine:
                 if text:  # keep what was already written (error or the player pressed Stop)
                     text, meta = self._settle_reply(conv_id, text, scenario, npcs, player, tpl)
                     self.repo.add_message(conv_id, "assistant", text, {**meta, "interrupted": True})
+                    self._scene_after(conv_id, user_msg["content"], text)
         if error:
             yield {"type": "error", "message": error}
             return
@@ -1114,9 +1225,13 @@ class ChatEngine:
         yield {"type": "assistant_message", "message": self.repo.get_message(assistant_msg["id"])}
 
         tracker = features["tracker"]
-        place_before = self.repo.get_state(conv_id).get("location", "")
+        gone_to = user_msg["meta"].get("moved_to")  # the director moved the player before the prompt
+        place_before = user_msg["meta"]["moved_from"] if gone_to else self.repo.get_state(conv_id).get("location", "")
         if not is_gm_message(user_msg["content"]):  # time, appointments, place and mood: done by code
-            moved_on = self._move_world(conv_id, scenario, user_msg["content"], reply, assistant_msg["id"])
+            moved_on = self._move_world(conv_id, scenario, user_msg["content"], reply, assistant_msg["id"], gone_to)
+            now_here = self._scene_after(conv_id, user_msg["content"], reply)
+            if now_here:
+                moved_on = {"changes": [], "npcs": self.repo.list_npcs(conv_id), **(moved_on or {}), "state": now_here}
             if moved_on:
                 yield {"type": "state", **moved_on}
         if is_gm_message(user_msg["content"]):
@@ -1192,6 +1307,10 @@ class ChatEngine:
             self.repo.update_message_meta(assistant_msg["id"], {"status": block})
             yield {"type": "message_updated", "message": self.repo.get_message(assistant_msg["id"])}
 
+        if len(self.repo.list_npcs(conv_id)) > len(npcs):  # a newcomer the tracker just added may already be acting
+            newcomer = self._scene_after(conv_id, user_msg["content"], reply)
+            if newcomer:
+                yield {"type": "state", "state": newcomer, "npcs": self.repo.list_npcs(conv_id), "changes": []}
         if settings["auto_summary"]:
             # Folding old rounds into the summary runs after the reply, in the background: you can read and send
             # meanwhile (it waits for its turn on the engine like any helper call).
@@ -1315,12 +1434,13 @@ class ChatEngine:
         self.repo.save_state(conv_id, st)
         return {"state": st, "npcs": self.repo.list_npcs(conv_id), "changes": []}
 
-    def _move_world(self, conv_id: int, scenario: dict, user_text: str, reply: str, message_id: int) -> dict | None:
+    def _move_world(self, conv_id: int, scenario: dict, user_text: str, reply: str, message_id: int,
+                    gone_to: str | None = None) -> dict | None:
         """What code keeps after every reply: the clock and appointments (cards with a calendar), the player's new
         place (cards with places) and the scene's mood. None when nothing changed."""
         st = self.repo.get_state(conv_id)
         before = json.dumps(st, sort_keys=True)
-        changes: list[str] = []
+        changes: list[str] = [f"Location: {gone_to}"] if gone_to else []
         here = destination(scenario.get("places") or [], user_text)
         if here and here != st.get("location"):
             st["location"] = here
@@ -1335,7 +1455,7 @@ class ChatEngine:
         mood = scene_mood(reply, bool((st.get("fight") or {}).get("active")))
         if mood:
             st["scene_mood"] = mood
-        if json.dumps(st, sort_keys=True) == before:
+        if json.dumps(st, sort_keys=True) == before and not changes:
             return None
         self.repo.save_state(conv_id, st)
         self._add_changes(message_id, changes)

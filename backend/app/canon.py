@@ -39,14 +39,15 @@ def _short(name: str) -> str:
 
 def people_in(text: str, names: list[str]) -> list[str]:
     """The characters a text really names: the full name, or a part of it that is neither a title nor shared."""
+    return [name for name, forms in name_forms(names).items()
+            if any(re.search(rf"(?<!\w){re.escape(f)}(?!\w)", text, re.I) for f in forms)]
+
+
+def name_forms(names: list[str]) -> dict[str, list[str]]:
+    """What counts as saying each name: the full name, or a part of it that is neither a title nor shared."""
     words = {name: [w for w in name.split() if w.lower() not in _TITLES] for name in names}
     shared = [w.lower() for ws in words.values() for w in ws]
-
-    def there(piece: str) -> bool:
-        return bool(re.search(rf"(?<!\w){re.escape(piece)}(?!\w)", text, re.I))
-
-    return [name for name in names
-            if there(name) or any(len(w) > 2 and shared.count(w.lower()) == 1 and there(w) for w in words[name])]
+    return {name: [name, *(w for w in words[name] if len(w) > 2 and shared.count(w.lower()) == 1)] for name in names}
 
 
 def _surname(name: str) -> str:

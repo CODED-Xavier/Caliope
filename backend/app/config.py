@@ -21,7 +21,7 @@ else:
     APP_HOME = BASE_DIR.parent                              # the project folder
     SEED_DIR = Path(__file__).resolve().parent / "seed"
     FRONTEND_DIST = APP_HOME / "frontend" / "dist"
-APP_VERSION = "3.5.0"
+APP_VERSION = "3.6.0"
 DATA_DIR = BASE_DIR / "data"
 DB_PATH = DATA_DIR / "rpg.db"
 SKILLS_DIR = BASE_DIR / "skills"
@@ -56,6 +56,7 @@ DEFAULT_SETTINGS: dict = {
     "state_tracking": True,        # extra model call after each turn to update HP/gold/relationships/memories
     "tracker_skip": True,          # skip that call on quiet turns (pure talk); it reads them later
     "relationship_max_step": 20,   # max relationship change per turn
+    "scene_director": True,        # the app keeps who is in the scene and tells the model (app/scene.py)
     # --- Memory ---
     "auto_summary": True,
     "recent_rounds": 10,          # rounds (player message + reply) kept word for word

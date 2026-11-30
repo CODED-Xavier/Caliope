@@ -201,6 +201,7 @@ export const api = {
 
   setPinned: (id, text) => request("PUT", `/api/conversations/${id}/pinned`, { text }),
 
+  editScene: (id, change) => request("POST", `/api/conversations/${id}/scene`, change),
   patchState: (id, patch) => request("PATCH", `/api/conversations/${id}/state`, patch),
   translateCard: (id, language) => request("POST", `/api/scenarios/${id}/translate`, { language }),
   translateProgress: (id) => request("GET", `/api/scenarios/${id}/translate`),

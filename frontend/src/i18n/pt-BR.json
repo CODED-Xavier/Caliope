@@ -1,5 +1,15 @@
 {
 "exact": {
+"In the scene:": "Na cena:",
+"nobody": "ninguém",
+"Take out of the scene": "Tirar da cena",
+"Put someone in the scene": "Pôr alguém na cena",
+"Scene director": "Diretor de cena",
+"The app keeps who is in the scene, from the story and your corrections, and tells the model only about them and how each one treats you. The \"In the scene\" line above the message box shows the list: ✕ takes someone out, + puts someone in.": "O app guarda quem está na cena, a partir da história e das suas correções, e conta ao modelo só sobre essas pessoas e como cada uma trata você. A linha \"Na cena\" acima da caixa de mensagem mostra a lista: ✕ tira alguém, + põe alguém.",
+"Leave it on. It stays off in cards with a single character.": "Deixe ligado. Fica desligado em cards de um personagem só.",
+"No extra AI call.": "Nenhuma chamada extra à IA.",
+"The scene director is off for this game.": "O diretor de cena está desligado neste jogo.",
+"That character is not in this game, or is hidden from the scene.": "Essa pessoa não está neste jogo, ou está escondida da cena.",
 "Fight": "Luta",
 "Combat style": "Estilo de combate",
 "Challenging": "Desafiador",

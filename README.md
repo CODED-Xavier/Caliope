@@ -140,6 +140,16 @@ The message box checks your spelling as you type (red underline; right-click for
 - **🔊** reads the reply aloud (needs a voice, [section 6](#6-pictures-music-and-voice)).
 - **🖼** paints the scene; **📌** keeps a picture in the map bag.
 
+### Who is in the scene
+
+The line **In the scene** above the message box shows who is there. The app keeps it itself, from the story (English and Portuguese):
+
+- **Enters:** you speak to the person (greet, ask, call by name), or they act or speak in the reply. Only being mentioned does not count.
+- **Leaves:** the story says they left or said goodbye. When you move to another of the card's places, everyone stays behind except who you take ("I go to the library with Lyra"); a time skip empties the scene.
+- **You decide:** ✕ takes someone out (they stay out until the place changes or time skips), **+** puts someone in. Undo, rewind and re-send restore the list.
+
+The model is told only about the people there: how each one treats you, the last thing between you, and a short profile for those it does not already know. Who you called answers; otherwise who spoke last. Free text can be read wrong, which is why the line is there to correct. Switch it off in Settings (**Scene director**); cards with a single character do not use it.
+
 ### The screen
 - **The rail** on the left: Home, Continue, Games, Saves (your games slide out in a drawer), New, Muse, Models, Theme,
   Settings. The dot at the bottom shows if the model is online.

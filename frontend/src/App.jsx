@@ -480,6 +480,12 @@ export default function App() {
     try { const state = await api.patchState(activeId, patch); setGame((g) => (g ? { ...g, state } : g)); } catch (e) { setError(e.message); }
   };
   const refreshNpcs = async () => { await reloadGame(); };
+  const editScene = async (change) => {
+    try {
+      const r = await api.editScene(activeRef.current, change);
+      setGame((g) => (g ? { ...g, state: r.state, scene: r.scene } : g));
+    } catch (e) { setError(e.message); }
+  };
   const npcUpdate = async (id, body) => { try { await api.updateNpc(id, body); await refreshNpcs(); } catch (e) { setError(e.message); } };
   const npcDelete = async (id) => { try { await api.deleteNpc(id); await refreshNpcs(); } catch (e) { setError(e.message); } };
   const npcAdd = async (body) => { try { await api.addNpc(activeId, body); await refreshNpcs(); } catch (e) { setError(e.message); } };
@@ -530,7 +536,7 @@ export default function App() {
               onSend={send} onStop={stop} onRegenerate={regenerate} onContinue={continueReply} onDismissError={() => setError("")}
               onEdit={editMessage} onResend={resendMessage} onRewind={rewindTo} onFork={forkAt} onSheet={sheetFrom} onEpilogue={writeEpilogue}
               follow={view.follow} portraitStyle={view.portraits} searchOpen={searchOpen}
-              scenePictures={scenePictures} onPaint={paintScene} onCheck={rollCheck} onBuy={buyOffer} onAddName={addName}
+              scenePictures={scenePictures} onPaint={paintScene} onCheck={rollCheck} onBuy={buyOffer} onAddName={addName} onScene={editScene}
               voiceOn={!!voice.name} speaking={speaking} onSpeak={playVoice} onCloseSearch={() => setSearchOpen(false)} /></ErrorBoundary>
           </>
         ) : (
@@ -570,7 +576,7 @@ export default function App() {
       <Lightbox />
       {tour && <Tour hidden={!!modal} onDone={endTour} onGetModel={(q) => openModels(q)} />}
       {modal === "new" && <ScenarioModal initial={menuInit} onClose={() => { setModal(null); setMenuKey((k) => k + 1); }} onStart={startGame} />}
-      {modal === "settings" && <SettingsModal onClose={() => setModal(null)} onSaved={() => { refreshHealth(); loadSettingsFlags(); }} onTour={() => { setModal(null); setTour(true); }} />}
+      {modal === "settings" && <SettingsModal onClose={() => setModal(null)} onSaved={() => { refreshHealth(); loadSettingsFlags(); reloadGame(); }} onTour={() => { setModal(null); setTour(true); }} />}
       {modal === "skills" && <SkillsModal onClose={() => setModal(null)} />}
       {modal === "rulebooks" && <RulebooksModal onClose={() => setModal(null)} />}
       {modal === "jukebox" && <JukeboxModal onClose={() => setModal(null)} onChanged={setTracks} />}
