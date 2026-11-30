@@ -49,6 +49,7 @@ que não agem no jogo.
       Continua com você. Num teste de 12 turnos no modelo real apareceram linhas de lugar e de posto; numa
       primeira rodada interrompida apareceu "Gold -30 → 0" no turno do registro (veio da segunda chamada, a conferir).
 - [ ] Conferir a linha "Na cena" (M7).
+      Continua com você (é na tela). Nos turnos medidos o bloco "In the scene" foi enviado ao modelo.
 - [ ] Testar os estilos de combate Challenging e Dice com o modelo real, de preferência numa cópia do jogo.
 - [ ] No cartão: lugares, agendas e objetivos dos personagens (M7); regras de zero, textos dos níveis e área de
   combate (M6). Pelo desenho faltavam no Lumencia; o cartão salvo não foi conferido para esta lista.
