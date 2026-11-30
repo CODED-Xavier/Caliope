@@ -8,7 +8,7 @@ Inside Calíope:
 - the chapters of a story are **Cantos**
 - the AI that helps you write stories and cards is **the Muse**
 
-Current version: **3.0.0**. What each version brought: [CHANGELOG.md](CHANGELOG.md).
+Current version: **3.5.0**. What each version brought: [CHANGELOG.md](CHANGELOG.md).
 
 **Beta testers:** start with [BETA-TESTERS.md](BETA-TESTERS.md): install, update, play and report bugs.
 
@@ -105,7 +105,7 @@ and **⤒ Import a card**. The 🏠 button at the top of the left column brings 
 1. **▶ Play** on a card (or **＋ New game** → pick a card). 👥 shows its characters with picture, name and role.
 2. If the card has several starts, choose one in **Choose your start** (for example, Lumencia's default start or another route).
 3. **Who are you?**
-   - Cards with their own sheet (like Lumencia) show it right on this screen, like a D&D sheet: Tier, Affiliation, Attributes 1–10, and each Stat as a grade plus its EXP bar (*0 / 100 EXP*). **What the card asks for** shows the card's creation rules. The story starts with your sheet ready and does not ask again. As you play, the EXP the card gives (after a spar, a battle…) fills each bar, and a full bar raises that stat's grade one step (C- → C → C+…). Everything lives in the **Sheet** tab, where **✎ Edit the values** opens the same form.
+   - Cards with their own sheet (like Lumencia) show it right on this screen, like a D&D sheet: Tier, Affiliation, Attributes 1–10, and each Stat as a grade plus its EXP bar (*0 / 100 EXP*). **What the card asks for** shows the card's creation rules. The story starts with your sheet ready and does not ask again. As you play, the EXP the card gives (after a spar, a battle…) fills each bar, and a full bar raises that stat's grade one step (C- → C → C+…). Everything lives in the **Sheet** tab, where **✎ Edit the values** opens the same form. If the card has [stats and levels](#stats-and-levels), the matching fields are picked from lists instead of typed.
    - **Cards with their own sheet** (like Black Sheep's mech): the start screen shows the card's stats (Pilot Level, XP, Credits, Tier, Integrity…) and its **loadout**: one dropdown per slot with the parts from the card's catalogue (cost, weight, modifiers, 🔒 level lock). The app refuses a part that breaks the point budget or the level lock and says why, and works out the totals: points used/budget, the net modifiers (Handling, Melee…), speed from the number of Heavy parts, and derived maximums (Integrity = 20 + 2 × Endurance). In play the same sheet is in the **Sheet** tab, the Aedo sees its real numbers every turn, and XP, damage and credits the story gives are applied by the app (XP raises the level by itself).
    - **Your picture** (optional, next to the name): **📁 From this PC** (or click the picture) or **🔗 Link**. It shows big at the top of your **Sheet** tab (and small beside your messages).
    - **Your skills** (role-play cards): your special abilities, each with a name, what it does and its limits, and a cost if the card has resources (Mana…). The Aedo always sees them and follows what you wrote. In the story, just name one (*"I use my Soul Forge"*): the app pays its cost (or says you are too drained) and tells the Aedo it happens as described. They are in the Sheet tab under **Skills and powers**, with **Use** and **✎ Edit skills**. A card's *Skills* field (Lumencia's) lists them by itself.
@@ -166,9 +166,10 @@ panel, giving the story the whole window.
   **Use**, rests, and **About you** (looks, personality, background, wishes). A card can also keep a ready sheet here
   (Pathfinder 2e, Tormenta20, Vampire V5, Call of Cthulhu 7e, magic academy, slice of life, or your own): fields such
   as Sanity or Spell slots change when the story changes them. At the bottom, folded: **Bag** (items, quests, Pay) on
-  cards that use it, and **Dice**.
+  cards that use it, and **Dice**. Cards with stats also show the **Fight** box at the top (combat style, opponent and
+  levels; see [Stats and levels](#stats-and-levels)).
 - **People**: everyone you have met, with relationships from −100 to +100. Characters count as met only when they actually interact with you.
-  **Reputation is a system:** after each reply the tracker only *names* what you did to someone (defended, helped, kept a
+  **Reputation is a system:** when a reply calls for it, the tracker only *names* what you did to someone (defended, helped, kept a
   promise, gift, kind words… or rude, mocked, caught lying, stole, attacked, betrayed); the app gives the value, the same
   every time (defending someone +12, saving a life +25, betraying −30). Doing the same thing to the same person counts
   half as much each time (compliments can't be farmed), and every change is capped by *Biggest relationship change per
@@ -483,7 +484,7 @@ Run **`build-exe.bat`** (after Play.bat ran once). It builds the folder `Caliope
 | Context window | How much text the model reads at once; must match the model (8192) |
 | Reply length | Short, medium or long replies |
 | Rounds kept word for word | How many recent exchanges stay complete |
-| Track the sheet automatically | The tracker after each reply (turn off for speed) |
+| Track the sheet automatically | The tracker, a short second call after replies that raise something (turn off for speed) |
 | Skip tracking on quiet turns | Faster talk scenes |
 | Summarize old messages | The rolling summary |
 | Scene pictures / Painted by | Pictures for new scenes; Pollinations or PixAI |
