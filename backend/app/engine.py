@@ -19,7 +19,7 @@ from typing import AsyncIterator
 
 from .appearance import appearance_line, appearance_seed
 from .checks import find_checks
-from . import arsenal, canon, cardstats, fights, guard, loot, npcfill, aedo_desk, reputation, resources, routes, runtime, sheetchat, systems
+from . import arsenal, canon, cardstats, combat, fights, guard, loot, npcfill, aedo_desk, reputation, resources, routes, runtime, sheetchat, systems
 from .places import destination, find_place, place_picture
 from .shop import find_offers, is_trade
 from . import statusbook
@@ -265,7 +265,10 @@ class ChatEngine:
                     meta = {**(meta or {}), "snapshot": before, "moves": moves}
             if text and not text.startswith("/"):
                 st_now = self.repo.get_state(conv_id)
-                if (st_now.get("fight") or {}).get("active") and self._fight_rules(self.repo.get(conv_id)["scenario"]):
+                scenario = self.repo.get(conv_id)["scenario"]
+                if combat.active(scenario, st_now):  # app/combat.py: the app measures the fight before the reply
+                    meta = self._combat_turn(conv_id, scenario, text, meta)
+                elif (st_now.get("fight") or {}).get("active") and self._fight_rules(scenario):
                     before = (meta or {}).get("snapshot") or self.repo.capture_snapshot(conv_id)
                     if fights.count_turn(st_now, text):  # a fight the Aedo forgot to close: it fades out
                         gone = fights.drop(st_now)
@@ -279,6 +282,19 @@ class ChatEngine:
                 async for event in turn:
                     yield event
         self._warm_later(conv_id)  # the new reply joins the story's memory while the player reads it
+
+    def _combat_turn(self, conv_id: int, scenario: dict, text: str, meta: dict | None) -> dict | None:
+        """The Challenging style's part of a turn: the message's meta, with the undo copy when the game changed."""
+        before = (meta or {}).get("snapshot") or self.repo.capture_snapshot(conv_id)
+        state = self.repo.get_state(conv_id)
+        changed, faded = combat.turn(scenario, state, self.repo.list_npcs(conv_id), text)
+        if not changed:
+            return meta
+        self.repo.save_state(conv_id, state)
+        meta = {**(meta or {}), "snapshot": before}
+        if faded and self._fight_rules(scenario):  # said under the reply only where fights already were
+            meta["fight_lines"] = [faded]
+        return meta
 
     def _fight_rules(self, scenario: dict) -> dict:
         """Fight EXP rules from the card's ticked rule sets (role-play cards only; {} = fights are left to the story)."""
@@ -510,10 +526,12 @@ class ChatEngine:
                     more: dict = {}
                     scenario = self.repo.get(conv_id)["scenario"]
                     fight_rules = self._fight_rules(scenario)
-                    if fight_rules:  # the part written after Continue can open or close a fight too
+                    if fight_rules or combat.active(scenario, self.repo.get_state(conv_id)):  # Continue can open or close a fight too
                         text, *marks = fights.take_tags(text)
                         if marks[0] or marks[1]:
-                            more["fight_lines"] = (last["meta"].get("fight_lines") or []) + self._apply_fight_marks(conv_id, scenario, fight_rules, marks)
+                            lines = self._apply_fight_marks(conv_id, scenario, fight_rules, marks)
+                            if lines:
+                                more["fight_lines"] = (last["meta"].get("fight_lines") or []) + lines
                     text, got = loot.take_tags(text)
                     bag = self._apply_loot(conv_id, scenario, got)
                     if bag:
@@ -550,7 +568,8 @@ class ChatEngine:
         lore = select_entries(card.get("lorebook"), recent, int(int(settings["context_window"]) * 0.1))
         said = next((m["content"] for m in reversed(history) if m["role"] == "assistant"), "")[-300:]
         rules, house, rules_now = await self._rules_for(scenario, said, settings,
-                                                        fighting=bool((state.get("fight") or {}).get("active")))
+                                                        fighting=bool((state.get("fight") or {}).get("active")),
+                                                        held=combat.held_rules(scenario, state))
         tpl = self._status_template(scenario, settings)
         messages, _debug = self.prompts.build(
             scenario=card, state=state, npcs=npcs, summary=conv["summary"], memories=[],
@@ -559,6 +578,7 @@ class ChatEngine:
             app_status=statusbook.render(tpl, state, npcs) if tpl else None, pinned=conv.get("pinned_memory", ""),
             player_lore=conv.get("player_lore"), lore=lore, player_name=state["player"].get("name") or "", house_rules=house,
             rules=rules, rules_now=rules_now, fight_rules=self._fight_rules(scenario),
+            fight_now=combat.prompt_text(scenario, state, npcs),
             status_due=None if tpl else self._status_due(conv_id, scenario),
             cantos=self.cantos.prompt_section(conv_id, int(settings["context_window"]) * 3 // 10) if self.cantos else "",
         )
@@ -760,7 +780,16 @@ class ChatEngine:
                     self.repo.update_message_meta(message_id, {"time_skip": True, "app_line": line})
                 yield {"type": "state", "state": self.repo.get_state(conv_id), "npcs": self.repo.list_npcs(conv_id), "changes": []}
             st_now = self.repo.get_state(conv_id)
-            if (st_now.get("fight") or {}).get("active") and self._fight_rules(self.repo.get(conv_id)["scenario"]):
+            scenario = self.repo.get(conv_id)["scenario"]
+            if combat.active(scenario, st_now):
+                meta = self._combat_turn(conv_id, scenario, content, None)
+                if meta:
+                    before = meta.pop("snapshot")
+                    if not self.repo.get_message(message_id, with_snapshot=True).get("snapshot"):
+                        self.repo.set_message_snapshot(message_id, before)
+                    if meta:
+                        self.repo.update_message_meta(message_id, meta)
+            elif (st_now.get("fight") or {}).get("active") and self._fight_rules(scenario):
                 fights.count_turn(st_now, content)  # the new words are this fight's exchange (the snapshot undid the old one)
                 self.repo.save_state(conv_id, st_now)
             self.repo.update_message(message_id, content)
@@ -818,13 +847,21 @@ class ChatEngine:
         day = self._day(scenario, st)
 
         def begin():
-            if starts and not (st.get("fight") or {}).get("active"):
+            f = st.get("fight") or {}
+            if starts and not f.get("active"):
                 fights.start(st, *starts[-1])
-                lines.append(f"⚔ {starts[-1][1].capitalize()} with {starts[-1][0]} begins")
+                if fight_rules:
+                    lines.append(f"⚔ {starts[-1][1].capitalize()} with {starts[-1][0]} begins")
+            elif starts and f.pop("by_app", False):  # app/combat.py started it: the Aedo says what kind it is
+                f["kind"] = starts[-1][1]
 
         def end():
-            if ends and (st.get("fight") or {}).get("active"):
-                lines.extend(fights.finish(fight_rules, st, ends[-1][0], ends[-1][1], day))
+            # app/combat.py: an end before the fewest exchanges is ignored
+            if ends and (st.get("fight") or {}).get("active") and combat.may_end(scenario, st):
+                if fight_rules:
+                    lines.extend(fights.finish(fight_rules, st, ends[-1][0], ends[-1][1], day))
+                else:
+                    st["fight"] = {"active": False}
 
         # a fight going on ends before a new one starts; with none going on, one can start and end in one reply
         for step in ((end, begin) if (st.get("fight") or {}).get("active") else (begin, end)):
@@ -925,7 +962,8 @@ class ChatEngine:
             self.repo.update_npc(npc_id, met=True)
         fight_rules = self._fight_rules(scenario)
         fight_marks: tuple = ([], [])
-        if fight_rules:  # [[fight: Lilia | spar]] … [[fight end: won | Body, INT]]: counted by the app, not shown
+        measured = combat.active(scenario, self.repo.get_state(conv_id))
+        if fight_rules or measured:  # [[fight: Lilia | spar]] … [[fight end: won | Body, INT]]: counted by the app, not shown
             reply, *fight_marks = fights.take_tags(reply)
         events = fight_rules.get("events") if fight_rules else None
         if events and (fight_marks[0] or fight_marks[1] or (self.repo.get_state(conv_id).get("fight") or {}).get("active")):
@@ -951,7 +989,7 @@ class ChatEngine:
         meta = {"snapshot": snapshot, **extra}
         if bag_lines:
             meta["changes"] = bag_lines
-        if fight_rules and (fight_marks[0] or fight_marks[1]):
+        if fight_marks[0] or fight_marks[1]:
             lines = self._apply_fight_marks(conv_id, scenario, fight_rules, fight_marks)
             if lines:
                 meta["fight_lines"] = lines
@@ -994,7 +1032,8 @@ class ChatEngine:
         recent = [m["content"] for m in reversed(history)]  # newest first, for the lorebook keyword scan
         card = compiled_card(scenario)
         lore = select_entries(card.get("lorebook"), recent, int(int(settings["context_window"]) * 0.1))
-        rules, house, rules_now = await self._rules_for(scenario, query, settings, fighting=bool((state.get("fight") or {}).get("active")))
+        rules, house, rules_now = await self._rules_for(scenario, query, settings, fighting=bool((state.get("fight") or {}).get("active")),
+                                                        held=combat.held_rules(scenario, state))
         tpl = self._status_template(scenario, settings)  # the card's INFO block, kept by the app
         messages, debug = self.prompts.build(
             scenario=card, state=state, npcs=npcs, summary=conv["summary"], memories=memories,
@@ -1003,7 +1042,7 @@ class ChatEngine:
             appearance_hint=hint, lore=lore, status_due=None if tpl else self._status_due(conv_id, scenario),
             player_name=state["player"].get("name") or "", rules=rules, house_rules=house, rules_now=rules_now,
             cantos=self.cantos.prompt_section(conv_id, int(settings["context_window"]) * 3 // 10) if self.cantos else "",
-            fight_rules=self._fight_rules(scenario),
+            fight_rules=self._fight_rules(scenario), fight_now=combat.prompt_text(scenario, state, npcs),
         )
         yield {"type": "context", "debug": debug, "skills": [s["name"] for s in skills],
                "memories": [m["text"] for m in memories][: debug["memories"]], "rules": debug.get("rules", [])}
@@ -1205,7 +1244,8 @@ class ChatEngine:
             raise LLMError("The model could not describe this scene. Is the AI engine running?")
         return self.repo.get_message(message_id)
 
-    async def _rules_for(self, scenario: dict, query: str, settings: dict, fighting: bool = False) -> tuple[list[dict], list, list]:
+    async def _rules_for(self, scenario: dict, query: str, settings: dict, fighting: bool = False,
+                         held: set = frozenset()) -> tuple[list[dict], list, list]:
         """Rulebook passages that fit this turn, the core rules that always apply, and those that apply this turn."""
         if not self.rulebooks or not scenario.get("rulebooks"):
             return [], [], []
@@ -1214,6 +1254,10 @@ class ChatEngine:
             return [], [], []
         passages = await self.rulebooks.passages_for_turn(ids, query, int(settings.get("rules_char_budget", 1400)))
         always, now_ = self.rulebooks.core_rules(ids, query, fighting=bool(fighting))
+        if held:  # app/combat.py applies these rule sets itself: their text is not sent
+            passages = [p for p in passages if str(p.get("book", "")).lower() not in held]
+            always = [r for r in always if r[0].lower() not in held]
+            now_ = [r for r in now_ if r[0].lower() not in held]
         return passages, always, now_  # now_: rule sets that apply this turn only (fights, trigger words)
 
     def _calibrate(self, messages: list[dict]) -> int | None:
