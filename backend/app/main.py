@@ -1275,8 +1275,10 @@ async def uploaded_picture(name: str):
 
 
 @app.get("/api/portrait")
-async def portrait(url: str = Query(...)):
+async def portrait(request: Request, url: str = Query(...)):
     """A character picture, downloaded once from its link and then served from this PC."""
+    if request.headers.get("sec-fetch-site") == "cross-site":  # another web site must not spend your picture credits
+        raise HTTPException(status_code=403, detail="Requests from other web sites are not allowed.")
     try:
         if r2.is_r2(url):  # a picture in your private R2 bucket: a short-lived signed link, then kept on this PC
             link = r2.download_link(svc().settings.all(), url)

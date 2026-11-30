@@ -248,22 +248,9 @@ class ChatEngine:
                 text = f"{text}\n\n{line}".strip() if text else line
                 meta = {"snapshot": before, kind: True, "app_line": line}
                 yield {"type": "state", "state": new_state, "npcs": self.repo.list_npcs(conv_id), "changes": []}
-            if text and prepare is None and not text.startswith("/") and not resources.is_ability(text):
-                st_now = self.repo.get_state(conv_id)
-                named = resources.skills_in_text(text, st_now.get("abilities") or [])
-                if named:  # "I use my soul forge": the app pays it
-                    before = self.repo.capture_snapshot(conv_id)
-                    used = resources.use_named_skills(st_now, named)
-                    self.repo.save_state(conv_id, st_now)
-                    meta = {"snapshot": before, "skills_used": used}
-                    yield {"type": "state", "state": st_now, "npcs": self.repo.list_npcs(conv_id), "changes": []}
-            if text and not text.startswith("/") and self._arsenal_on(conv_id):
-                st_now = self.repo.get_state(conv_id)
-                before = (meta or {}).get("snapshot") or self.repo.capture_snapshot(conv_id)
-                moves = arsenal.note_player(st_now, text)  # "[Chou no Mai - Manabiki]": the player's technique is kept
-                if moves:
-                    self.repo.save_state(conv_id, st_now)
-                    meta = {**(meta or {}), "snapshot": before, "moves": moves}
+            meta, paid = self._player_marks(conv_id, text, meta, skills=prepare is None)
+            if paid:
+                yield {"type": "state", "state": paid, "npcs": self.repo.list_npcs(conv_id), "changes": []}
             if text and not text.startswith("/"):
                 st_now = self.repo.get_state(conv_id)
                 scenario = self.repo.get(conv_id)["scenario"]
@@ -286,6 +273,29 @@ class ChatEngine:
                 async for event in turn:
                     yield event
         self._warm_later(conv_id)  # the new reply joins the story's memory while the player reads it
+
+    def _player_marks(self, conv_id: int, text: str, meta: dict | None, skills: bool = True) -> tuple[dict | None, dict | None]:
+        """What a typed message does before the reply: a skill named in it is paid ("I use my soul forge") and a
+        [named technique] is kept. Returns the message's meta, with the undo copy, and the state when a cost was paid."""
+        if not text or text.startswith("/"):
+            return meta, None
+        paid = None
+        if skills and not resources.is_ability(text):
+            st = self.repo.get_state(conv_id)
+            named = resources.skills_in_text(text, st.get("abilities") or [])
+            if named:
+                before = (meta or {}).get("snapshot") or self.repo.capture_snapshot(conv_id)
+                used = resources.use_named_skills(st, named)
+                self.repo.save_state(conv_id, st)
+                meta, paid = {**(meta or {}), "snapshot": before, "skills_used": used}, st
+        if self._arsenal_on(conv_id):
+            st = self.repo.get_state(conv_id)
+            before = (meta or {}).get("snapshot") or self.repo.capture_snapshot(conv_id)
+            moves = arsenal.note_player(st, text)  # "[Chou no Mai - Manabiki]": the player's technique is kept
+            if moves:
+                self.repo.save_state(conv_id, st)
+                meta = {**(meta or {}), "snapshot": before, "moves": moves}
+        return meta, paid
 
     def _combat_turn(self, conv_id: int, scenario: dict, text: str, meta: dict | None) -> dict | None:
         """The measured styles' part of a turn: the message's meta, with the undo copy when the game changed."""
@@ -898,6 +908,17 @@ class ChatEngine:
                     self.repo.set_message_snapshot(message_id, before)
                     self.repo.update_message_meta(message_id, {"time_skip": True, "app_line": line})
                 yield {"type": "state", "state": self.repo.get_state(conv_id), "npcs": self.repo.list_npcs(conv_id), "changes": []}
+            # the new words pay their own skills and keep their own techniques (the old ones were just undone)
+            self.repo.update_message_meta(message_id, {}, drop=("skills_used", "moves"))
+            own_words = not self.repo.get_message(message_id)["meta"].get("time_skip")
+            marks, paid = self._player_marks(conv_id, content, None, skills=own_words)
+            before = (marks or {}).pop("snapshot", None)
+            if before:
+                if not self.repo.get_message(message_id, with_snapshot=True).get("snapshot"):
+                    self.repo.set_message_snapshot(message_id, before)
+                self.repo.update_message_meta(message_id, marks)
+            if paid:
+                yield {"type": "state", "state": paid, "npcs": self.repo.list_npcs(conv_id), "changes": []}
             st_now = self.repo.get_state(conv_id)
             scenario = self.repo.get(conv_id)["scenario"]
             if combat.active(scenario, st_now):
@@ -941,6 +962,7 @@ class ChatEngine:
             if last.get("snapshot"):  # a fight action or a time skip changed the state before this message
                 self.repo.restore_snapshot(conv_id, last["snapshot"])
             self.repo.delete_message(last["id"])
+            self._forget_summary(conv_id, last["id"])
             if self.cantos:
                 self.cantos.trim(conv_id, last["id"])
             removed += 1
@@ -955,9 +977,12 @@ class ChatEngine:
         if self.cantos:
             self.cantos.trim(conv_id, message["id"])
         self.repo.delete_message(message["id"])
-        conv = self.repo.get(conv_id)
-        if conv["summary_upto"] >= message["id"]:  # summary covered a message that no longer exists
-            self.repo.set_summary(conv_id, conv["summary"], 0 if not conv["summary"] else conv["summary_upto"])
+        self._forget_summary(conv_id, message["id"])
+
+    def _forget_summary(self, conv_id: int, removed_id: int) -> None:
+        """A summary that told a message that no longer exists is dropped; the next fold rebuilds it from the rest."""
+        if self.repo.get(conv_id)["summary_upto"] >= removed_id:
+            self.repo.set_summary(conv_id, "", 0)
 
     def _auto_title(self, conv_id: int, text: str) -> None:
         conv = self.repo.get(conv_id)

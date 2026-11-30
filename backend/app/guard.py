@@ -16,8 +16,15 @@ _CASTS = re.compile(
     r"([A-ZÀ-Ý][\w'-]+(?:(?:\s+(?:of|de|da|do))?\s+[A-ZÀ-Ý][\w'-]+){0,3})")
 
 
+_TITLES = ("the", "duke", "duchess", "lady", "lord", "sir", "dame", "professor", "instructor", "captain", "saint",
+           "prince", "princess", "king", "queen", "mr", "mrs", "ms", "dr", "o", "a")
+
+
 def _speaks(name: str, text: str) -> bool:
-    who = rf"(?:{re.escape(name)}|{re.escape(name.split()[0])})"
+    words = name.split()
+    while len(words) > 1 and words[0].lower().rstrip(".") in _TITLES:  # "The Dean" is called Dean, never "The"
+        words = words[1:]
+    who = rf"(?:{re.escape(name)}|{re.escape(words[0])})"
     return bool(re.search(rf"\b{who}\s+{SPEAKS}\b|\b{SPEAKS}\s+{who}\b", text, re.I)
                 or re.search(rf"(?:^|\n|[.!?\"”]\s+)\**{who}\**[ \t]*:", text, re.I))
 

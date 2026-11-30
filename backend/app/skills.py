@@ -218,8 +218,8 @@ class SkillManager:
             if len(entries) == 1 and entries[0].is_dir():
                 base = entries[0]  # GitHub zips wrap everything in one folder
             if subpath:
-                base = base / subpath.strip("/")
-                if not base.exists():
+                base = (base / subpath.strip("/")).resolve()
+                if (base != root and root not in base.parents) or not base.exists():
                     raise SkillError(f"Folder '{subpath}' not found in the archive.")
             return self.install_from_path(base, source, replace=replace)
 

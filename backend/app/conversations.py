@@ -496,7 +496,15 @@ class ConversationRepository:
         return self.get_npc(cur.lastrowid)
 
     def update_npc(self, npc_id: int, **fields) -> dict:
-        self.get_npc(npc_id)
+        npc = self.get_npc(npc_id)
+        if fields.get("name") is not None:
+            name = str(fields["name"]).strip()
+            if not name:
+                raise ValueError("NPC needs a name.")
+            if self.db.query_one("SELECT 1 AS x FROM npcs WHERE conversation_id = ? AND name = ? COLLATE NOCASE AND id != ?",
+                                 (npc["conversation_id"], name, npc_id)):
+                raise ValueError("There is already a character with that name.")
+            fields["name"] = name
         sets, params = [], []
         for key, value in fields.items():
             if key not in NPC_COLUMNS or value is None:

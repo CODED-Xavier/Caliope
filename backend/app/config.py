@@ -112,6 +112,15 @@ def embedding_key(settings: dict) -> str:
     return settings.get("embedding_model") or ""
 
 
+# numbers outside these are pulled back in: a 0 or a negative one breaks the prompt or the model call
+LIMITS = {"temperature": (0, 2), "top_p": (0, 1), "top_k": (0, 1000), "min_p": (0, 1), "repeat_penalty": (0.5, 2),
+          "max_tokens": (64, 4096), "context_window": (1024, 131072), "relationship_max_step": (0, 100),
+          "recent_rounds": (1, 100), "fold_block_rounds": (1, 50), "pinned_memory_limit": (0, 20000),
+          "summary_char_budget": (200, 20000), "memory_top_k": (0, 50), "memory_char_budget": (0, 20000),
+          "memory_min_similarity": (0, 1), "chars_per_token": (2.5, 5), "backups_keep": (1, 365),
+          "skills_char_budget": (0, 40000), "rules_char_budget": (0, 20000), "voice_speed": (0.25, 3)}
+
+
 class SettingsStore:
     """Defaults merged with whatever the user saved."""
 
@@ -178,8 +187,8 @@ class SettingsStore:
             if isinstance(value, str):
                 return value.strip().lower() in ("1", "true", "yes", "on")
             return bool(value)
-        if isinstance(default, int):
-            return int(value)
-        if isinstance(default, float):
-            return float(value)
+        if isinstance(default, (int, float)):
+            number = type(default)(value)
+            low, high = LIMITS.get(key, (number, number))
+            return type(default)(min(high, max(low, number)))
         return "" if value is None else str(value)
