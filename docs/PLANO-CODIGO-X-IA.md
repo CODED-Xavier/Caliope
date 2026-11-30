@@ -23,7 +23,7 @@ só com a interpretação. Executado sem pedir confirmação a cada passo, por d
 5. `/status`, `/guide`, `/spellbook`: a IA inventava → respondidos pelo app, sem IA.
 6. "MAG sobe para C ao criar o vínculo" → o app aplica o piso.
 7. Campo do vínculo perguntado a cada menção → só enquanto não há vínculo e há indício.
-8. Data, dia da semana e onde cada instrutor está → calendário e agenda do app.
+8. Data, dia da semana e onde cada instrutor está → calendário do app.
 
 Fica com a IA: narrar, dar voz aos personagens, humor do retrato, cor da Noxara (mérito é julgamento), qual
 aspirante se aproxima na escada, missões do quadro (criação), tamanho da mudança de atributo.
@@ -40,7 +40,7 @@ aspirante se aproxima na escada, missões do quadro (criação), tamanho da muda
 
 - [x] F. Magia e Noxara condicionais pela cor; progressão por fase; regras repetidas removidas.
 - [x] G. `/status`, `/guide`, `/spellbook` respondidos pelo app; vínculo com piso de MAG e Bond.
-- [x] H. Calendário ligado e agenda dos instrutores; dados desligados.
+- [x] H. Calendário ligado; dados desligados. (Agenda dos instrutores: não feita, ver Limites.)
 
 ## Pronto quando
 
