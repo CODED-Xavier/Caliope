@@ -42,3 +42,21 @@ missão, ferimento e gasto de verdade.
 
 **Decisão:** não usar etiquetas para isso. Missões, lugares novos e dano ou gasto sem número continuam com a IA (a
 segunda chamada, no rastreio completo). No Lumencia, que usa o rastreio lite, missões e dano nem são perguntados.
+
+## Parte fixa do prompt, antes e depois (30/11/2026, versão 3.21.0)
+
+`measure.py turns --card "Lumencia Academy RPG" --turns 8 --reply medium`, temperatura 0. Mudou: as regras de técnicas
+(240 tokens) e o lembrete de EXP do cartão (cerca de 120) agora só vão quando há luta ou poder em cena.
+
+| Linhas `Prompt budget` | Antes (3.20.0) | Depois |
+|---|---|---|
+| Parte fixa, nos primeiros turnos | 4.030 a 4.052 (exemplos do cartão **cortados** por falta de espaço) | 4.477 a 4.503 (exemplos de volta, 493) |
+| Parte fixa, depois que os exemplos saem | 4.234 a 4.401 | 3.801 a 3.968 (cerca de 430 a menos) |
+| Mensagens de história, média das linhas | 4,1 | 5,6 |
+| Mensagens de história, máximo | 7 | 11 |
+| Linhas com mensagens cortadas da história ("2 trimmed") | 2 | nenhuma |
+
+Ressalvas: no segundo turno a história ficou menor (363 contra 542 tokens) porque os exemplos do cartão voltaram a
+caber; as respostas mudam quando o prompt muda, então o tempo por turno (79 s contra 65 s em média) **não** prova
+ganho de velocidade. Os 8 turnos não tiveram luta: num turno de luta ou magia os cerca de 360 tokens voltam, na parte
+que muda a cada turno.

@@ -8,7 +8,7 @@ Inside Calíope:
 - the chapters of a story are **Cantos**
 - the AI that helps you write stories and cards is **the Muse**
 
-Current version: **3.20.0**. What each version brought: [CHANGELOG.md](CHANGELOG.md).
+Current version: **3.21.0**. What each version brought: [CHANGELOG.md](CHANGELOG.md).
 
 **Beta testers:** start with [BETA-TESTERS.md](BETA-TESTERS.md): install, update, play and report bugs.
 
@@ -346,7 +346,9 @@ Settings > *Scene pictures*. When a scene starts (a new place, a fight), the Aed
 - **🌐 Translate a card** (New game > 🌐 on a card): a Portuguese copy of the whole card, made by the story model in the background while you keep playing: descriptions, lore (its trigger words get Portuguese ones too), characters' texts, openings, starts, scenes and adventure parts. Names, pictures, the card's sheet and its INFO block stay as they are. Progress shows on the card (**Stop** cancels); the copy appears as *"<card> (Português)"*. A big adventure like Phandelver can take an hour. The original card is never changed.
 
 ### ✴ Arsenal: named techniques and spells
-On role-play cards Calíope keeps every character's named techniques, shounen style.
+On role-play cards Calíope keeps every character's named techniques, shounen style. To keep room for the story, the
+technique rules reach the AI only when a fight is on or your last two messages attack, use magic, name a [technique]
+or awaken; so does any numbered or listed card reminder whose label is about fights or EXP ("3. EXP & OVERRIDE:").
 - **Yours:** write the technique's name in [brackets] in your message, e.g. `*I raise my katana to my chin.* [Chou no Mai - Manabiki] *I vanish into a single piercing thrust.*` The app keeps it with what your message showed (✴ under the message). Commands like `[Override: …]` and dice are not techniques.
 - **The characters':** when Lilia uses a move in a spar, the Aedo names it and the reply shows it as a call-out (**『Crimson Fang』**). Lilia keeps it: the next time she fights, it comes back with the same name and look. The Aedo may invent new moves on the spot; each one is remembered.
 - **Power follows the user:** each technique keeps the tier it was first used at (Beginner, Expert (Mid), 4-Circle…), and its strength and flavour follow its user's current power (Circle for mages, aura tier for swordsmen, both for Dual-Pathers). The same move grows with its owner.

@@ -40,7 +40,8 @@ que não agem no jogo.
 - [x] Missões, lugares novos e dano ou gasto **sem número** ainda dependem da IA. Etiquetas escritas pelo Aedo
       Medido (3.20.0): o modelo acertou 4 de 16 etiquetas e pôs 8 fora de hora. Fica com a IA; nada mudou no jogo.
   precisam ser medidas antes: um modelo 8B esquece etiquetas.
-- [ ] Encolher a parte fixa do prompt (arsenal e lembretes só quando importam). No último registro: fixa 4.290
+- [x] Encolher a parte fixa do prompt (arsenal e lembretes só quando importam). No último registro: fixa 4.290
+      Feito (3.21.0): parte fixa cerca de 430 tokens menor depois dos primeiros turnos; história média de 4,1 para 5,6 mensagens. Ver docs/MEDICOES.md.
   tokens, variável 2.081, história recente só 771 (5 mensagens). Medir antes e depois.
 
 ### Para você fazer (jogando ou no editor de cartões)

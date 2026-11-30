@@ -7,7 +7,9 @@ import re
 from . import canon, scene as director
 from .appearance import appearance_line
 from .cards import resolve_features
+from .combat import _MAGIC
 from .fights import EVENTS as EXP_EVENTS
+from .fights import FIGHTING
 from .loot import RULES as LOOT_RULES
 from .jukebox import MOODS
 from .portraits import portrait_instructions
@@ -364,15 +366,39 @@ def history_target(ctx: int) -> int:
 
 
 # This turn's notes, top to bottom: steadiest first, what changes every turn last.
-VOLATILE_ORDER = ["resources", "sheet", "own_skills", "creation", "corrections", "wishes", "fights", "moves", "rules_ref",
+VOLATILE_ORDER = ["arsenal", "fight_reminders", "resources", "sheet", "own_skills", "creation", "corrections", "wishes", "fights", "moves", "rules_ref",
                   "rules_now", "player_lore", "lore", "bonds", "character_notes", "relationships", "state",
                   "status", "date", "scene", "memories", "unlocks", "reach", "fight_now", "new_characters", "used", "sheet_used", "redo", "status_due"]
 
 SECTION_ORDER = [
     "intro", "rules", "writing", "card_system", "world", "card_description", "card_personality", "card_scenario", "known_at_start", "fixed_facts", "secrets", "ending", "route", "places",
-    "lore_always", "player_lore", "calendar", "resources", "arsenal", "game_rules", "house_rules", "style", "skills", "card_examples", "card_reminders", "card_overrides", "portraits", "npcs", "npc_hint",
+    "lore_always", "player_lore", "calendar", "resources", "game_rules", "house_rules", "style", "skills", "card_examples", "card_reminders", "card_overrides", "portraits", "npcs", "npc_hint",
     "player", "pinned", "opening", "cantos", "summary",
 ]
+
+
+# Fights and powers: what the player's message (or the one before it) looks like when the technique rules matter
+_POWERS = re.compile(r"(?<!\*)\[[^\[\]\n]{2,60}\]|awaken|despert|override", re.I)
+# a card reminder about fighting says so in its label ("3. EXP & OVERRIDE:", "- Combat:")
+_FIGHT_LABEL = re.compile(r"\b(?:fight\w*|combat\w*|battle\w*|duel\w*|spar\w*|exp|override|lutas?|combates?)\b", re.I)
+_ITEM_START = re.compile(r"(?m)^(?=(?:\d{1,2}[.)]|[-*•])[ \t])")
+
+
+def power_in_play(state: dict, history: list[dict]) -> bool:
+    """A fight is on, or the player's last two messages attack, use magic, name a [technique] or awaken."""
+    if (state.get("fight") or {}).get("active"):
+        return True
+    said = " ".join([h["content"] for h in history if h["role"] == "user"][-2:])
+    return bool(FIGHTING.search(said) or _MAGIC.search(said) or _POWERS.search(said))
+
+
+def split_reminders(text: str) -> tuple[str, str]:
+    """(always sent, sent only when a fight or a power is in play): a numbered or listed item whose label is about
+    fighting waits for one. Text without a list stays whole."""
+    items = _ITEM_START.split(text or "")
+    now = [x for x in items[1:] if _FIGHT_LABEL.search(x.split("\n", 1)[0].split(":", 1)[0][:60])]
+    always = "".join(x for x in items if x not in now)
+    return always.strip(), "".join(now).strip()
 
 
 class PromptBuilder:
@@ -413,8 +439,10 @@ class PromptBuilder:
         sections = self._stable_sections(scenario, prompt_npcs, summary, pinned, language, settings, mode, opening, skills)
         sections.update(self._card_sections(scenario, npcs, lore[0], macro, app_status is not None))
         reminders = split_template((scenario.get("information") or {}).get("post_history") or "")[0]
-        if reminders.strip():  # the same every turn: kept in the stable part, so it is read once, not every turn
-            sections["card_reminders"] = "## Card reminders\n" + strip_links(macro(reminders)).strip()
+        in_play = power_in_play(state, history)
+        reminders, fight_reminders = split_reminders(strip_links(macro(reminders)).strip() if reminders.strip() else "")
+        if reminders:  # the same every turn: kept in the stable part, so it is read once, not every turn
+            sections["card_reminders"] = "## Card reminders\n" + reminders
         replies = sum(1 for h in history if h["role"] == "assistant" and not h.get("meta", {}).get("opening"))
         if "card_examples" in sections and (summary or replies >= EXAMPLES_UNTIL):
             sections.pop("card_examples")  # the story itself now shows the style; frees ~300-800 tokens for history
@@ -443,9 +471,6 @@ class PromptBuilder:
             sections["loot"] = LOOT_RULES
         kind = scenario.get("kind") or ("roleplay" if mode == "character" else "adventure")
         sections["player"] = describe_player(state, numbers=(kind == "adventure"))
-        if kind == "roleplay":
-            from .arsenal import RULES as ARSENAL_RULES
-            sections["arsenal"] = ARSENAL_RULES
         # Parts that change most often go last, so the model can reuse everything before them.
         sections = {k: sections[k] for k in sorted(sections, key=lambda k: SECTION_ORDER.index(k) if k in SECTION_ORDER else 50)}
         dropped: list[str] = []
@@ -475,6 +500,12 @@ class PromptBuilder:
             app_status = compact_status(app_status, relationships=present is not None,
                                         clock=bool((scenario.get("calendar") or {}).get("enabled")))
         notes: dict[str, str] = self._card_volatile(scenario, fit_lore(lore[1], int(ctx * 0.10)), status_due, macro, app_status)
+        if in_play:  # only then: the technique rules and the card's fight reminders cost the story no room on talk turns
+            if kind == "roleplay":
+                from .arsenal import RULES as ARSENAL_RULES
+                notes["arsenal"] = ARSENAL_RULES
+            if fight_reminders:
+                notes["fight_reminders"] = "## Card reminders (fights and powers)\n" + fight_reminders
         res_notes = resource_notes(state, state.get("abilities") or [])
         if res_notes:
             notes["resources"] = "## Resources (kept by the app)\n" + res_notes
