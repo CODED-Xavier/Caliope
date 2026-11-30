@@ -9,6 +9,7 @@ import { latestStatus, portraitSrc } from "../portraits.js";
 import SheetPicker from "./SheetPicker.jsx";
 import PlayerLore from "./PlayerLore.jsx";
 import ArsenalTab from "./Arsenal.jsx";
+import FightBox from "./FightBox.jsx";
 import CardSheetForm, { startValues } from "./CardSheetForm.jsx";
 import SkillsEditor from "./SkillsEditor.jsx";
 import SystemsSheet, { SystemsPanels } from "./SystemsSheet.jsx";
@@ -763,6 +764,8 @@ export default function SidePanel({ game, tab, onTab, onPatch, onNpcUpdate, onNp
       <div className="tab-scroll">
         {active === "sheet" && (
           <>
+            {!!conversation.scenario?.card_stats?.stats?.length && <FightBox key={conversation.id} convId={conversation.id} state={state}
+              turns={game.messages?.length} busy={!canRoll} onState={onStateLoaded} />}
             <SheetTab state={state} onPatch={onPatch} mode={mode} kind={kind} onPower={onPower} onRest={onRest} busy={!canRoll}
               convId={conversation.id} onState={onStateLoaded} systemsView={game.systems_view} onReload={onReload}
               cardStatus={kind === "roleplay" ? <StatusTab messages={game.messages} every={conversation.scenario?.information?.status_every}

@@ -497,3 +497,100 @@ def prompt_text(scenario: dict, state: dict, npcs: list[dict]) -> str:
     player = (state.get("player") or {}).get("name") or "The player"
     levels = _level_lines(by_name, rows, "mine", mine, player) + _level_lines(by_name, rows, "theirs", theirs, opponent)
     return "\n".join(lines + levels)
+
+
+# ------------------------------------------------------------------ the side panel and the card editor
+def guess(raw) -> dict | None:
+    """What the app would use for a Combat area left empty: the card editor shows it for you to correct."""
+    stats = cardstats.normalize(raw)
+    if not stats:
+        return None
+    stats.pop("combat", None)
+    return area(stats)
+
+
+def _value_rows(stats: dict, kept: dict) -> list[dict]:
+    """One row per stat the comparison reads: what the opponent has, and what their tier fills in."""
+    used = {src[k] for sources in area(stats)["axes"].values() for src in sources for k in ("stat", "tier", "talent")}
+    filled = fill_grades(stats, kept)
+    return [{"name": s["name"], "value": kept.get(s["name"], ""),
+             "from_tier": "" if s["name"] in kept else filled.get(s["name"], ""),
+             "choices": s["rungs"] if s["kind"] == "ladder" else []}
+            for s in stats["stats"] if s["name"] in used]
+
+
+def view(scenario: dict, state: dict, npcs: list[dict]) -> dict:
+    """The fight as the side panel shows it ({} for a card without stats). Changes nothing."""
+    stats = _stats(scenario)
+    if not stats:
+        return {}
+    chosen = style(scenario, state)
+    out = {"style": chosen, "styles": ["free", "challenging"] + (["dice"] if chosen == "dice" else []), "fight": None}
+    f = (state or {}).get("fight") or {}
+    if not f.get("active"):
+        return out
+    opponent = f.get("opponent") or "someone"
+    shown = {"opponent": opponent, "measured": active(scenario, state),
+             "opponents": [n["name"] for n in npcs if n.get("active", True)]}
+    out["fight"] = shown
+    if not shown["measured"]:
+        return out
+    kept = _opponent_values(stats, dict(state), npcs, opponent)  # a copy: looking remembers nothing
+    rows = _rows(stats, state, kept, bool(f.get("magic")))
+    level = worst(rows)
+    shown.update(
+        levels=[{"axis": a, "level": r["level"], "edge": r["edge"], "known": r["known"]} for a, r in rows.items()],
+        difficulty=level, exchanges=int(f.get("exchanges", 1)), minimum=int(f.get("minimum", MINIMUM[level])),
+        opening=int(f.get("opening", 0)), need=int(f.get("need", NEED[level])), strain=int(f.get("strain", 0)),
+        strain_limit=STRAIN_LIMIT, tired=bool(f.get("tired")), strain_name=area(stats)["strain_name"],
+        verdict=f.get("verdict") or {}, values=_value_rows(stats, kept))
+    return out
+
+
+def _remeasure(stats: dict, state: dict, npcs: list[dict]) -> None:
+    """The opening needed and the fewest exchanges follow a change made in the panel."""
+    f = state["fight"]
+    theirs = _opponent_values(stats, state, npcs, f.get("opponent", ""))
+    level = worst(_rows(stats, state, theirs, bool(f.get("magic"))))
+    f.update(need=NEED[level], minimum=MINIMUM[level])
+
+
+def edit(scenario: dict, state: dict, npcs: list[dict], change: dict) -> None:
+    """One change from the side panel: style, opponent, the opponent's values or end. Nothing goes in the story."""
+    stats = _stats(scenario)
+    if not stats:
+        raise ValueError("This card has no stats, so there are no combat styles.")
+    action = change.get("action")
+    if action == "style":
+        if change.get("style") not in cardstats.STYLES:
+            raise ValueError("Unknown combat style.")
+        state["fight_style"] = change["style"]
+        return
+    f = state.get("fight") or {}
+    if not f.get("active"):
+        raise ValueError("No fight is going on.")
+    if action == "end":
+        state["fight"] = {"active": False}  # a wrong detection: no EXP, no line under the story
+    elif action == "opponent":
+        name = next((n["name"] for n in npcs if n["name"] == change.get("name")), None)
+        if name is None:
+            raise ValueError("That character is not in this game.")
+        f.update(opponent=name, opening=0, verdict={})  # the strain is the player's: it stays
+        _remeasure(stats, state, npcs)
+    elif action == "values":
+        opponent = f.get("opponent") or "someone"
+        kept = dict(_opponent_values(stats, state, npcs, opponent))
+        by_name = {s["name"]: s for s in stats["stats"]}
+        for key, raw in (change.get("values") if isinstance(change.get("values"), dict) else {}).items():
+            if key not in by_name:
+                raise ValueError("That stat is not on this card.")
+            if not str(raw or "").strip():
+                kept.pop(key, None)
+            elif value := _plain(by_name[key], raw):
+                kept[key] = value
+            else:
+                raise ValueError("That value is not one of the stat's steps.")
+        state["fight_values"] = {**(state.get("fight_values") or {}), opponent: kept}
+        _remeasure(stats, state, npcs)
+    else:
+        raise ValueError("Unknown change to the fight.")

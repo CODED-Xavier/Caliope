@@ -461,7 +461,7 @@ function Editor({ initial, id, onCancel, onSaved, dirtyRef }) {
 
       <details className="card-section">
         <summary>Stats and levels</summary>
-        <CardStatsEditor cardId={id} value={d.card_stats} onChange={(v) => set("card_stats", v)}
+        <CardStatsEditor cardId={id} value={d.card_stats} rulebooks={d.rulebooks} onChange={(v) => set("card_stats", v)}
           starts={[d.default_start?.name, ...(d.starts || []).map((s) => s.name)].filter(Boolean)} />
       </details>
 
