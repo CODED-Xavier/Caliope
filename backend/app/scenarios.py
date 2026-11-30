@@ -18,6 +18,7 @@ from .cards import KINDS, default_kind, normalize_features
 from .compiler import normalize_compiled
 from .db import Database
 from .portraits import normalize_portraits  # noqa: F401  (kept here for older imports)
+from .cardextras import normalize_commands, normalize_endings, picture
 from .routes import normalize_default, normalize_starts
 from .scene import GOAL_CHARS, normalize_schedule
 from .places import normalize_places
@@ -208,13 +209,18 @@ def normalize_scenario(raw: dict, default_mode: str = "gm_world") -> dict:
         "ending": _clip(raw.get("ending"), 1500),
         "pictures_folder": truncate(re.sub(r'[<>:"/\\|?*]+', "", str(raw.get("pictures_folder") or "")).strip(" ."), 60),
         "player": raw.get("player") if isinstance(raw.get("player"), dict) else {},
+        "commands": normalize_commands(raw.get("commands")),  # app/cardextras.py
+        "endings": normalize_endings(raw.get("endings")),
+        "cover": picture(raw.get("cover")),
         "npcs": npcs,
         "skills": {"attached": attached},
     }
 
 
 def _covers(data: dict) -> list[str]:
-    """Up to 3 portrait links for the card picker (main character first)."""
+    """The card's cover, or up to 3 portrait links for the card picker (main character first)."""
+    if data.get("cover"):
+        return [data["cover"]]
     out = []
     for n in data.get("npcs", []):
         p = n.get("portraits") or {}

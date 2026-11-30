@@ -14,6 +14,7 @@ from .util import clamp, now, render_macros
 from .playerlore import clean_entries
 from .resources import start_pools
 from . import cardstats, routes, statusbook
+from .cardextras import start_values
 from .cards import resolve_features
 from .worldtime import format_now, time_label, weather_on
 
@@ -22,6 +23,11 @@ NPC_COLUMNS = ("name", "description", "personality", "speech_style", "appearance
 
 class NotFound(Exception):
     pass
+
+
+def _begin(state: dict, tpl: str, values: dict) -> None:
+    """The start's own sheet values, under whatever the start screen sends."""
+    state["card_status"] = {**(state.get("card_status") or {}), **statusbook.clean_values(tpl, values)}
 
 
 def _skills_field(tpl: str, card_status: dict | None, abilities: list | None) -> dict:
@@ -127,6 +133,7 @@ class ConversationRepository:
                     relationship=npc.get("relationship", 0),
                     is_main=1 if (data["mode"] == "character" and i == 0) else 0,
                 )
+            begins = start_values(data, start)  # this start's own sheet values (a later start can begin stronger)
             opening_text = (route or {}).get("opening") or data.get("opening_message")
             if opening_text:
                 opening = render_macros(opening_text, player_name or state["player"].get("name") or "the player", snapshot["name"])
@@ -134,6 +141,9 @@ class ConversationRepository:
                 tpl = statusbook.template_of(data)
                 if tpl and extra.get("status") and resolve_features(data).get("status_by", "app") == "app":
                     statusbook.harvest(state, tpl, extra["status"])  # the opening's block gives the card's starting values
+                    self.save_state(conv_id, state)
+                if tpl and begins:
+                    _begin(state, tpl, begins)
                     self.save_state(conv_id, state)
                 mine = statusbook.clean_values(tpl, {**(card_status or {}), **_skills_field(tpl, card_status, abilities)}) if tpl and (card_status or abilities) else {}
                 if mine:  # the sheet filled on the start screen: the story does not ask for it again
@@ -150,6 +160,9 @@ class ConversationRepository:
                     self.update_npc(npc_id, met=True)
                 self.add_message(conv_id, "assistant", opening, {"opening": True, **extra})
             tpl = statusbook.template_of(data)
+            if not opening_text and tpl and begins:
+                _begin(state, tpl, begins)
+                self.save_state(conv_id, state)
             mine = statusbook.clean_values(tpl, {**(card_status or {}), **_skills_field(tpl, card_status, abilities)}) \
                 if tpl and (card_status or abilities) and not state.get("sheet_from_chat") else {}
             if mine:  # no opening: the start screen's sheet still counts

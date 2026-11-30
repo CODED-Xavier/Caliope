@@ -65,9 +65,13 @@ def _about(stat: dict, text: str) -> bool:
     return bool(combat._MAGIC.search(text) and any(_MAGICAL.search(x) for x in [stat["name"], *stat.get("rungs", [])]))
 
 
+def _for(state: dict, text: str) -> str:
+    return text.replace("{{user}}", (state.get("player") or {}).get("name") or "the player")
+
+
 def unlocks_block(scenario: dict, state: dict, text: str) -> str:
     """For the GM notes: what the player's levels allow, for the stats this message is about ('' when none)."""
-    lines = [f"- {stat['name']} {value}: {truncate(' '.join(lv['unlocks'].split()), 200)}"
+    lines = [f"- {stat['name']} {value}: {truncate(' '.join(_for(state, lv['unlocks']).split()), 200)}"
              for stat, value, _, lv in _reached(scenario, state) if _about(stat, text or "")][:MOST]
     return "\n".join(["## What the player's levels allow (follow it)", *lines]) if lines else ""
 
@@ -76,7 +80,7 @@ def unlocked(scenario: dict, before: dict, after: dict) -> list[str]:
     """The lines to show when a turn took a stat to a higher level."""
     old = {stat["name"]: i for stat, _, i, _ in _reached(scenario, before)}
     values = combat.player_values(cardstats.normalize(scenario.get("card_stats")), before)
-    return [f"Unlocked ({stat['name']} {value}): {lv['unlocks']}" for stat, value, i, lv in _reached(scenario, after)
+    return [f"Unlocked ({stat['name']} {value}): {_for(after, lv['unlocks'])}" for stat, value, i, lv in _reached(scenario, after)
             if stat["name"] in values and i > old.get(stat["name"], -1)]
 
 
@@ -172,10 +176,41 @@ def growing(scenario: dict, state: dict, fight_rules: dict | None = None) -> lis
     return out
 
 
-def mentioned(stats: list[dict], exchanges: list[tuple[str, str]], player: str = "") -> bool:
-    """Whether the exchange names one of these stats about the player: only then is it worth a question."""
+_NAMED_TWICE = re.compile(r"^(.*?)\s*\(([^)]+)\)\s*$")  # "Strength (STR)": either writing counts
+_PLAIN = set("user players increase increases increased decrease decreases decreased through without against between "
+             "other others their there these those about after before which while where when from with into that this "
+             "like they them when acts treats shows takes suffers neglects does down back over only".split())
+
+
+def _names(stat: dict) -> list[str]:
+    m = _NAMED_TWICE.match(stat["name"])
+    return [stat["name"], *(x for x in (m.groups() if m else ()) if x.strip())]
+
+
+def _stems(text: str) -> set[str]:
+    words = re.findall(r"[^\W\d_]{4,}", re.sub(r"\{\{\w+\}\}", " ", text or "").lower())
+    return {w[:4] for w in words if w not in _PLAIN}
+
+
+def concerned(stats: list[dict], exchanges: list[tuple[str, str]], player: str = "") -> list[dict]:
+    """The stats this exchange is about: named about the player, or the player's own message does something the card
+    says moves that stat and no other ("I go sparring"). Only these are asked about: given the whole list, the
+    model invents changes."""
     text = signals._about_you(exchanges, player)
-    return any(re.search(rf"(?<!\w){re.escape(s['name'])}(?!\w)", text, re.I) for s in stats)
+    did = _stems("\n".join(user for user, _ in exchanges))
+    own = {s["name"]: _stems(s.get("description")) for s in stats}
+    out = []
+    for s in stats:
+        others = set().union(*(v for k, v in own.items() if k != s["name"]))
+        if (any(re.search(rf"(?<!\w){re.escape(n)}(?!\w)", text, re.I) for n in _names(s))
+                or did & (own[s["name"]] - others)):
+            out.append(s)
+    return out
+
+
+def mentioned(stats: list[dict], exchanges: list[tuple[str, str]], player: str = "") -> bool:
+    """Whether any of these stats is worth a question this time."""
+    return bool(concerned(stats, exchanges, player))
 
 
 def question(stats: list[dict]) -> str:

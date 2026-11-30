@@ -81,8 +81,10 @@ export default function SetupView({ scenarioId, onBack, onStart }) {
   useEffect(() => {
     if (!sheet) return;
     api.startSheet(scenarioId, startId).then((sh) => {
+      // what you changed stays; what the other start had filled in by itself gives way to this start's values
+      const before = startValues(sheet.groups, true);
       setSheet(sh);
-      setSheetValues((x) => ({ ...startValues(sh.groups, true), ...filled(x) }));
+      setSheetValues((x) => ({ ...startValues(sh.groups, true), ...Object.fromEntries(Object.entries(filled(x)).filter(([k, v]) => v !== before[k])) }));
     }).catch((e) => setError(e.message));
   }, [startId]);
 

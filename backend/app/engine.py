@@ -19,7 +19,7 @@ from typing import AsyncIterator
 
 from .appearance import appearance_line, appearance_seed
 from .checks import find_checks
-from . import arsenal, canon, cardstats, combat, fights, guard, levels, loot, npcfill, aedo_desk, reputation, resources, routes, runtime, sheetchat, systems
+from . import arsenal, canon, cardextras, cardstats, combat, fights, guard, levels, loot, npcfill, aedo_desk, reputation, resources, routes, runtime, sheetchat, systems
 from .places import destination, find_place, place_picture
 from .shop import find_offers, is_trade
 from . import statusbook
@@ -230,6 +230,11 @@ class ChatEngine:
                 yield {"type": "dice", "roll": rolled.to_dict()}
                 text = rolled.text + note
             meta = None
+            if prepare is None:
+                hit = cardextras.command(self.repo.get(conv_id)["scenario"], text,
+                                         (self.repo.get_state(conv_id).get("player") or {}).get("name", ""))
+                if hit:  # one of the card's own "/" commands: its prompt is what is sent
+                    text, meta = hit[0], {"command": hit[1]}
             if prepare is None:
                 try:
                     prepare, text = self._time_skip(conv_id, text)
@@ -1386,6 +1391,12 @@ class ChatEngine:
                     yield {"type": "scene_picture", "message_id": assistant_msg["id"], "picture": pic}
                     yield {"type": "message_updated", "message": self.repo.get_message(assistant_msg["id"])}
 
+        if not is_gm_message(user_msg["content"]) and not ended:
+            reached = await self._card_ending(conv_id, scenario)
+            if reached:
+                self.repo.update_message_meta(assistant_msg["id"], {"ending": reached})
+                yield {"type": "message_updated", "message": self.repo.get_message(assistant_msg["id"])}
+
         opened = (levels.reach_lines(scenario, state_before, user_msg["content"])  # decided before the reply
                   + levels.unlocked(scenario, sheet_before, self.repo.get_state(conv_id)))  # a level reached this turn
         if opened:
@@ -1576,6 +1587,28 @@ class ChatEngine:
             changes.append(f"Weather: {state['weather']}")
         return changes
 
+    async def _card_ending(self, conv_id: int, scenario: dict) -> dict | None:
+        """One of the card's endings: code decides which can be asked about (app/cardextras.py), the model only
+        whether each of those has happened."""
+        if not scenario.get("endings") or self.repo.has_meta(conv_id, "ending"):
+            return None
+        history = aedo_desk.without_ooc(self.repo.list_messages(conv_id))
+        state = self.repo.get_state(conv_id)
+        story = cardextras.story_text(self.repo.get(conv_id)["summary"], history[-8:])
+        player = (state.get("player") or {}).get("name", "")
+        for ending in cardextras.eligible(scenario, state, sum(1 for m in history if m["role"] == "user"),
+                                          self.repo.list_npcs(conv_id), story):
+            try:
+                answer = await self.llm.chat(cardextras.judge_messages(ending, player, story),
+                                             json_schema=cardextras.JUDGE_SCHEMA, temperature=0.1, max_tokens=120)
+            except LLMError as exc:
+                log.warning("Ending check failed: %s", exc)
+                return None
+            if cardextras.judged(answer, story):
+                return {"name": ending["name"], "rarity": ending["rarity"], "picture": ending["picture"],
+                        "epilogue": ending["epilogue"].replace("{{user}}", player or "you")}
+        return None
+
     async def _remember_exchange(self, conv_id: int, user_text: str, reply: str, message_id: int) -> None:
         text = f"Player: {truncate(strip_thoughts(user_text), 200)} | Response: {truncate(reply, 300)}"
         await self.memory.add(conv_id, text, kind="exchange", importance=2, message_id=message_id)
@@ -1730,6 +1763,8 @@ class ChatEngine:
         if sys_line:
             res_line = (res_line + "\n" + sys_line).strip()
         grow = levels.growing(scenario, state, fight_rules) if only is None or "stat_changes" in only else []
+        if only is not None and grow:
+            grow = levels.concerned(grow, exchanges, (state.get("player") or {}).get("name", "")) or grow
         prompt = self.prompts.analysis_messages(grow_line=levels.question(grow) if grow else "", scenario=scenario, state=state, npcs=npcs, exchanges=exchanges, tracker=tracker,
                                                 calendar=cal if cal_on else None, status_fields=status_lines, resource_line=res_line, exp_stats=exp_stats,
                                                 language=scenario.get("language") or settings.get("response_language", "en"))

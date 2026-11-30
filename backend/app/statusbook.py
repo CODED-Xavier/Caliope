@@ -334,11 +334,12 @@ def start_sheet(data: dict, start_id: str = "", counters: tuple = ()) -> dict:
     With card stats, fields carry their lists and `zero` says what the zero rules do (app/cardstats.py).
     `counters`: fields the app counts during play (fight rules); their whole group is not asked."""
     from . import cardstats, routes  # cardstats reads this module's grades
+    from .cardextras import start_values
     tpl = template_of(data)
     if not tpl:
         return {"groups": [], "rules": ""}
     story, block = split_status(str(data.get("opening_message") or ""))
-    values = read_block(tpl, block) if block else {}
+    values = {**(read_block(tpl, block) if block else {}), **start_values(data, start_id)}
     m = CREATION.search(story)
     rules = re.sub(r"\*\*|(?<!\w)\*(?!\s)|(?<!\s)\*(?!\w)|`", "", story[m.start():]).strip() if m else ""
     name = next((s["name"] for s in routes.starts_of(data) if s["id"] == (start_id or "default")), "")

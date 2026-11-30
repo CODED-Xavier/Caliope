@@ -9,6 +9,7 @@ app's own folder, so the card keeps working if the original folder moves.
 """
 from __future__ import annotations
 
+import difflib
 import re
 import shutil
 import unicodedata
@@ -46,8 +47,30 @@ def match_name(folder: str, names: list[str]) -> str | None:
 
 
 def _number(stem: str) -> int | None:
+    """"3.png", or the mood's own name ("sad.png", a small typo included)."""
     m = re.fullmatch(r"\s*(\d{1,2})\s*", stem)
-    return int(m.group(1)) if m else None
+    if m:
+        return int(m.group(1))
+    moods = {label.lower(): n for n, label in STANDARD_LABELS.items()}
+    close = difflib.get_close_matches(norm(stem), list(moods), n=1, cutoff=0.8)
+    return moods[close[0]] if close else None
+
+
+def _moods(folder: Path) -> dict[int, str]:
+    """The numbered or named pictures of one character's folder. With no Standard one among them, a single other
+    picture in the folder ("Name 2.png") is the Standard."""
+    files, others = {}, []
+    for f in sorted(folder.iterdir(), key=lambda p: p.name.lower()):
+        if not f.is_file() or f.suffix.lower() not in PICTURE_EXT:
+            continue
+        n = _number(f.stem)
+        if n is not None and 1 <= n <= 12:
+            files[n] = str(f)
+        else:
+            others.append(str(f))
+    if files and 1 not in files and len(others) == 1:
+        files[1] = others[0]
+    return files
 
 
 def scan(folder: str, names: list[str]) -> dict:
@@ -63,11 +86,7 @@ def scan(folder: str, names: list[str]) -> dict:
 
     for item in sorted(root.iterdir(), key=lambda p: p.name.lower()):
         if item.is_dir():
-            files = {}
-            for f in item.iterdir():
-                n = _number(f.stem)
-                if f.is_file() and f.suffix.lower() in PICTURE_EXT and n is not None and 1 <= n <= 12:
-                    files[n] = str(f)
+            files = _moods(item)
             if not files:
                 continue
             who = match_name(item.name, names)
@@ -106,10 +125,7 @@ def apply(scan_result: dict, labels_of: dict[str, dict[int, str]], dest: Path, u
         p = root / folder
         files = {}
         if p.is_dir():
-            for f in p.iterdir():
-                n = _number(f.stem)
-                if f.is_file() and f.suffix.lower() in PICTURE_EXT and n is not None and 1 <= n <= 12:
-                    files[n] = str(f)
+            files = _moods(p)
         elif p.is_file():
             files[1] = str(p)
         chars.setdefault(who, {}).update({int(k): v for k, v in files.items()})

@@ -21,6 +21,22 @@ def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", str(text or "").lower()).strip("-")[:40]
 
 
+MAX_SUGGESTIONS = 4
+
+
+def _extras(s: dict) -> dict:
+    """A start's Play Guide, suggested first replies and starting sheet values (app/cardextras.py)."""
+    suggestions = s.get("suggestions") if isinstance(s.get("suggestions"), list) else []
+    values = s.get("values") if isinstance(s.get("values"), dict) else {}
+    out = {
+        "guide": truncate(str(s.get("guide") or "").strip(), 1000),
+        "suggestions": [truncate(str(x).strip(), 600) for x in suggestions if str(x).strip()][:MAX_SUGGESTIONS],
+        "values": {str(k).strip()[:60]: truncate(str(v).strip(), 160) for k, v in list(values.items())[:40]
+                   if str(k).strip() and str(v).strip()},
+    }
+    return {k: v for k, v in out.items() if v}
+
+
 def normalize_starts(raw) -> list[dict]:
     out, seen = [], set()
     for s in raw if isinstance(raw, list) else []:
@@ -42,6 +58,7 @@ def normalize_starts(raw) -> list[dict]:
             if isinstance(s.get("focus"), list) else [],
             "scenes": [str(x)[:4000] for x in (s.get("scenes") or []) if str(x).strip()][:MAX_SCENES]
             if isinstance(s.get("scenes"), list) else [],
+            **_extras(s),
         })
         if len(out) == MAX_STARTS:
             break
@@ -53,14 +70,15 @@ def normalize_default(raw) -> dict:
     card's opening message)."""
     raw = raw if isinstance(raw, dict) else {}
     one = normalize_starts([{**raw, "name": raw.get("name") or "Default start", "id": "x"}])[0]
-    return {k: one[k] for k in ("name", "description", "setting", "focus", "scenes")}
+    return {**{k: one[k] for k in ("name", "description", "setting", "focus", "scenes")}, **_extras(one)}
 
 
 def starts_of(data: dict) -> list[dict]:
     """Every way to begin this card: the default opening, alternate openings, then the card's own starts."""
     ds = normalize_default(data.get("default_start"))
     out = [{"id": "default", "name": ds["name"], "description": ds["description"] or "The card's own opening.",
-            "opening": data.get("opening_message", ""), "setting": ds["setting"], "focus": ds["focus"], "scenes": ds["scenes"]}]
+            "opening": data.get("opening_message", ""), "setting": ds["setting"], "focus": ds["focus"], "scenes": ds["scenes"],
+            **_extras(ds)}]
     for i, text in enumerate(data.get("alternate_openings") or []):
         first = re.sub(r"[*_#>\[\]!()]", "", str(text)).strip().split("\n")[0]
         out.append({"id": f"alt-{i + 1}", "name": f"Alternate opening {i + 1}", "description": truncate(first, 140),

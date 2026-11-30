@@ -259,6 +259,13 @@ what fits your character. In a scene, each mark on its own line:
 
 A ready example is `card/cenas_lumencia.txt`.
 
+### What a card file may add
+These come from the card's own data (a card exported by Calíope keeps them; the editor does not edit them yet):
+- **`/` commands** (`commands`): type `/` in the chat to see them. A prompt written as `[OOC: …]` is answered outside the story.
+- **Endings** (`endings`): name, rarity, from which turn, condition, epilogue, hint, picture. Every 5th turn the app first checks by itself what it can (turn, sheet values `needs`, `affinity`, words in the story `cues`) and only then asks the AI whether it happened; a yes needs a quote from the story.
+- **Per start** (`guide`, `suggestions`, `values`): a Play Guide only you see, replies you can start from, and the sheet's starting values.
+- **A cover** (`cover`) for the card list.
+
 ### Facts, secrets and the ending
 In the card editor, **Facts, secrets and the ending** (all optional):
 - **Known from the start:** what the player's character already knows. Anything else must be found out in play.
@@ -279,6 +286,8 @@ Every card has its own folder in Calíope: `Pictures\<card name>\`, next to Play
 - **🔍 Search my PC for the pictures folder…** picks your folder anywhere on the PC (or paste its address and press **Copy in**). Its pictures are copied into the card's Calíope folder, then shown for a check before **Apply**.
 - **Open** shows the card's folder in Windows, to drop pictures straight in; **↻ Read it** reads what it holds now.
 - Finished more pictures? Search again or drop them in: files with the same name are replaced.
+
+Mood pictures may also be named by the mood (`standard`, `happy`, `sad`, `angry`, `disgusted`, `blushing`); one other picture in the folder (`Name 2.png`) is then the standard one.
 
 The layout:
 ```

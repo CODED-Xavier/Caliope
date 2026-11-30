@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.25.0** | A card file may add `/` commands, several endings, a Play Guide, suggested replies and sheet values per start, and a cover; mood pictures named by mood are read; stats are asked about only when your message touches them |
 | **3.24.1** | The app's private notes are cut from a reply that copies them |
 | **3.24.0** | The whole character is made before the story starts (every card); the whole Appearance is read; Lumencia's scenes follow the Specialty |
 | **3.23.0** | New game: Specialty choice (Cultist on the dark route), tiers and title left blank are "none", no combat log or year to fill |

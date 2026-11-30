@@ -1,0 +1,188 @@
+"""What a card may add to a game, all of it taken from the card's data:
+
+- commands: "/status" typed by the player sends the card's own prompt;
+- endings: several ways the story can close, each from a given turn and checked every few turns;
+- per start: a Play Guide, suggested first replies and the sheet's starting values (app/routes.py keeps them);
+- a cover picture.
+
+Code decides everything countable (which endings may be checked); the model only says whether one has happened.
+"""
+from __future__ import annotations
+
+import json
+import re
+
+from .routes import starts_of
+from .util import as_int, truncate
+
+RARITIES = ("N", "R", "SR", "SSR")
+MOST_COMMANDS = 20
+MOST_ENDINGS = 20
+CHECK_EVERY = 5  # endings are only looked at on every 5th turn
+APP_COMMANDS = ("/roll", "/wait")  # the app's own: a card cannot take them over
+_NAME = re.compile(r"^/[^\W_][\w-]{0,18}$")
+_OOC = re.compile(r"^\s*\[\s*OOC\s*:\s*(.*?)\s*\]\s*$", re.I | re.S)
+_PICTURE = re.compile(r"^(/api/(cardpics|uploads)/|https://)\S+$")
+
+
+def _text(value, limit: int) -> str:
+    return truncate(str(value or "").strip(), limit)
+
+
+def picture(url) -> str:
+    url = str(url or "").strip()
+    return url[:500] if _PICTURE.match(url) else ""
+
+
+def normalize_commands(raw) -> list[dict]:
+    out, seen = [], set(APP_COMMANDS)
+    for c in raw if isinstance(raw, list) else []:
+        if not isinstance(c, dict):
+            continue
+        name = "/" + str(c.get("name") or "").strip().lstrip("/").lower()
+        prompt = _text(c.get("prompt"), 1000)
+        if not _NAME.match(name) or name in seen or not prompt:
+            continue
+        seen.add(name)
+        out.append({"name": name, "description": _text(c.get("description"), 100), "prompt": prompt})
+        if len(out) == MOST_COMMANDS:
+            break
+    return out
+
+
+def _needs(raw) -> list[dict]:
+    """Sheet conditions the app checks itself: {"field", "min"} or {"field", "is" | "not"}."""
+    out = []
+    for n in (raw if isinstance(raw, list) else [])[:8]:
+        if not isinstance(n, dict) or not str(n.get("field") or "").strip():
+            continue
+        rule = {"field": _text(n["field"], 40)}
+        if n.get("min") not in (None, ""):
+            rule["min"] = as_int(n["min"])
+        for key in ("is", "not"):
+            if str(n.get(key) or "").strip():
+                rule[key] = _text(n[key], 40)
+        if len(rule) > 1:
+            out.append(rule)
+    return out
+
+
+def _cues(raw) -> list[str]:
+    """Words of which at least one must be in the story before the ending is even asked about."""
+    return [_text(x, 30).lower() for x in (raw if isinstance(raw, list) else [])[:16] if str(x).strip()]
+
+
+def normalize_endings(raw) -> list[dict]:
+    out, seen = [], set()
+    for e in raw if isinstance(raw, list) else []:
+        if not isinstance(e, dict):
+            continue
+        name, condition = _text(e.get("name"), 60), _text(e.get("condition"), 1000)
+        if not name or not condition or name.lower() in seen:
+            continue
+        seen.add(name.lower())
+        out.append({"name": name, "condition": condition,
+                    "rarity": e.get("rarity") if e.get("rarity") in RARITIES else "N",
+                    "from_turn": max(1, as_int(e.get("from_turn"), 10)),
+                    "epilogue": _text(e.get("epilogue"), 2000), "hint": _text(e.get("hint"), 80),
+                    "picture": picture(e.get("picture")), "needs": _needs(e.get("needs")), "cues": _cues(e.get("cues")),
+                    "affinity": max(0, min(100, as_int(e.get("affinity"))))})
+        if len(out) == MOST_ENDINGS:
+            break
+    return out
+
+
+# ------------------------------------------------------------------ commands
+def command(scenario: dict, text: str, player: str = "") -> tuple[str, str] | None:
+    """(what the model gets, the command typed) for a message that is one of the card's commands; None otherwise.
+    An "[OOC: …]" prompt becomes a question to the Aedo outside the story; any other is the player's own turn.
+    Words typed after the command go along."""
+    typed = (text or "").strip()
+    if not typed.startswith("/"):
+        return None
+    head, _, rest = typed.partition(" ")
+    found = next((c for c in normalize_commands(scenario.get("commands")) if c["name"] == head.lower()), None)
+    if not found:
+        return None
+    prompt = found["prompt"].replace("{{user}}", player or "the player").replace("{{char}}", scenario.get("name") or "")
+    more = rest.strip()
+    ooc = _OOC.match(prompt)
+    if ooc:
+        return "/" + ooc.group(1) + (f"\nThe player adds: {more}" if more else ""), typed
+    return prompt + (f"\n{more}" if more else ""), typed
+
+
+# ------------------------------------------------------------------ the start's own values
+def start_of(data: dict, start_id: str = "") -> dict:
+    starts = starts_of(data)
+    return next((s for s in starts if s["id"] == (start_id or "default")), starts[0])
+
+
+def start_values(data: dict, start_id: str = "") -> dict[str, str]:
+    return dict(start_of(data, start_id).get("values") or {})
+
+
+# ------------------------------------------------------------------ endings
+def _holds(rule: dict, sheet: dict) -> bool:
+    value = str(sheet.get(rule["field"].lower()) or "").strip()
+    if "min" in rule:
+        number = re.search(r"-?\d+", value)
+        if not number or int(number.group(0)) < rule["min"]:
+            return False
+    if "is" in rule and rule["is"].lower() not in value.lower():
+        return False
+    if "not" in rule and (not value or rule["not"].lower() in value.lower()):
+        return False
+    return True
+
+
+def eligible(scenario: dict, state: dict, turn: int, npcs: list[dict] | None = None, story: str = "") -> list[dict]:
+    """The endings worth asking about on this turn, decided by code: the turn, the sheet, how close somebody is
+    (`affinity`) and words the story must already hold (`cues`). Nothing unless the turn is a multiple of CHECK_EVERY."""
+    if turn <= 0 or turn % CHECK_EVERY:
+        return []
+    sheet = {str(k).lower(): v for k, v in (state.get("card_status") or {}).items()}
+    closest = max((as_int(n.get("relationship")) for n in npcs or []), default=0)
+    text = story.lower()
+    return [e for e in normalize_endings(scenario.get("endings"))
+            if turn >= e["from_turn"] and all(_holds(r, sheet) for r in e["needs"]) and closest >= e["affinity"]
+            and (not e["cues"] or any(re.search(rf"(?<!\w){re.escape(c)}", text) for c in e["cues"]))]
+
+
+def judge_messages(ending: dict, player: str, story: str) -> list[dict]:
+    """One ending, one yes/no question: a small model asked to pick from a list picks something."""
+    who = player or "the player"
+    return [
+        {"role": "system", "content": "You check one fact about a story. Answer true only if the story says it has "
+                                      "ALREADY happened, all of it. If it is only possible, planned or unclear, answer false."},
+        {"role": "user", "content": f"Story:\n{story}\n\nThe player's character is {who}.\n"
+                                    f"Has this happened? {ending['condition'].replace('{{user}}', who)}\n\n"
+                                    'Answer as JSON: {"evidence": "<the sentence of the story that shows it, copied '
+                                    'word for word, or empty>", "happened": true or false}'},
+    ]
+
+
+JUDGE_SCHEMA = {"type": "object", "properties": {"evidence": {"type": "string"}, "happened": {"type": "boolean"}},
+                "required": ["evidence", "happened"]}
+
+
+def judged(answer: str, story: str) -> bool:
+    """A yes counts only with a quote that really is in the story."""
+    m = re.search(r"\{.*\}", answer or "", re.S)
+    try:
+        found = json.loads(m.group(0))
+        if found.get("happened") is not True:
+            return False
+        words = re.findall(r"\w{3,}", str(found.get("evidence") or "").lower())
+    except (AttributeError, ValueError):
+        return False
+    if len(words) < 3:
+        return False
+    return any(sum(w in sentence for w in words) >= 0.7 * len(words)
+               for sentence in re.split(r"(?<=[.!?])\s+|\n+", story.lower()))
+
+
+def story_text(summary: str, recent: list[dict]) -> str:
+    lines = [f"{'Player' if m['role'] == 'user' else 'Narrator'}: {truncate(' '.join(m['content'].split()), 900)}"
+             for m in recent]
+    return "\n".join(([summary] if summary else []) + lines)

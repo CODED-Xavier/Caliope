@@ -1,5 +1,6 @@
 import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Markdown } from "../markdown.jsx";
+import { CommandMenu, EndingCard, StartHelp } from "./CardPlay.jsx";
 import { firstMood, hideStatus, moodUrl, portraitSrc, stripTags } from "../portraits.js";
 import Story from "./Story.jsx";
 import HelpTip from "./HelpTip.jsx";
@@ -168,9 +169,9 @@ const Message = memo(function Message({ m, npcs, speaker, playerPic, portraitSty
         <div className="user-col">
           {editing ? editor : (
             <>
-              <div className={`bubble ${isDice ? "dice" : ""} ${isCombat ? "combat-card" : ""} ${isCombat || isDice || m.meta?.app_line || (m.content.startsWith("\u2728") || m.content.startsWith("\u{1F4CC}")) ? "app-text" : ""}`}>
+              {m.meta?.command ? <div className="bubble no-tr" title={m.content}><span className="mark">{m.meta.command}</span></div> : <div className={`bubble ${isDice ? "dice" : ""} ${isCombat ? "combat-card" : ""} ${isCombat || isDice || m.meta?.app_line || (m.content.startsWith("\u2728") || m.content.startsWith("\u{1F4CC}")) ? "app-text" : ""}`}>
                 <Markdown text={showThoughts(isCombat ? m.content.replace(/\n?\[\[face:[^\]\n]*\]\]/g, "") : m.content)} story={!isDice && !isCombat} />
-              </div>
+              </div>}
               {(m.meta?.moves || []).length > 0 && (
                 <div className="sheet-uses app-text">{moveLines(m.meta.moves).map((line, i) => <div key={i}>{line}</div>)}</div>
               )}
@@ -220,6 +221,7 @@ const Message = memo(function Message({ m, npcs, speaker, playerPic, portraitSty
           <Story text={av ? av.text : m.content} npcs={npcs} known={m.meta?.portraits} portraitStyle={portraitStyle} />
           {m.meta?.edited && <span className="muted tiny edited"> (edited)</span>}
           {m.meta?.interrupted && <div className="muted small">⏹ Stopped early</div>}
+          {m.meta?.ending && <EndingCard ending={m.meta.ending} />}
           {changes.length > 0 && (
             <div className="chips">
               {changes.map((c, i) => <span key={i} className="chip">{c}</span>)}
@@ -455,6 +457,7 @@ export default function Chat({ game, stream, busy, error, lastContext, onSend, o
               voiceOn={voiceOn} isSpeaking={speaking === m.id} onSpeak={actions.speak} />
             </React.Fragment>
           ))}
+          {!busy && <StartHelp game={game} onPick={(t) => { setText(t); taRef.current?.focus(); }} />}
           {!busy && messages.length > 0 && messages[messages.length - 1].role === "user" && (
             <div className="retry">
               <button className="btn" onClick={regenerate}>↻ Generate reply</button>
@@ -506,6 +509,7 @@ export default function Chat({ game, stream, busy, error, lastContext, onSend, o
       )}
       <div className="composer-wrap">
         <SceneBar game={game} busy={busy} onScene={onScene} />
+        <CommandMenu commands={game.conversation.scenario?.commands} text={text} onPick={(t) => { setText(t); taRef.current?.focus(); }} />
         <div className="composer">
           <textarea
             ref={taRef}
