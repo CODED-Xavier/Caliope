@@ -178,6 +178,26 @@ def render(template: str, state: dict, npcs: list[dict]) -> str:
 UNKNOWN = re.compile(r"^\s*(?:unknown|desconhecid[oa]|\?+|n/?a)\s*\.?\s*$", re.I)  # "I don't know" is not a value
 
 
+def locked_value(state: dict, field: str, value: str) -> str | None:
+    """What may be written in a field: None when a zero rule locks it (app/cardstats.py), and without the tiers the
+    rule removed."""
+    if field in (state.get("sheet_locks") or {}):
+        return None
+    drop = (state.get("sheet_drops") or {}).get(field)
+    if not drop:
+        return value
+    names = [n.lower() for n in drop["names"]]
+    steps = [rf"(?<![\w-]){re.escape(r.lower())}(?!\w)" for r in drop["rungs"]]
+    parts = [p for p in re.split(r"\s*[;,|]\s*", value) if p]
+
+    def gone(part: str) -> bool:
+        name, colon, _ = part.lower().partition(":")
+        return name.strip() in names if colon else any(re.search(s, part.lower()) for s in steps)
+
+    kept = [p for p in parts if not gone(p)]
+    return value if len(kept) == len(parts) else "; ".join(kept) or "None"
+
+
 def harvest(state: dict, template: str, block: str | None, skip: set | None = None) -> None:
     """Keep the card's own fields from a block the AI wrote anyway (or the opening scene's); `skip`: fields the app keeps."""
     if block:
@@ -187,7 +207,8 @@ def harvest(state: dict, template: str, block: str | None, skip: set | None = No
             if value and not state.get(key) and not state.get("date_label"):
                 state[key] = value
         if found:
-            found = {k: bump_progress(v) for k, v in found.items()}
+            found = {k: locked_value(state, k, bump_progress(v)) for k, v in found.items()}
+            found = {k: v for k, v in found.items() if v is not None}
             state["card_status"] = {**(state.get("card_status") or {}), **found}
 
 
@@ -220,8 +241,8 @@ def apply_changes(state: dict, template: str, changes: list[dict]) -> list[str]:
                 or PLACEHOLDER.fullmatch(value) \
                 or re.fullmatch(r"[+\-]\s*\d+", value):  # "+1" is a change, not the field's new value
             continue
-        value = bump_progress(value)
-        if custom.get(field) == value:
+        value = locked_value(state, field, bump_progress(value))
+        if value is None or custom.get(field) == value:
             continue
         before = PROGRESS.match(str(custom.get(field) or ""))
         after = PROGRESS.match(value)
@@ -302,9 +323,11 @@ def clean_values(template: str, values: dict) -> dict[str, str]:
 CREATION = re.compile(r"^.*(character creation|create your character|build your character|cria[cç][aã]o de personagem|crie seu personagem|ficha).*$", re.I | re.M)
 
 
-def start_sheet(data: dict) -> dict:
+def start_sheet(data: dict, start_id: str = "") -> dict:
     """For the start screen: the card's own sheet (groups of fields with the opening's values) and the opening's
-    character creation rules, so the player fills the sheet like a D&D one instead of answering in the chat."""
+    character creation rules, so the player fills the sheet like a D&D one instead of answering in the chat.
+    With card stats, fields carry their lists and `zero` says what the zero rules do (app/cardstats.py)."""
+    from . import cardstats, routes  # cardstats reads this module's grades
     tpl = template_of(data)
     if not tpl:
         return {"groups": [], "rules": ""}
@@ -312,4 +335,7 @@ def start_sheet(data: dict) -> dict:
     values = read_block(tpl, block) if block else {}
     m = CREATION.search(story)
     rules = re.sub(r"\*\*|(?<!\w)\*(?!\s)|(?<!\s)\*(?!\w)|`", "", story[m.start():]).strip() if m else ""
-    return {"groups": sheet_form(tpl, values), "rules": truncate(rules, 2500)}
+    name = next((s["name"] for s in routes.starts_of(data) if s["id"] == (start_id or "default")), "")
+    stats, groups = cardstats.normalize(data.get("card_stats")), sheet_form(tpl, values)
+    return {"groups": cardstats.form(groups, stats, name), "rules": truncate(rules, 2500),
+            "zero": cardstats.zero_effects(stats, groups, name)}

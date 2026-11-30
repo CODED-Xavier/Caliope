@@ -52,12 +52,21 @@ export default function SetupView({ scenarioId, onBack, onStart }) {
         api.trySystems(scenarioId, {}).then((r) => setSys({ ...r, error: "" })).catch(() => {});
       }
       api.startSheet(scenarioId).then((sh) => {
-        if (sh?.groups?.length) { setSheet(sh); setSheetValues(startValues(sh.groups)); setWay("app"); }
+        if (sh?.groups?.length) { setSheet(sh); setSheetValues(startValues(sh.groups, true)); setWay("app"); }
         else if (d.systems && (d.systems.stats || d.systems.loadout)) setWay("app");
         else if ((d.information?.description || "").trim()) setWay("card");
       }).catch(() => { if ((d.information?.description || "").trim()) setWay("card"); });
     }).catch((e) => setError(e.message));
   }, [scenarioId]);
+
+  // another start can use other stats: ask the sheet again and keep what you already picked
+  useEffect(() => {
+    if (!sheet) return;
+    api.startSheet(scenarioId, startId).then((sh) => {
+      setSheet(sh);
+      setSheetValues((x) => ({ ...startValues(sh.groups, true), ...filled(x) }));
+    }).catch((e) => setError(e.message));
+  }, [startId]);
 
   if (!card || !p) return <div className="muted small">{error || "Loading…"}</div>;
 
@@ -180,7 +189,7 @@ export default function SetupView({ scenarioId, onBack, onStart }) {
                   <div className="card-rules muted">{sheet.rules}</div>
                 </details>
               )}
-              <CardSheetForm groups={sheet.groups} values={sheetValues} onChange={setSheetValues} hide={SKILLS_FIELD} />
+              <CardSheetForm groups={sheet.groups} values={sheetValues} onChange={setSheetValues} hide={SKILLS_FIELD} zero={sheet.zero} />
             </>
           )}
           {sys?.state && (

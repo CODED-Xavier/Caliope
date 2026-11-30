@@ -157,10 +157,10 @@ def _stat_key(cfg: dict, name: str) -> str | None:
     return next((s for s in cfg["stats"] if s.lower() == low or low.startswith(s.lower())), None)
 
 
-def _pay(sheet: dict, key: str, gain: int) -> str:
-    """Add EXP to a 'Grade [EXP/100]' bar; the line to show ('' when the sheet has no such bar)."""
+def _pay(sheet: dict, key: str, gain: int, locked: dict | None = None) -> str:
+    """Add EXP to a 'Grade [EXP/100]' bar; the line to show ('' when the sheet has no such bar or it is locked)."""
     m = PROGRESS.match(str(sheet.get(key) or "").strip())
-    if not m or gain <= 0:
+    if not m or gain <= 0 or key in (locked or {}):
         return ""
     before = m["grade"]
     sheet[key] = bump_progress(f"{before} [{int(m['x']) + gain}/{m['max']}]")
@@ -182,7 +182,7 @@ def pay_events(cfg: dict, state: dict, reports: list, day: int | None) -> list[s
         gain = cfg["events"].get(event, 0)
         if not key or not gain or f"{event}:{key}" in paid:
             continue
-        line = _pay(sheet, key, gain)
+        line = _pay(sheet, key, gain, state.get("sheet_locks"))
         if line:
             paid.append(f"{event}:{key}")
             lines.append(line)
@@ -211,7 +211,7 @@ def finish(cfg: dict, state: dict, result: str, stats: list[str], day: int) -> l
         attr = cfg["bonus"]["links"].get(key)
         if attr and cfg["bonus"]["exp"] and (_number(sheet.get(attr)) or 0) >= cfg["bonus"]["min"] > 0:
             gain += cfg["bonus"]["exp"]
-        line = _pay(sheet, key, round(gain * mult))
+        line = _pay(sheet, key, round(gain * mult), state.get("sheet_locks"))
         if line:
             lines.append(line)
     total = int(log.get("total", 0)) + 1

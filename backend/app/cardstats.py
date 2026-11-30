@@ -6,13 +6,15 @@ small / medium / big change is, levels (with the prompt of that level and what i
 character with only a tier is assumed to have, and the starts that use it. A zero rule: "if stat X is 0, stat Y is N
 and these stats are locked".
 
-Stored and edited only: play does not read it yet (the sheet in app/systems.py is a separate thing).
+A new game's sheet is filled from these lists (`form`, `zero_effects`); the app's other sheet (app/systems.py) is a
+separate thing.
 Code reads the clear patterns of a card's text; the AI only fills what is empty and never overwrites.
 """
 from __future__ import annotations
 
 import re
 
+from . import routes, statusbook
 from .statusbook import GRADES
 from .util import as_int, extract_json, truncate
 
@@ -172,6 +174,125 @@ def merge(have: dict, more: dict, add_new: bool = True) -> dict:
             if key != "name" and value not in (None, "", [], {}) and old.get(key) in (None, "", [], {}):
                 old[key] = value
     return normalize({"stats": stats, "zero_rules": (have or {}).get("zero_rules") or (more or {}).get("zero_rules")})
+
+
+# ------------------------------------------------------------------ the sheet is filled from lists (M6 piece 2)
+MAX_CHOICES = 201  # a wider number range stays typed
+
+
+def _used(card_stats: dict, start_name: str) -> dict[str, dict]:
+    """The stats of this start, by name in lower case."""
+    return {s["name"].lower(): s for s in (card_stats or {}).get("stats", []) if not s["starts"] or start_name in s["starts"]}
+
+
+def _sheet_fields(groups: list) -> dict[str, dict]:
+    return {f["key"].lower(): f for g in groups for f in g["fields"]}
+
+
+def _parts(stats: dict, fields: dict) -> dict[str, list[dict]]:
+    """Ladders with no field of their own, kept in the field named like their group ('Tier' and group 'tier')."""
+    out: dict[str, list[dict]] = {}
+    for name, s in stats.items():
+        group = s["group"].lower()
+        if s["kind"] == "ladder" and s["rungs"] and name not in fields and group in fields and group not in stats:
+            out.setdefault(group, []).append(s)
+    return out
+
+
+def _choices(stat: dict) -> list[str]:
+    if stat["kind"] == "ladder":
+        return list(stat["rungs"])
+    if stat["max"] - stat["min"] >= MAX_CHOICES:
+        return []
+    return [str(i) for i in range(stat["min"], stat["max"] + 1)]
+
+
+def form(groups: list, card_stats: dict, start_name: str = "") -> list:
+    """A copy of the sheet's groups (statusbook.sheet_form) where a field that is a stat gets `options` and `default`,
+    and a group field gets `parts` ({name, options}). The other fields stay typed."""
+    out = [{**g, "fields": [dict(f) for f in g["fields"]]} for g in groups]
+    stats, fields = _used(card_stats, start_name), _sheet_fields(out)
+    triggers = {r["stat"].lower() for r in (card_stats or {}).get("zero_rules", [])}
+    for key, field in fields.items():
+        stat = stats.get(key)
+        if stat and (options := _choices(stat)):
+            if key in triggers and stat["kind"] == "number" and "0" not in options:
+                options = ["0", *options]
+            field.update(options=options, default=str(stat["default"]))
+    for key, ladders in _parts(stats, fields).items():
+        fields[key]["parts"] = [{"name": s["name"], "options": list(s["rungs"])} for s in ladders]
+    return out
+
+
+def _locked_value(stat: dict, field: dict) -> str:
+    """Where a locked stat sits: no tier, the lowest step with no EXP, or the lowest number."""
+    if stat["kind"] == "number":
+        return str(stat["min"])
+    if stat["group"].lower() == "tier" or not stat["rungs"]:
+        return "None"
+    return f"{stat['rungs'][0]} [0/{field.get('max', 100)}]" if field.get("progress") else stat["rungs"][0]
+
+
+def zero_effects(card_stats: dict, groups: list, start_name: str = "") -> list[dict]:
+    """What each zero rule does to this sheet: `when` that field is "0", the fields in `force` hold those values and
+    the parts in `drop` ({field, stat}) are removed from their group field."""
+    stats, fields = _used(card_stats, start_name), _sheet_fields(groups)
+    inside = {s["name"].lower(): fields[key]["key"] for key, ladders in _parts(stats, fields).items() for s in ladders}
+    out = []
+    for rule in (card_stats or {}).get("zero_rules", []):
+        zero, other = rule["stat"].lower(), rule["set"].lower()
+        if zero not in stats or zero not in fields:
+            continue
+        force = {fields[zero]["key"]: "0"}
+        if other in stats and other in fields and other != zero:
+            force[fields[other]["key"]] = str(rule["value"])
+        drop = []
+        for name in (x.lower() for x in rule["lock"]):
+            if name in (zero, other) or name not in stats:
+                continue
+            if name in fields:
+                force[fields[name]["key"]] = _locked_value(stats[name], fields[name])
+            elif name in inside:
+                drop.append({"field": inside[name], "stat": stats[name]["name"]})
+        out.append({"when": fields[zero]["key"], "force": force, "drop": drop})
+    return out
+
+
+def start_name(scenario: dict) -> str:
+    """The name of this game's start, as the stats' `starts` list it."""
+    return (scenario.get("route") or {}).get("name") or routes.starts_of(scenario)[0]["name"]
+
+
+def enforce(scenario: dict, state: dict) -> None:
+    """Apply the zero rules to a game's sheet: write the forced values, take out the removed tiers and remember both
+    (`sheet_locks`, `sheet_drops`) so nothing writes them again. Worked out anew each time from the sheet itself."""
+    state.pop("sheet_locks", None)
+    state.pop("sheet_drops", None)
+    stats, tpl = normalize(scenario.get("card_stats")), statusbook.template_of(scenario)
+    if not stats.get("zero_rules") or not tpl:
+        return
+    sheet = dict(state.get("card_status") or {})
+    locks: dict[str, str] = {}
+    drops: dict[str, dict] = {}
+    by_name = {s["name"]: s for s in stats["stats"]}
+    for effect in zero_effects(stats, statusbook.sheet_form(tpl), start_name(scenario)):
+        if str(sheet.get(effect["when"], "")).strip() != "0":
+            continue
+        locks.update(effect["force"])
+        for d in effect["drop"]:
+            entry = drops.setdefault(d["field"], {"names": [], "rungs": []})
+            entry["names"].append(d["stat"])
+            entry["rungs"] += by_name[d["stat"]]["rungs"]
+    if not locks:
+        return
+    sheet.update(locks)
+    state["sheet_drops"] = drops
+    for field in drops:
+        if sheet.get(field):
+            sheet[field] = statusbook.locked_value(state, field, str(sheet[field]))
+    state["card_status"], state["sheet_locks"] = sheet, locks
+    if not drops:
+        state.pop("sheet_drops")
 
 
 # ------------------------------------------------------------------ the AI fills the gaps

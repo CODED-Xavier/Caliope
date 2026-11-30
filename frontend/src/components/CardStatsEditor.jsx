@@ -126,7 +126,7 @@ export default function CardStatsEditor({ cardId, value, starts, onChange }) {
   );
   return (
     <div className="stack gap">
-      <div className="muted small">The stats and levels of this world. They are saved with the card; the game does not use them yet. <HelpTip id="card_stats" /></div>
+      <div className="muted small">The stats and levels of this world. A new game's sheet is picked from them. <HelpTip id="card_stats" /></div>
       <div className="row gap wrap">
         <button type="button" className="btn small" disabled={!!busy || !cardId} onClick={() => fill(false)} title={cardId ? "Add what the card's text spells out" : "Save the card first"}>
           {busy === "read" ? "Reading the card…" : "🔍 Read from the card"}</button>

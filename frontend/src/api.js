@@ -107,7 +107,7 @@ export const api = {
   findSystems: (scenarioId) => request("POST", `/api/scenarios/${scenarioId}/systems/find`),
   trySystems: (scenarioId, body) => request("POST", `/api/scenarios/${scenarioId}/systems/try`, body),
   changeSystems: (convId, body) => request("POST", `/api/conversations/${convId}/systems`, body),
-  startSheet: (scenarioId) => request("GET", `/api/scenarios/${scenarioId}/start-sheet`),
+  startSheet: (scenarioId, start = "") => request("GET", `/api/scenarios/${scenarioId}/start-sheet?start=${encodeURIComponent(start)}`),
   saveCardStatus: (convId, values) => request("POST", `/api/conversations/${convId}/card-status`, { values }),
   setSheetTemplate: (id, text) => request("POST", `/api/conversations/${id}/sheet-template`, { text }),
   epilogue: (id) => request("POST", `/api/conversations/${id}/epilogue`),

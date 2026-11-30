@@ -285,12 +285,12 @@ async def get_scenario(scenario_id: int):
 
 
 @app.get("/api/scenarios/{scenario_id}/start-sheet")
-async def scenario_start_sheet(scenario_id: int):
+async def scenario_start_sheet(scenario_id: int, start: str = ""):
     """The card's own sheet (Tier, Attributes, Stats with EXP...) to fill on the start screen."""
     scenario = svc().scenarios.get(scenario_id)
     if not scenario:
         raise NotFound(f"Scenario {scenario_id} not found")
-    return statusbook.start_sheet(scenario["data"])
+    return statusbook.start_sheet(scenario["data"], start)
 
 
 @app.post("/api/scenarios/{scenario_id}/systems/find")
@@ -769,6 +769,7 @@ async def save_card_status(conv_id: int, data: dict[str, Any] = Body(...)):
     state = s.conversations.get_state(conv_id)
     state["card_status"] = {**(state.get("card_status") or {}), **statusbook.clean_values(tpl, data.get("values") or {})}
     state["sheet_from_chat"] = True
+    cardstats.enforce(s.conversations.get(conv_id)["scenario"], state)
     s.conversations.save_state(conv_id, state)
     last = s.conversations.last_message(conv_id)
     if last and last["role"] == "assistant":
@@ -1403,6 +1404,17 @@ def not_busy(conv_id: int) -> None:
         raise BusyError("Wait for the current reply to finish.")
 
 
+def _status_form(conv_id: int) -> dict:
+    """The Sheet tab's form: the card's fields, with the lists and zero rules of the card's stats."""
+    conv = svc().conversations.get(conv_id)
+    scenario = conv["scenario"]
+    groups = statusbook.sheet_form(statusbook.template_of(scenario) or "",
+                                   svc().conversations.get_state(conv_id).get("card_status"))
+    stats = cardstats.normalize(scenario.get("card_stats"))
+    start = cardstats.start_name(scenario)
+    return {"status_form": cardstats.form(groups, stats, start), "status_zero": cardstats.zero_effects(stats, groups, start)}
+
+
 def _status_now(conv_id: int) -> str:
     """The sheet as it stands, so the Status tab shows it before the first reply too."""
     s = svc()
@@ -1435,8 +1447,7 @@ def full_conversation(conv_id: int) -> dict:
         "features": resolve_features(s.conversations.get(conv_id)["scenario"], s.settings.all()),
         "status_fields": statusbook.custom_fields(statusbook.template_of(s.conversations.get(conv_id)["scenario"]) or ""),
         "systems_view": _systems_view(conv_id),
-        "status_form": statusbook.sheet_form(statusbook.template_of(s.conversations.get(conv_id)["scenario"]) or "",
-                                             s.conversations.get_state(conv_id).get("card_status")),
+        **_status_form(conv_id),
         "status_by_app": bool(s.engine._status_template(s.conversations.get(conv_id)["scenario"], s.settings.all())),
         "sheet_own": bool(statusbook.template_of({**s.conversations.get(conv_id)["scenario"], "sheet_template": ""})),
         "status_now": _status_now(conv_id),

@@ -390,7 +390,9 @@ levels (a prompt and what they unlock), the value assumed for a character who on
 it. **Zero rules** describe rare exceptions ("if Martial is 0, Magic becomes 20 and these stats are locked").
 Importing a card reads what its text spells out clearly. **🔍 Read from the card** does the same for a card you already
 have, and **✨ Fill the gaps with AI** writes only empty boxes. Nothing is kept until you save the card. Up to 30 stats.
-The game does not use them yet.
+A new game on a card with a sheet fills it by picking from these lists: a field with a stat's name becomes a list, and
+ladders without a field of their own go into the field named like their group (`Tier` for group `tier`). Zero rules
+hold in play: the locked side keeps its value and earns no EXP. Cards without stats are filled by typing, as before.
 
 ### Compiled card (a shorter description)
 In the card editor, **Compiled card → 🗜 Compile card** cuts a long description into blocks, copied word for word (no

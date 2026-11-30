@@ -19,7 +19,7 @@ from typing import AsyncIterator
 
 from .appearance import appearance_line, appearance_seed
 from .checks import find_checks
-from . import arsenal, canon, fights, guard, loot, npcfill, aedo_desk, reputation, resources, routes, runtime, sheetchat, systems
+from . import arsenal, canon, cardstats, fights, guard, loot, npcfill, aedo_desk, reputation, resources, routes, runtime, sheetchat, systems
 from .places import destination, find_place, place_picture
 from .shop import find_offers, is_trade
 from . import statusbook
@@ -638,6 +638,7 @@ class ChatEngine:
             got += statusbook.apply_changes(st, tpl, [x for x in sheet.get("status") or [] if isinstance(x, dict)])
         if got:
             st["sheet_from_chat"] = True
+            cardstats.enforce(self.repo.get(conv_id)["scenario"], st)
             self.repo.save_state(conv_id, st)
         return st, got
 
@@ -940,6 +941,7 @@ class ChatEngine:
             if events:
                 skip |= counted_bars(fight_rules, st)
             statusbook.harvest(st, tpl, extra.pop("status"), skip)
+            cardstats.enforce(scenario, st)  # a zero the story only now wrote
             self.repo.save_state(conv_id, st)
         reply, got = loot.take_tags(reply)  # [[give: …]] [[gold: +5]]: money and items, done by the app
         bag_lines = self._apply_loot(conv_id, scenario, got)
@@ -1382,6 +1384,7 @@ class ChatEngine:
                 counted = counted_bars(fight_rules, new_state)
                 reported = [c for c in reported if c["field"].strip() not in counted]
             changes += statusbook.apply_changes(new_state, tpl, reported)
+            cardstats.enforce(scenario, new_state)
         if res_line and not any(resources.is_ability(u) for u, _ in exchanges):
             changes += resources.apply_tracker(new_state, updates.get("resource_changes", []))  # the app counted \u2728 turns
         if sys_line and new_state.get("systems"):

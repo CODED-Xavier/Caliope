@@ -13,7 +13,7 @@ from .portraits import process_reply
 from .util import clamp, now, render_macros
 from .playerlore import clean_entries
 from .resources import start_pools
-from . import routes, statusbook
+from . import cardstats, routes, statusbook
 from .cards import resolve_features
 from .worldtime import format_now, time_label, weather_on
 
@@ -136,6 +136,7 @@ class ConversationRepository:
                 if mine:  # the sheet filled on the start screen: the story does not ask for it again
                     state["card_status"] = {**(state.get("card_status") or {}), **mine}
                     state["sheet_from_chat"] = True
+                    cardstats.enforce(snapshot, state)
                     self.save_state(conv_id, state)
                     if extra.get("status"):
                         extra["status"] = statusbook.render(tpl, state, self.list_npcs(conv_id))
@@ -148,6 +149,7 @@ class ConversationRepository:
             if mine:  # no opening: the start screen's sheet still counts
                 state["card_status"] = {**(state.get("card_status") or {}), **mine}
                 state["sheet_from_chat"] = True
+                cardstats.enforce(snapshot, state)
                 self.save_state(conv_id, state)
         return self.get(conv_id)
 
