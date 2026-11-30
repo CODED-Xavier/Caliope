@@ -121,6 +121,11 @@ export default function SettingsModal({ onClose, onSaved, onTour }) {
           <input type="checkbox" checked={s.tracker_skip !== false} onChange={(e) => set("tracker_skip", e.target.checked)} />
         </Row>
       )}
+      {s.state_tracking && s.tracker_skip !== false && (
+        <Row label="Track by code (lighter)" help="tracker_by_code">
+          <input type="checkbox" checked={s.tracker_by_code !== false} onChange={(e) => set("tracker_by_code", e.target.checked)} />
+        </Row>
+      )}
       <Row label="Scene director" help="scene_director">
         <input type="checkbox" checked={s.scene_director !== false} onChange={(e) => set("scene_director", e.target.checked)} />
       </Row>

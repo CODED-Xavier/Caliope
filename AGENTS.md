@@ -16,7 +16,7 @@ Single user, localhost only, no login. The owner does not program: changes must 
   `conversations.py` + `db.py` are the SQLite store (snapshots for undo are zlib-compressed in `messages.snapshot`);
   `services.py` wires everything. Done by code, not the AI: `fights.py` (narrated fights' EXP), `worldtime.py`,
   `resources.py`, `shop.py`, `checks.py`, `statusbook.py` (INFO block), `signals.py` (skip the tracker on quiet turns),
-  `routes.py` (scene branches and beats),
+  `routes.py` (scene branches and beats), `codetrack.py` (attitudes and promises),
   `scene.py` (who is in the scene, and the prompt block about them), `canon.py` (family ties, no lines in the player's name).
 - `backend/tools/measure.py` measures the real model on a copy of the saves (`turns`, `canon`, `bench`).
 - `backend/tests/`: `python -m unittest discover -s tests -t .` from `backend/`. `tests/test_api_smoke.py` imports `main.py`

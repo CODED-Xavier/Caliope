@@ -41,7 +41,7 @@ from .state import apply_state_updates, normalize_updates
 from .status import split_template
 from .writing import is_gm_message, strip_thoughts, ROLL_COMMAND, WAIT_COMMAND
 from .util import clamp, estimate_tokens, extract_json, set_chars_per_token, truncate
-from . import scene, worldtime
+from . import codetrack, scene, worldtime
 
 log = logging.getLogger("rpg.engine")
 
@@ -132,6 +132,7 @@ CONTINUE_PROMPT = ("[Continue your last reply exactly where it stopped. Do not r
 
 
 KEPT_PREFIXES = 3  # games whose beginning stays saved on disk
+MIN_FOLD = 4       # messages folded into the summary at once when the story's room is what ran out
 
 
 class BusyError(Exception):
@@ -449,9 +450,6 @@ class ChatEngine:
         self._background(self.warm(conv_id))
 
     async def _summarize_then_warm(self, conv_id: int, settings: dict, room: int | None = None) -> None:
-        if conv_id in self._summarizing:
-            return
-        self._summarizing.add(conv_id)
         try:
             await self._maybe_summarize(conv_id, settings, room)
         except Exception as exc:  # the summary is tried again after the next reply
@@ -1279,18 +1277,30 @@ class ChatEngine:
         else:
             interval = features["tracker_interval"]
             skip_ok = bool(settings.get("tracker_skip", True))
+            # app/codetrack.py: attitudes, promises and the memory of the exchange need no second call
+            by_code = skip_ok and bool(settings.get("tracker_by_code", True))
+            if by_code:
+                found = await self._track_by_code(conv_id, scenario, user_msg["content"], reply, assistant_msg["id"])
+                if found:
+                    yield {"type": "state", **found}
             st = self.repo.get_state(conv_id)
             pending = int(st.get("untracked", 0)) + 1  # exchanges the tracker has not read yet, this one included
             _, exchanges = self._tracking_context(conv_id, min(pending, CATCH_UP) if skip_ok else interval)
             only = None  # the questions to ask (None = all)
+            if by_code:
+                pending, exchanges = 0, self._tracking_context(conv_id, 1)[1]
             if skip_ok:
                 tpl_fields = statusbook.custom_fields(tpl) if tpl else []
                 sheet = [x.get("key", "") for x in (scenario.get("systems") or {}).get("stats", [])]
                 only = questions(exchanges, [n["name"] for n in npcs], list(st.get("resources") or {}), tpl_fields + sheet)
-                run = bool(only) or pending >= CATCH_UP
-                only |= {"memories", "character_notes"}
-                if pending >= CATCH_UP:
-                    only.add("relationship_changes")
+                if by_code:
+                    only -= {"memories", "character_notes", "relationship_changes"}
+                    run = bool(only)
+                else:
+                    run = bool(only) or pending >= CATCH_UP
+                    only |= {"memories", "character_notes"}
+                    if pending >= CATCH_UP:
+                        only.add("relationship_changes")
             else:
                 run = self.repo.count_replies(conv_id) % interval == 0
             if not run or not exchanges:
@@ -1298,10 +1308,12 @@ class ChatEngine:
             else:  # the tracker reads every exchange it has not seen yet
                 yield {"type": "analysis_start"}
                 t0 = time.perf_counter()
-                result = await self._analyze(conv_id, scenario, exchanges, assistant_msg["id"], settings, tracker, only)
+                result = await self._analyze(conv_id, scenario, exchanges, assistant_msg["id"], settings, tracker, only,
+                                             remember=not by_code)
                 timing["tracker_s"] = round(time.perf_counter() - t0, 1)
                 if result is None:
-                    await self._remember_exchange(conv_id, user_msg["content"], reply, assistant_msg["id"])
+                    if not by_code:
+                        await self._remember_exchange(conv_id, user_msg["content"], reply, assistant_msg["id"])
                 else:
                     yield {"type": "state", **result}
 
@@ -1352,7 +1364,9 @@ class ChatEngine:
         if settings["auto_summary"]:
             # Folding old rounds into the summary runs after the reply, in the background: you can read and send
             # meanwhile (it waits for its turn on the engine like any helper call).
-            self._background(self._summarize_then_warm(conv_id, settings, debug.get("history_room")))
+            if conv_id not in self._summarizing:
+                self._summarizing.add(conv_id)  # now, not when the task starts: _warm_later must see it
+                self._background(self._summarize_then_warm(conv_id, settings, debug.get("history_room")))
         if settings.get("show_timing", True):
             timing["total_s"] = round(time.perf_counter() - t_start, 1)
             self.repo.update_message_meta(assistant_msg["id"], {"timing": timing})
@@ -1525,8 +1539,64 @@ class ChatEngine:
         text = f"Player: {truncate(strip_thoughts(user_text), 200)} | Response: {truncate(reply, 300)}"
         await self.memory.add(conv_id, text, kind="exchange", importance=2, message_id=message_id)
 
+    def _apply_relationships(self, conv_id: int, state: dict, found: list[dict], mode: str, settings: dict) -> list[str]:
+        """Attitude changes, counted by the app's table and capped; saves the reputation log. Returns the lines."""
+        changes: list[str] = []
+        max_step = int(settings["relationship_max_step"])
+        main = next((n for n in self.repo.list_npcs(conv_id) if n["is_main"]), None)
+        rep_log = state.setdefault("rep_log", [])
+        for rc in found:
+            npc = self.repo.find_npc(conv_id, rc["npc"])
+            if mode == "character" and main:
+                npc = main
+            if not npc:
+                continue
+            if rc.get("event"):  # the model named what happened; the app's table says how much it counts
+                delta = reputation.delta_for(rc["event"], npc["name"], rep_log)
+            else:                # a number (a model that ignored the event list): capped below like any change
+                delta = int(rc["delta"])
+            delta = int(clamp(delta, -max_step, max_step))
+            value = int(clamp(npc["relationship"] + delta, -100, 100))
+            if value != npc["relationship"]:
+                self.repo.update_npc(npc["id"], relationship=value)
+                reputation.remember(state, npc["name"], rc.get("event", ""), value - npc["relationship"], rc["reason"])
+                what = reputation.event_label(rc["event"]) if rc.get("event") else ""
+                why = f" ({what}: {rc['reason']})" if what and rc["reason"] else f" ({what or rc['reason']})" if (what or rc["reason"]) else ""
+                before, after = reputation.level(npc["relationship"])[0], reputation.level(value)[0]
+                now = f", now {after}" if after != before else ""
+                changes.append(f"{npc['name']}: relationship {value - npc['relationship']:+d} \u2192 {value}{why}{now}")
+        if found:
+            self.repo.save_state(conv_id, state)  # the reputation log (repeats count less)
+        return changes
+
+    async def _track_by_code(self, conv_id: int, scenario: dict, user_text: str, reply: str, message_id: int) -> dict | None:
+        """What code keeps instead of the second call: attitudes, promises, and the exchange as a memory."""
+        npcs = [n for n in self.repo.list_npcs(conv_id) if n.get("active", True)]
+        names = [n["name"] for n in npcs]
+        state = self.repo.get_state(conv_id)
+        mode = scenario.get("mode", "gm_world")
+        here = (state.get("present") or {}).get("here") if self._scene_on(conv_id) else None
+        if here is None:
+            here = names if len(names) == 1 else scene.addressed(user_text, names)
+        fighting = bool((state.get("fight") or {}).get("active") or combat.active(scenario, state))
+        found, notes = codetrack.read(user_text, names, [n for n in here if n in names], fighting)
+        state["untracked"] = 0
+        changes = self._apply_relationships(conv_id, state, found, mode, self.settings.all())
+        for note in notes:
+            npc = self.repo.find_npc(conv_id, note["npc"])
+            if npc and add_note(self.repo, npc, note["note"]):
+                changes.append(f"Note on {npc['name']}: {note['note']}")
+        self.repo.save_state(conv_id, state)
+        said = truncate(strip_thoughts(user_text), 120)
+        await self.memory.add(conv_id, f"Player: {said} | {truncate(reply.replace(chr(10), ' '), 180)}", kind="exchange",
+                              importance=2, message_id=message_id, participants=canon.people_in(f"{user_text} {reply}", names))
+        if not changes:
+            return None
+        self._add_changes(message_id, changes)
+        return {"state": state, "npcs": self.repo.list_npcs(conv_id), "changes": changes}
+
     async def _analyze(self, conv_id: int, scenario: dict, exchanges: list[tuple[str, str]], message_id: int,
-                       settings: dict, tracker: str = "full", only: set | None = None) -> dict | None:
+                       settings: dict, tracker: str = "full", only: set | None = None, remember: bool = True) -> dict | None:
         user_text, reply = exchanges[-1]
         state = self.repo.get_state(conv_id)
         npcs = self.repo.list_npcs(conv_id)
@@ -1599,31 +1669,7 @@ class ChatEngine:
             changes += fights.pay_events(fight_rules, new_state, updates["exp_events"], day)
         self.repo.save_state(conv_id, new_state)
 
-        max_step = int(settings["relationship_max_step"])
-        main = next((n for n in self.repo.list_npcs(conv_id) if n["is_main"]), None)
-        rep_log = new_state.setdefault("rep_log", [])
-        for rc in updates["relationship_changes"]:
-            npc = self.repo.find_npc(conv_id, rc["npc"])
-            if mode == "character" and main:
-                npc = main
-            if not npc:
-                continue
-            if rc.get("event"):  # the model named what happened; the app's table says how much it counts
-                delta = reputation.delta_for(rc["event"], npc["name"], rep_log)
-            else:                # a number (a model that ignored the event list): capped below like any change
-                delta = int(rc["delta"])
-            delta = int(clamp(delta, -max_step, max_step))
-            value = int(clamp(npc["relationship"] + delta, -100, 100))
-            if value != npc["relationship"]:
-                self.repo.update_npc(npc["id"], relationship=value)
-                reputation.remember(new_state, npc["name"], rc.get("event", ""), value - npc["relationship"], rc["reason"])
-                what = reputation.event_label(rc["event"]) if rc.get("event") else ""
-                why = f" ({what}: {rc['reason']})" if what and rc["reason"] else f" ({what or rc['reason']})" if (what or rc["reason"]) else ""
-                before, after = reputation.level(npc["relationship"])[0], reputation.level(value)[0]
-                now = f", now {after}" if after != before else ""
-                changes.append(f"{npc['name']}: relationship {value - npc['relationship']:+d} \u2192 {value}{why}{now}")
-        if updates["relationship_changes"]:
-            self.repo.save_state(conv_id, new_state)  # the reputation log (repeats count less)
+        changes += self._apply_relationships(conv_id, new_state, updates["relationship_changes"], mode, settings)
 
         for cn in updates.get("character_notes", []):  # the Aedo's own notes (marked ✒), beside the player's
             npc = self.repo.find_npc(conv_id, cn["npc"])
@@ -1635,7 +1681,7 @@ class ChatEngine:
             if await self.memory.add(conv_id, mem["text"], kind="event", importance=mem["importance"], message_id=message_id,
                                      participants=mem.get("characters")):
                 added += 1
-        if added == 0 and not updates["memories"]:
+        if remember and added == 0 and not updates["memories"]:
             await self._remember_exchange(conv_id, user_text, reply, message_id)
 
         self._add_changes(message_id, changes)
@@ -1675,7 +1721,8 @@ class ChatEngine:
             fold = max(fold, by_size, 2)
         fold = min(fold, len(rows) - 2)  # never fold the latest exchange
         fold -= fold % 2                 # whole rounds only
-        if fold < 2:
+        # a small room would mean a summary after every reply: wait for two rounds (one may be missing for one turn)
+        if fold < (2 if over_count else MIN_FOLD):
             return None
         old = rows[:fold]
         summary = conv["summary"]

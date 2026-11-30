@@ -1,5 +1,9 @@
 {
 "exact": {
+"Track by code (lighter)": "Acompanhar por código (mais leve)",
+"The app itself reads what you did to someone (thanked, helped, attacked…), notes your promises and keeps each exchange as a memory. The second AI call runs only for the rest, such as wounds, quests or sheet values.": "O próprio app lê o que você fez a alguém (agradeceu, ajudou, atacou…), anota suas promessas e guarda cada troca como memória. A segunda chamada à IA só acontece para o resto, como ferimentos, missões ou valores da ficha.",
+"Leave it on for speed. Turn it off if attitudes or memories miss too much: the AI reads them again.": "Deixe ligado para ganhar velocidade. Desligue se atitudes ou memórias falharem demais: a IA volta a lê-las.",
+"No extra AI call. It reads free text less well than the AI does.": "Nenhuma chamada extra à IA. Lê texto livre pior que a IA.",
 "Dawn": "Amanhecer",
 "Morning": "Manhã",
 "Midday": "Meio-dia",

@@ -180,7 +180,7 @@ panel, giving the story the whole window.
   as Sanity or Spell slots change when the story changes them. At the bottom, folded: **Bag** (items, quests, Pay) on
   cards that use it, and **Dice**.
 - **People**: everyone you have met, with relationships from −100 to +100. Characters count as met only when they actually interact with you.
-  **Reputation is a system:** after each reply the tracker only *names* what you did to someone (defended, helped, kept a
+  **Reputation is a system:** the app reads in your message (or, with *Track by code* off, the tracker names) what you did to someone (defended, helped, kept a
   promise, gift, kind words… or rude, mocked, caught lying, stole, attacked, betrayed); the app gives the value, the same
   every time (defending someone +12, saving a life +25, betraying −30). Doing the same thing to the same person counts
   half as much each time (compliments can't be farmed), and every change is capped by *Biggest relationship change per
@@ -499,6 +499,7 @@ Run **`build-exe.bat`** (after Play.bat ran once). It builds the folder `Caliope
 | Rounds kept word for word | How many recent exchanges stay complete |
 | Track the sheet automatically | The tracker after each reply (turn off for speed) |
 | Skip tracking on quiet turns | Faster talk scenes |
+| Track by code (lighter) | The app reads attitudes and promises and keeps the memories; the second AI call only for wounds, quests, sheet values… Off: the AI does them, slower |
 | Summarize old messages | The rolling summary |
 | Scene pictures / Painted by | Pictures for new scenes; Pollinations or PixAI |
 | Narration voice | Piper voice, speed, read every reply |

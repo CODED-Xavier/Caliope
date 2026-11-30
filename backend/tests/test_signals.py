@@ -32,7 +32,7 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
     async def test_quiet_turns_skip_then_catch_up(self):
         llm = FakeLLM()
         s = make_services(llm)
-        s.settings.update({"tracker_skip": True})
+        s.settings.update({"tracker_skip": True, "tracker_by_code": False})  # the AI reads memories itself
         cid = new_game(s, calendar={"enabled": True, "preset": "fantasy"})
         llm.reply = 'The old man nods slowly. "Sit, sit."'
         calls = len(llm.chat_calls)
