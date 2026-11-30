@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.9.0** | Smaller prompt (M9): with the scene director on, lore about a character is sent only while they are there or you name them, and no looks are invented for a newcomer while someone is there; when the recent story would not fit, this turn's extras give way first (extra lore, older memories, notes, rulebook passages). Measured on one saved game: history 6, 4, 3, 3 messages (was 4, 1, 1, 1) and 75 to 88 s of prompt reading per turn (was 105 to 108) |
 | **3.8.0** | Reply guard (M8): a warning under the reply when someone you took out of the scene speaks, or when the story says you cast a power that is not on your sheet (besides wrong day, wrong amounts, hidden characters and family ties). Nothing is cut |
 | **3.7.0** | Scene director (M7 stage 2): each character can have a goal and a schedule (days and parts of the day → place, from day N) in the card editor; the schedule brings them in when you arrive, time skips or the part of the day changes, one a turn; the model is told their goal and when you do not know each other |
 | **3.6.0** | Scene director (M7 stage 1): the app keeps who is in the scene, from the story and your corrections (the "In the scene" line); the model is told only about them and their attitude; your movement counts before the reply is written; switch in Settings. Card schedules and goals are stage 2, not built yet |

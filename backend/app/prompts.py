@@ -278,6 +278,18 @@ def _top(sizes: dict[str, int], n: int = 12) -> str:
 HISTORY_FLOOR = 1800      # tokens the recent story always keeps (about three rounds); other parts give way first
 VOLATILE_ALLOWANCE = 0.15  # share of the window the per-turn notes may use; fixed, so the stable part never changes between turns
 SHED_TOLERANCE = 60        # tokens: a smaller shortfall is not worth dropping anything for
+STORY_KEEP = 900           # about the last two exchanges: this turn's extras give way before the story does
+
+
+def lore_for_scene(entries: list[dict], names: list[str], here: set, said: str) -> list[dict]:
+    """With the scene director on, lore about a character is sent only while they are here or you name them."""
+    named = set(canon.people_in(said, names))
+
+    def wanted(e):
+        about = canon.people_in(str(e.get("name") or ""), names)
+        return not about or any(n in here or n in named for n in about)
+
+    return [e for e in entries if wanted(e)]
 
 
 def fit_lore(entries: list[dict], token_budget: int) -> list[dict]:
@@ -437,6 +449,11 @@ class PromptBuilder:
 
         used_memories = fit_memories(memories, mem_budget)
         met = [n for n in npcs if n.get("met", True)]
+        if present is not None:  # app/scene.py: send what the people here call for
+            said = next((h["content"] for h in reversed(history) if h["role"] == "user"), "")
+            lore = (lore[0], lore_for_scene(lore[1], [n["name"] for n in npcs], {n["name"] for n in present}, said))
+            if present:  # nobody new is asked for, so no looks for a newcomer
+                appearance_hint = ""
         # This turn's notes, by name. VOLATILE_ORDER decides where each goes: what rarely changes first, so the
         # engine keeps what it read ahead (engine.warm) and only reads from the first thing that changed.
         notes: dict[str, str] = self._card_volatile(scenario, fit_lore(lore[1], int(ctx * 0.10)), status_due, macro, app_status)
@@ -505,6 +522,37 @@ class PromptBuilder:
                 system_text = self._join(sections)
                 section_tokens = {k: estimate_tokens(v) for k, v in sections.items() if v.strip()}
                 log.warning("Prompt too big for the window: to keep the story's recent messages, %s", "; ".join(shed))
+        # app: the story comes before this turn's extras. They give way one by one, least needed first, while the
+        # recent messages would not fit.
+        story = min(STORY_KEEP, ctx // 6, sum(estimate_tokens(m["content"]) + 6 for m in history))
+        gave_way: list[str] = []
+        for step in ("newcomer looks", "all lore but the first entry", "older memories", "character notes",
+                     "rulebook passages", "memories", "lore"):
+            if ctx - reserve - estimate_tokens(system_text) - estimate_tokens(volatile) - 120 >= story:
+                break
+            before = volatile
+            if step == "newcomer looks":
+                appearance_hint = ""
+            elif step == "all lore but the first entry" and lore[1]:
+                lore = (lore[0], lore[1][:1])
+                notes["lore"] = self._card_volatile(scenario, fit_lore(lore[1], int(ctx * 0.10)), None, macro).get("lore", "")
+            elif step == "older memories":
+                used_memories = used_memories[:2]
+            elif step == "character notes":
+                notes.pop("character_notes", None)
+            elif step == "rulebook passages":
+                notes.pop("rules_ref", None)
+            elif step == "memories":
+                used_memories = []
+            elif step == "lore":
+                lore = (lore[0], [])
+                notes.pop("lore", None)
+            here = None if present is None else director.block(present, state.get("rep_log") or [], lore[0] + lore[1])
+            volatile = self._volatile(state, met, used_memories, mode, appearance_hint, notes, early, app_status is not None, here)
+            if volatile != before:
+                gave_way.append(step)
+        if gave_way:
+            log.info("Prompt: to keep the story's recent messages, left out %s", ", ".join(gave_way))
         # The story gets a target size, not everything that is left: less to read when it has to be read again.
         budget = min(history_target(ctx), ctx - reserve - estimate_tokens(system_text) - estimate_tokens(volatile))
 
@@ -575,6 +623,7 @@ class PromptBuilder:
             "trimmed_messages": len(history) - len(kept),
             "prompt_tokens": estimate_tokens(system_text) + estimate_tokens(volatile) + used,
             "dropped_sections": dropped,
+            "gave_way": gave_way,  # this turn's extras left out so the story keeps room
             "skills": [s["name"] for s in skills],
             "memories": len(used_memories),
             "lore_entries": [e["name"] or (e["keys"][:1] or ["?"])[0] for e in lore[0] + lore[1]] + [e["name"] for e in lore_hits],

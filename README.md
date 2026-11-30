@@ -375,6 +375,8 @@ Black, violet and orange. The dark theme (☾) leads with violet and the light t
 
 ## 7. How the Aedo remembers
 
+**The recent story comes first.** When a turn's extras would push the last messages out of the model's window, they give way one by one: new-character looks, all but the first lore entry, older memories, character notes, rulebook passages, then the rest of the memories and lore. With the scene director on, lore about someone who is not there (and whom you did not name) is not sent.
+
 The model can only read a limited amount of text at once (the **context window**, usually 8192 tokens), so Calíope layers memory:
 
 | Layer | What it holds |

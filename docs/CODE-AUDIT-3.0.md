@@ -229,8 +229,8 @@ your message
 
 **Stage 4: code over model**
 - [ ] Measure first: how often the tracker runs and what it really changes
-- [ ] M1 → M2 → M3 → M4 → M5
-- [ ] M8, M9
-- [ ] M6, M7 (design them with you first)
+- [x] M1 → M2 → M3 → M4 → M5 (3.1.0)
+- [x] M8, M9 (3.8.0, 3.9.0)
+- [x] M6, M7 (design them with you first) (3.3.0 to 3.5.0; 3.6.0 and 3.7.0)
 
 At the end of each stage: run the tests, play a few turns, then commit and tag when you ask.
