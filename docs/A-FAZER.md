@@ -53,6 +53,10 @@ que não agem no jogo.
 - [x] Testar os estilos de combate Challenging e Dice com o modelo real, de preferência numa cópia do jogo.
       Testado no modelo real, numa cópia (3.22.0): ver docs/MEDICOES.md. Falta você jogar uma luta até um acerto.
 - [ ] No cartão: lugares, agendas e objetivos dos personagens (M7); regras de zero, textos dos níveis e área de
+      Continua com você. Conferido no cartão salvo (só leitura): 0 lugares; 40 personagens, nenhum com agenda ou
+      objetivo; nenhuma regra de zero; nenhum atributo com texto de nível, "o que libera", descrição ou "Muda no
+      jogo"; área de combate vazia (o app usa um palpite). Só Body e Mana têm valor presumido por patamar.
+      Sem textos de nível, o que a 3.16.0 e a 3.17.0 fazem fica desligado neste cartão até você preencher.
   combate (M6). Pelo desenho faltavam no Lumencia; o cartão salvo não foi conferido para esta lista.
 - [ ] Decidir: o título do Canto continua feito pelo código ou volta a ser escrito pela IA?
 
