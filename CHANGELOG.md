@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.13.0** | The story summary is written by code: one line per round (what you said or did, how the answer began, who was in it), no model call. The model used to continue the story instead of summarizing it, and what it invented came back as if it had happened. Saved games replace their old summary the next time it is updated |
 | **3.12.0** | A shorter story summary: asked for about 150 words (was 230) and capped at 300 tokens (was 500, which it reached), ending at a whole sentence. Less detail about old events, a faster wait after the reply |
 | **3.11.0** | With *Track by code*, the second AI call runs only when its answer can change something: nothing the app would throw away, and wounds, study and sheet values only when the words are about you ("students study" no longer counts). The status block the model gets no longer repeats the time and relationships, nor unknown values (about 150 to 70 tokens on one saved game) |
 | **3.10.0** | Lighter turns: the story is read ahead once per reply (it was twice); when the window is tight the summary folds two rounds at a time instead of one every reply; with *Track by code* (new, on) the app reads attitudes and promises and keeps each exchange as a memory, and the second AI call runs only for the rest. It reads free text less well than the AI |

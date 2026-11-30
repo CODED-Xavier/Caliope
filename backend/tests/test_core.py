@@ -520,9 +520,9 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
         for i in range(8):
             await collect(s.engine.send(cid, f"Action {i} " + "detail " * 10))  # the summary is folded in the background
         conv = s.conversations.get(cid)
-        self.assertEqual(conv["summary"], llm.summary)
+        self.assertIn("- You: Action 0", conv["summary"])
         self.assertGreater(conv["summary_upto"], 0)
-        self.assertIn(llm.summary, llm.stream_calls[-1][0]["content"])
+        self.assertIn("- You: Action 0", llm.stream_calls[-1][0]["content"])
         self.assertEqual(len(s.conversations.list_messages(cid)), 1 + 16)  # full history is never deleted
 
     async def test_busy_conversation_rejected(self):

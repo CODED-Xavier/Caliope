@@ -383,7 +383,7 @@ The model can only read a limited amount of text at once (the **context window**
 |---|---|
 | Recent rounds | The last ~10 exchanges, word for word (adjustable) |
 | **Cantos** | A chronicle of every closed chapter |
-| Summary | A rolling summary of older events |
+| Summary | Older events, one line per round, written by the app from what was said (no AI call, nothing invented) |
 | Memories | Important facts, found again by keywords or by meaning when they matter |
 | Pinned memory box | Up to 2,000 characters you write; always included |
 | Game state | Sheet, bag, quests, relationships, clock, resources: kept by the app |

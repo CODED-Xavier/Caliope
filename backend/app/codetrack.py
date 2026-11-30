@@ -1,6 +1,7 @@
-"""What the second AI call used to find, read by code from the player's own message: what they did to someone
-(attitude events of reputation.EVENTS) and what they promised. English and Portuguese, first person only.
-When in doubt, nothing: a negated sentence, a thought, or no clear person it was done to."""
+"""What the model used to be asked for, read by code. From the player's own message: what they did to someone
+(attitude events of reputation.EVENTS) and what they promised; English and Portuguese, first person only; when in
+doubt, nothing. And the story summary, made only of what was actually written (the model continued the story instead
+of summarizing it, and what it invented came back as if it had happened)."""
 from __future__ import annotations
 
 import re
@@ -59,3 +60,29 @@ def read(text: str, names: list[str], present: list[str], fighting: bool) -> tup
                                                      "reason": truncate(sentence.rstrip(".!?"), 60)})
             break  # one reading per sentence
     return list(changes.values()), notes
+
+
+def _first_sentence(text: str) -> str:
+    plain = re.sub(r"\[\[[^\]]*\]\]|!\[[^\]]*\]\([^)]*\)", " ", text or "").replace("*", "")
+    plain = " ".join(plain.split())
+    end = re.search(r"[.!?…][\"”]?(?=\s|$)", plain)
+    return truncate(plain[:end.end()] if end else plain, 140)
+
+
+def summary(rows: list[dict], names: list[str], max_chars: int) -> str:
+    """One line per round: what you said or did, how the answer began and who was in it. The oldest go first."""
+    lines, said = [], ""
+    for row in rows:
+        if row["role"] == "user":
+            said = truncate(" ".join(strip_thoughts(row["content"]).split()), 90)
+            continue
+        if row.get("meta", {}).get("opening"):
+            continue
+        began = _first_sentence(row["content"])
+        who = canon.people_in(row["content"], names)[:3]
+        line = f"- You: {said} → {began}" if said else f"- {began}"
+        lines.append(line + (f" (with {', '.join(who)})" if who else ""))
+        said = ""
+    while lines and len("\n".join(lines)) > max_chars:
+        lines.pop(0)
+    return "\n".join(lines)

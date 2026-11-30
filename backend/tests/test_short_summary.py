@@ -1,38 +1,51 @@
-"""The summary is the dearest work after a reply: it is asked short, capped, and never ends mid-sentence."""
+"""The story summary is written by code from what was actually said: the model used to continue the story instead."""
 import unittest
 
-from tests.test_core import FakeLLM, make_services
+from app import codetrack
+
+from tests.test_core import collect, make_services
 
 
-class Recorder(FakeLLM):
-    def __init__(self, answer):
-        super().__init__()
-        self.answer, self.asked = answer, []
-
-    async def chat(self, messages, json_schema=None, **kw):
-        self.asked.append((messages, kw))
-        return self.answer
+def turn(i, role, content):
+    return {"id": i, "role": role, "content": content, "meta": {}}
 
 
-class ShortSummary(unittest.IsolatedAsyncioTestCase):
-    async def summarize(self, answer, max_chars=1500):
-        llm = Recorder(answer)
-        s = make_services(llm)
-        text = await s.engine._summarize("", ["Player: I open the door."], "en", max_chars)
-        return text, llm.asked[0]
+class ByCode(unittest.TestCase):
+    ROWS = [turn(1, "user", '"Where is the dual path stand?" \'I hope nobody laughs\''),
+            turn(2, "assistant", '[[show: Emily | Happy]]\n*Emily turns around.* "Welcome." *She points at the table.*'),
+            turn(3, "user", "I sign the paper."),
+            turn(4, "assistant", "The ink dries at once. Wren watches from the door.")]
 
-    async def test_asked_short_and_capped(self):
-        _, (messages, kw) = await self.summarize("Aria opened the door.")
-        self.assertIn("at most 150 words", messages[0]["content"])
-        self.assertEqual(kw["max_tokens"], 300)
+    def test_what_you_said_how_it_began_and_who_was_there(self):
+        self.assertEqual(codetrack.summary(self.ROWS, ["Emily", "Wren"], 1500),
+                         '- You: "Where is the dual path stand?" → Emily turns around. (with Emily)\n'
+                         "- You: I sign the paper. → The ink dries at once. (with Wren)")
 
-    async def test_a_bigger_budget_gets_more_room_up_to_a_limit(self):
-        _, (_, kw) = await self.summarize("x.", max_chars=6000)
-        self.assertEqual(kw["max_tokens"], 500)
+    def test_the_oldest_rounds_go_first_when_it_is_full(self):
+        got = codetrack.summary(self.ROWS, [], 80)
+        self.assertEqual(got, "- You: I sign the paper. → The ink dries at once.")
 
-    async def test_a_cut_answer_ends_at_a_whole_sentence(self):
-        text, _ = await self.summarize("Aria opened the door. Wren followed her in. Then the lamps went")
-        self.assertEqual(text, "Aria opened the door. Wren followed her in.")
+    def test_nothing_to_tell(self):
+        self.assertEqual(codetrack.summary([], [], 1500), "")
+
+
+class InTheGame(unittest.IsolatedAsyncioTestCase):
+    async def test_no_model_call_and_an_old_summary_is_rebuilt(self):
+        s = make_services()
+        s.settings.update({"state_tracking": False, "recent_rounds": 3, "fold_block_rounds": 1})
+        cid = s.conversations.create(s.scenarios.create({"name": "S", "mode": "gm_world", "npcs": []}))["id"]
+        s.engine.llm.reply = "The hall is quiet."
+        for i in range(3):
+            await collect(s.engine.send(cid, f"Action {i}"))
+        s.conversations.set_summary(cid, "An invented scene with a crossbow.", 0)
+        calls = len(s.engine.llm.chat_calls)
+        for i in range(3, 9):
+            await collect(s.engine.send(cid, f"Action {i}"))
+        conv = s.conversations.get(cid)
+        self.assertEqual(len(s.engine.llm.chat_calls), calls)
+        self.assertGreater(conv["summary_upto"], 0)
+        self.assertNotIn("crossbow", conv["summary"])
+        self.assertTrue(conv["summary"].startswith("- You: Action 0 → The hall is quiet."), conv["summary"])
 
 
 if __name__ == "__main__":

@@ -1748,27 +1748,9 @@ class ChatEngine:
         if fold < (2 if over_count else MIN_FOLD):
             return None
         old = rows[:fold]
-        summary = conv["summary"]
-        language = conv["scenario"].get("language") or settings.get("response_language", "en")
-        max_chars = int(settings["summary_char_budget"])
-        chunk, size = [], 0
-        try:
-            for r in old:  # summarise in chunks so one call never gets huge
-                line = f"{'Player' if r['role'] == 'user' else 'Narrator'}: {truncate(r['content'], 1500)}"
-                chunk.append(line)
-                size += len(line)
-                if size > 6000:
-                    summary = await self._summarize(summary, chunk, language, max_chars)
-                    chunk, size = [], 0
-            if chunk:
-                summary = await self._summarize(summary, chunk, language, max_chars)
-        except LLMError as exc:
-            log.warning("Summarization failed: %s", exc)
-            return None
+        # app/codetrack.py: rebuilt from the messages every time, so nothing invented stays in it
+        told = aedo_desk.without_ooc(self.repo.list_messages(conv_id))
+        summary = codetrack.summary([r for r in told if r["id"] <= old[-1]["id"]],
+                                    [n["name"] for n in self.repo.list_npcs(conv_id)], int(settings["summary_char_budget"]))
         self.repo.set_summary(conv_id, summary, old[-1]["id"])
         return summary
-
-    async def _summarize(self, previous: str, lines: list[str], language: str, max_chars: int = 1500) -> str:
-        messages = self.prompts.summary_messages(previous=previous, transcript="\n".join(lines), language=language, max_chars=max_chars)
-        text = await self.llm.chat(messages, temperature=0.3, max_tokens=min(500, max(160, max_chars // 5)))
-        return truncate(trim_incomplete(text), max_chars) or previous
