@@ -1770,5 +1770,5 @@ class ChatEngine:
 
     async def _summarize(self, previous: str, lines: list[str], language: str, max_chars: int = 1500) -> str:
         messages = self.prompts.summary_messages(previous=previous, transcript="\n".join(lines), language=language, max_chars=max_chars)
-        text = await self.llm.chat(messages, temperature=0.3, max_tokens=500)
-        return truncate(text.strip(), max_chars) or previous
+        text = await self.llm.chat(messages, temperature=0.3, max_tokens=min(500, max(160, max_chars // 5)))
+        return truncate(trim_incomplete(text), max_chars) or previous

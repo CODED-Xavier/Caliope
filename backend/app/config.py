@@ -21,7 +21,7 @@ else:
     APP_HOME = BASE_DIR.parent                              # the project folder
     SEED_DIR = Path(__file__).resolve().parent / "seed"
     FRONTEND_DIST = APP_HOME / "frontend" / "dist"
-APP_VERSION = "3.11.0"
+APP_VERSION = "3.12.0"
 DATA_DIR = BASE_DIR / "data"
 DB_PATH = DATA_DIR / "rpg.db"
 SKILLS_DIR = BASE_DIR / "skills"

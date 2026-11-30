@@ -828,11 +828,12 @@ class PromptBuilder:
 
     def summary_messages(self, *, previous: str, transcript: str, language: str, max_chars: int = 1500) -> list[dict]:
         lang = LANGUAGE_DIRECTIVES.get(language, LANGUAGE_DIRECTIVES["en"])
-        words = max(80, int(max_chars / 6.5))
+        words = max(60, max_chars // 10)  # short on purpose: writing it is the dearest work after a reply
         system = (
             "You maintain the running summary of a roleplaying story. Merge the previous summary with the new events "
             f"into one updated summary of at most {words} words. Keep names, places, items, injuries, promises, relationships "
-            "and unresolved plot threads; drop small talk and details that no longer matter. Use past tense, plain text, no headings. " + lang
+            "and unresolved plot threads; drop small talk and details that no longer matter, one short sentence per fact. Use past tense, plain text, "
+            "no headings. " + lang
         )
         user = f"PREVIOUS SUMMARY:\n{previous or '(none)'}\n\nNEW EVENTS:\n{transcript}\n\nWrite the updated summary now."
         return [{"role": "system", "content": system}, {"role": "user", "content": user}]
