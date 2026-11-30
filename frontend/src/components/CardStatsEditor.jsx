@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { api } from "../api.js";
 import HelpTip from "./HelpTip.jsx";
+import CombatArea from "./CombatArea.jsx";
+import { patchStats } from "./cardStatsValue.js";
 
 // the same fixed set as app/cardstats.py: nothing is downloaded
 const ICONS = ["❤", "★", "⚔", "🛡", "✨", "🔥", "💧", "⚡", "🍃", "☀", "🌙", "👁", "🧠", "💪", "🏃", "🤝", "👑", "🐉", "💰", "📖"];
@@ -104,12 +106,12 @@ function Stat({ stat, starts, onChange, onRemove }) {
 }
 
 /** Card editor: the card's stats and levels (app/cardstats.py). Nothing here is saved until the card is saved. */
-export default function CardStatsEditor({ cardId, value, starts, onChange }) {
+export default function CardStatsEditor({ cardId, value, starts, rulebooks, onChange }) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const stats = value?.stats || [];
   const rules = value?.zero_rules || [];
-  const put = (patch) => onChange({ stats, zero_rules: rules, ...patch });
+  const put = (patch) => onChange(patchStats(value, patch));
   const setRule = (i, k, v) => put({ zero_rules: rules.map((x, j) => (j === i ? { ...x, [k]: v } : x)) });
   const fill = async (ai) => {
     setBusy(ai ? "ai" : "read"); setError("");
@@ -139,6 +141,7 @@ export default function CardStatsEditor({ cardId, value, starts, onChange }) {
         <Stat key={i} stat={s} starts={starts} onChange={(next) => put({ stats: stats.map((x, j) => (j === i ? next : x)) })}
           onRemove={() => put({ stats: stats.filter((_, j) => j !== i) })} />
       ))}
+      {names.length > 0 && <CombatArea stats={stats} value={value?.combat} rulebooks={rulebooks} onChange={(combat) => put({ combat })} />}
       {stats.length > 0 && (
         <>
           <span className="muted small">Zero rules (a rare exception)</span>

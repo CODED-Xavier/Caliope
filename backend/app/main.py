@@ -29,7 +29,7 @@ from .runtime import ENGINE_KEYS, EngineError
 from .runtime import server_binary as runtime_binary
 from .modelhub import adopt_models, download_root, pick_model_file, use_own_models
 from .picker import pick_folder
-from . import backups, cardpics, cardstats, hardware, npcfill, r2
+from . import backups, cardpics, cardstats, combat, hardware, npcfill, r2
 from . import writing_help
 from .voice import CATALOG as VOICE_CATALOG, VoiceError
 from .images import UPLOAD_NAME, ImageError, get_image, http_fetch, save_upload
@@ -1139,6 +1139,12 @@ async def fill_card_stats(scenario_id: int, body: dict = Body(default={})):
     return {"card_stats": have}
 
 
+@app.post("/api/card-stats/fight-guess")
+async def guess_combat(body: dict = Body(default={})):
+    """The card editor's Combat area: what the app would use for the parts left empty."""
+    return {"combat": combat.guess(body.get("card_stats"))}
+
+
 @app.post("/api/scenarios/{scenario_id}/npcs/fill")
 async def card_fill_characters(scenario_id: int, body: dict = Body(default={})):
     """Write the empty looks / personality / speech boxes of the card's characters (from what the card says, the rest
@@ -1747,6 +1753,30 @@ async def edit_arsenal(conv_id: int, change: dict[str, Any] = Body(...)):
         raise HTTPException(400, str(exc)) from exc
     svc().conversations.save_state(conv_id, state)
     return state
+
+
+def _fight_view(conv_id: int) -> dict:
+    s = svc()
+    return combat.view(s.conversations.get(conv_id)["scenario"], s.conversations.get_state(conv_id),
+                       s.conversations.list_npcs(conv_id))
+
+
+@app.get("/api/conversations/{conv_id}/fight")
+async def get_fight(conv_id: int):
+    """The side panel's Fight box (app/combat.py); {} on a card without stats."""
+    return _fight_view(conv_id)
+
+
+@app.post("/api/conversations/{conv_id}/fight")
+async def edit_fight(conv_id: int, change: dict[str, Any] = Body(...)):
+    """Switch the style, change or correct the opponent, or end the fight. Nothing is added to the story."""
+    s = svc()
+    scenario = s.conversations.get(conv_id)["scenario"]
+    not_busy(conv_id)
+    state = s.conversations.get_state(conv_id)
+    combat.edit(scenario, state, s.conversations.list_npcs(conv_id), change)
+    s.conversations.save_state(conv_id, state)
+    return {"state": s.conversations.get_state(conv_id), "fight": _fight_view(conv_id)}
 
 
 @app.patch("/api/conversations/{conv_id}/state")

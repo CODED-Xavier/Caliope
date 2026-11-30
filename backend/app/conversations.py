@@ -645,7 +645,12 @@ class ConversationRepository:
     def restore_snapshot(self, conv_id: int, snap: dict) -> None:
         """Roll state and NPCs back to an earlier capture (used by regenerate/undo)."""
         with self.db.transaction():
-            self.save_state(conv_id, snap["state"])
+            # the combat style and the opponent values corrected in the side panel are the player's settings: they stay
+            now = self.get_state(conv_id)
+            state = {**snap["state"], **({"fight_style": now["fight_style"]} if now.get("fight_style") else {})}
+            if now.get("fight_values"):
+                state["fight_values"] = {**(state.get("fight_values") or {}), **now["fight_values"]}
+            self.save_state(conv_id, state)
             saved = {n["id"]: n for n in snap["npcs"]}
             current = {n["id"]: n for n in self.list_npcs(conv_id)}
             for npc_id in current:

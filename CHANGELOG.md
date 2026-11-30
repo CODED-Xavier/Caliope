@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.4.0** | Combat (M6 piece 3, parts 1 and 2): in the Challenging style the app compares the two fighters, makes a hit build an opening, counts strain and the fewest exchanges, and tells the Aedo the verdict. Free (today's behaviour) stays the default. A Fight box in the Sheet tab (style switch, opponent and their values, levels, opening and strain, end the fight) and a Combat area in the card editor; the style switch and your corrections survive regenerate and undo. The Dice style is not built yet |
 | **3.3.0** | The sheet is picked from the card's stats (start screen and Sheet tab); zero rules set and lock stats, and locked stats earn no EXP |
 | **3.2.0** | Personas also keep the card's sheet and your skills. Cards hold their stats and levels (editor, read from the text on import, AI fills only empty boxes); stored only, not yet used in play |
 | **3.1.0** | EXP outside fights is added by code: set amounts for study, training and breakthrough in a rule set and the tracker only names the event; "unknown" is no longer saved over a card's field. Code over model: the app keeps time, appointments, the card's places, the music mood, money and items (by tags) instead of asking the tracker; the tracker asks only what a turn raises; new people are offered with a button; warnings for a wrong day, wrong amounts and hidden characters speaking |

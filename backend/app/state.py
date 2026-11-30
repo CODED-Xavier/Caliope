@@ -160,6 +160,10 @@ def _story_part(merged: dict) -> dict:
     for key in ("fight", "fight_log", "exp_log"):  # app/fights.py: the fight going on, the day's streak, event EXP paid
         if isinstance(merged.get(key), dict):
             out[key] = merged[key]
+    if merged.get("fight_style") in ("free", "challenging", "dice"):  # app/combat.py: this game's combat style
+        out["fight_style"] = merged["fight_style"]
+    if isinstance(merged.get("fight_values"), dict):  # app/combat.py: what each opponent can do, once read
+        out["fight_values"] = merged["fight_values"]
     if merged.get("fight_seen"):  # a fight ran since the tracker last read: no event EXP for it
         out["fight_seen"] = True
     log = merged.get("rep_log")

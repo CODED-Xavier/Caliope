@@ -21,6 +21,11 @@ from .util import as_int, extract_json, truncate
 MAX_STATS, MAX_RUNGS, MAX_LEVELS, MAX_RULES = 30, 40, 12, 6
 ICONS = ("❤", "★", "⚔", "🛡", "✨", "🔥", "💧", "⚡", "🍃", "☀", "🌙", "👁", "🧠", "💪", "🏃", "🤝", "👑", "🐉", "💰", "📖")
 SIZES = {"small": 2, "medium": 5, "big": 10}
+# the card's Combat area (M6 piece 3, app/combat.py)
+STYLES = ("free", "challenging", "dice")
+AXES = ("strength", "speed", "durability")
+COMBAT_LEVELS = ("equal", "advantage", "far", "absolute")
+COMBAT_WORDS = ("all_out", "holding_back", "tricks")
 LIMIT = 99_999
 
 
@@ -76,6 +81,32 @@ def _stat(raw: dict) -> dict:
     return out
 
 
+def _combat(raw: dict, names: dict[str, str]) -> dict:
+    """The Combat area made safe. `names`: the card's stats, lower case -> as written."""
+    axes_in = raw.get("axes") if isinstance(raw.get("axes"), dict) else {}
+    axes = {}
+    for axis in AXES:
+        sources = []
+        for src in (axes_in.get(axis) if isinstance(axes_in.get(axis), list) else [])[:6]:
+            if isinstance(src, dict) and (stat := names.get(_s(src.get("stat"), 30).lower())):
+                sources.append({"stat": stat, "tier": names.get(_s(src.get("tier"), 30).lower(), ""),
+                                "talent": names.get(_s(src.get("talent"), 30).lower(), ""),
+                                "magic": bool(src.get("magic"))})
+        axes[axis] = sources
+    words = raw.get("words") if isinstance(raw.get("words"), dict) else {}
+    said = raw.get("sentences") if isinstance(raw.get("sentences"), dict) else {}
+    sentences = {}
+    for axis in AXES:
+        row = said.get(axis) if isinstance(said.get(axis), dict) else {}
+        kept = {k: truncate(str(row[k]).strip(), 200) for k in COMBAT_LEVELS if str(row.get(k) or "").strip()}
+        if kept:
+            sentences[axis] = kept
+    return {"style": raw.get("style") if raw.get("style") in STYLES else "free", "axes": axes,
+            "words": {k: _list(words.get(k), 40, 30) for k in COMBAT_WORDS},
+            "strain_name": _s(raw.get("strain_name"), 40), "sentences": sentences,
+            "held_rules": _list(raw.get("held_rules"), 100, 8)}
+
+
 def normalize(raw) -> dict:
     """Make a card's stats safe ({} when it has none)."""
     if not isinstance(raw, dict):
@@ -96,7 +127,10 @@ def normalize(raw) -> dict:
         if stat and other:
             rules.append({"stat": stat, "set": other, "value": _int(r.get("value"), 0),
                           "lock": [names[x.lower()] for x in _list(r.get("lock"), 30, 8) if x.lower() in names]})
-    return {"stats": stats, "zero_rules": rules} if rules else {"stats": stats, "zero_rules": []}
+    out = {"stats": stats, "zero_rules": rules}
+    if isinstance(raw.get("combat"), dict):  # only when the card wrote one
+        out["combat"] = _combat(raw["combat"], names)
+    return out
 
 
 # ------------------------------------------------------------------ reading the card's own patterns
@@ -173,7 +207,8 @@ def merge(have: dict, more: dict, add_new: bool = True) -> dict:
         for key, value in new.items():
             if key != "name" and value not in (None, "", [], {}) and old.get(key) in (None, "", [], {}):
                 old[key] = value
-    return normalize({"stats": stats, "zero_rules": (have or {}).get("zero_rules") or (more or {}).get("zero_rules")})
+    return normalize({"stats": stats, "zero_rules": (have or {}).get("zero_rules") or (more or {}).get("zero_rules"),
+                      "combat": (have or {}).get("combat") or (more or {}).get("combat")})
 
 
 # ------------------------------------------------------------------ the sheet is filled from lists (M6 piece 2)

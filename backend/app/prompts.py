@@ -339,7 +339,7 @@ def history_target(ctx: int) -> int:
 # This turn's notes, top to bottom: steadiest first, what changes every turn last.
 VOLATILE_ORDER = ["resources", "sheet", "own_skills", "creation", "corrections", "wishes", "fights", "moves", "rules_ref",
                   "rules_now", "player_lore", "lore", "bonds", "character_notes", "relationships", "state",
-                  "status", "date", "scene", "memories", "new_characters", "used", "sheet_used", "redo", "status_due"]
+                  "status", "date", "scene", "memories", "fight_now", "new_characters", "used", "sheet_used", "redo", "status_due"]
 
 SECTION_ORDER = [
     "intro", "rules", "writing", "card_system", "world", "card_description", "card_personality", "card_scenario", "known_at_start", "fixed_facts", "secrets", "ending", "route", "places",
@@ -361,7 +361,7 @@ class PromptBuilder:
               status_due: bool | None = None, player_name: str = "", rules: list[dict] | None = None,
               house_rules: list[tuple[str, str]] | None = None, player_lore: list[dict] | None = None,
               app_status: str | None = None, cantos: str = "", rules_now: list[tuple[str, str]] | None = None,
-              fight_rules: dict | None = None) -> tuple[list[dict], dict]:
+              fight_rules: dict | None = None, fight_now: str = "") -> tuple[list[dict], dict]:
         """Return (messages, debug_info). History items need id, role, content and meta."""
         ctx = int(settings["context_window"])
         reserve = reply_token_limit(settings) + 150
@@ -478,6 +478,7 @@ class PromptBuilder:
             if fight_rules:  # app/fights.py: the Aedo marks fights, the app counts them and pays the EXP
                 from .fights import prompt_text as fight_text
                 notes["fights"] = "## Fights (counted by the app)\n" + fight_text(fight_rules, state)
+        notes["fight_now"] = fight_now  # app/combat.py: the levels and this turn's verdict, only during a fight
         notes["character_notes"] = notes_section(npcs, [h["content"] for h in history[-4:]])
         lore_hits = triggered(player_lore or [], [h["content"] for h in reversed(history)], int(ctx * 0.06))
         if lore_hits:
