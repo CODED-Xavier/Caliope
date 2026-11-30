@@ -1,5 +1,7 @@
 """The scene director (M7, docs/M7-DESIGN.md): who is here is kept by code, from the story and the player's
-corrections, never decided by the model. English and Portuguese. When in doubt, nothing changes.
+corrections, never decided by the model. English and Portuguese. When in doubt, nothing changes. The card's
+schedules (npcs[].schedule: "days + parts of the day -> place") bring in who should be there, only when you arrive,
+time skips or the part of the day changes; one new person a turn.
 
 The list lives in the game state (state["present"]), so undo, rewind and re-send restore it:
   here   who is in the scene, most recently active first
@@ -7,19 +9,24 @@ The list lives in the game state (state["present"]), so undo, rewind and re-send
   called who the player spoke to this turn
   spoke  who spoke last in the last reply
   fixed  the player's corrections since that reply ({name: in or out}), kept when it is written again
+  agenda who is here only because of the schedule (you have not spoken to them yet)
+  at     [place, day, part of day] the schedule was last looked at
 """
 from __future__ import annotations
 
 import re
 
-from . import canon, reputation
-from .places import GOING, destination
-from .util import estimate_tokens, truncate
+from . import canon, reputation, worldtime
+from .places import GOING, destination, find_place
+from .util import as_int, estimate_tokens, truncate
 from .writing import is_gm_message, strip_thoughts
 
 BLOCK_TOKENS = 300   # ceiling of the prompt block (estimate)
 DETAILED = 3         # how many get attitude and profile; the others only their name
 PROFILE_CHARS = 220
+DAY_PARTS = ("dawn", "morning", "midday", "afternoon", "evening", "night")  # worldtime.part_of_day
+SCHEDULE_ROWS = 12
+GOAL_CHARS = 160
 
 _NEGATED = re.compile(r"n't\b|\b(not|never|nobody|não|nunca|nem|ninguém)\b", re.I)
 # before the name or the verb: it is remembered, imagined, asked about or only planned
@@ -209,7 +216,9 @@ def normalize(raw) -> dict:
 
     fixed = raw.get("fixed") if isinstance(raw.get("fixed"), dict) else {}
     return {"here": names("here"), "out": names("out"), "called": names("called"), "spoke": str(raw.get("spoke") or "")[:80],
-            "fixed": {str(k)[:80]: bool(v) for k, v in list(fixed.items())[:40]}}
+            "fixed": {str(k)[:80]: bool(v) for k, v in list(fixed.items())[:40]},
+            "agenda": names("agenda"),
+            "at": [str(x)[:80] for x in raw["at"][:3]] if isinstance(raw.get("at"), list) else []}
 
 
 def start(text: str, names: list[str]) -> dict:
@@ -225,14 +234,15 @@ def apply_player(present: dict, text: str, names: list[str], places: list[dict],
     sc = normalize(present)
     called = addressed(text, names)
     if skipped:
-        sc.update(here=[], out=[], spoke="")
+        sc.update(here=[], out=[], spoke="", agenda=[], at=[])  # time skipped: the schedule looks again
     elif moved:
         along = companions(text, names)
         bye = goodbyes(text, names)
         called = [n for n in called if n not in bye]
-        sc.update(here=[n for n in dict.fromkeys(along)], out=[], spoke="")
+        sc.update(here=[n for n in dict.fromkeys(along)], out=[], spoke="", agenda=[])
     called = [n for n in called if n not in sc["out"]]
     sc["here"] = called + [n for n in sc["here"] if n not in called]
+    sc["agenda"] = [n for n in sc["agenda"] if n not in called]  # you spoke to them: no longer only scheduled
     sc["called"] = called
     return sc
 
@@ -245,6 +255,7 @@ def apply_reply(present: dict, user_text: str, reply: str, names: list[str]) -> 
     came = [n for n in order if n not in gone and n not in sc["out"]]
     sc["here"] = came + [n for n in sc["here"] if n not in came and n not in gone]
     sc["spoke"] = spoke if spoke in sc["here"] else (sc["spoke"] if sc["spoke"] in sc["here"] else "")
+    sc["agenda"] = [n for n in sc["agenda"] if n in sc["here"]]
     sc["fixed"] = {}
     return sc
 
@@ -252,6 +263,7 @@ def apply_reply(present: dict, user_text: str, reply: str, names: list[str]) -> 
 def edit(present: dict, add: str | None = None, remove: str | None = None) -> dict:
     """The player's correction on the "In the scene" line: the strongest word."""
     sc = normalize(present)
+    sc["agenda"] = [n for n in sc["agenda"] if n not in (add, remove)]
     if add:
         sc["here"] = [add] + [n for n in sc["here"] if n != add]
         sc["out"] = [n for n in sc["out"] if n != add]
@@ -298,6 +310,76 @@ def people(present: dict, npcs: list[dict]) -> list[dict]:
     return [by[n] for n in sorted(here, key=lambda n: n != first)]
 
 
+# ------------------------------------------------------------------ the card's schedules
+def normalize_schedule(raw) -> list[dict]:
+    """A character's rows: where they are, on which days and parts of the day (empty = always)."""
+    out = []
+    for r in raw if isinstance(raw, list) else []:
+        if not isinstance(r, dict) or not str(r.get("place") or "").strip():
+            continue
+        days = r.get("days") if isinstance(r.get("days"), list) else []
+        parts = r.get("parts") if isinstance(r.get("parts"), list) else []
+        out.append({"place": truncate(str(r["place"]).strip(), 80),
+                    "days": [truncate(str(d).strip(), 24) for d in days if str(d).strip()][:14],
+                    "parts": [p for p in DAY_PARTS if p in parts],
+                    "from_day": max(0, as_int(r.get("from_day") or 0))})
+        if len(out) == SCHEDULE_ROWS:
+            break
+    return out
+
+
+def when(cal: dict, state: dict) -> tuple[int, str, str]:
+    """(story day from 1, week day, part of the day); the last two are empty without a calendar."""
+    day = worldtime.day_number({"calendar": cal}, state)
+    if not (cal.get("enabled") and cal.get("months")):
+        return day, "", ""
+    now = worldtime.now(cal, worldtime.clock_of(state))
+    return day, cal["weekdays"][now["weekday"]], worldtime.part_of_day(cal, now["hour"])
+
+
+def scheduled(card_npcs: list[dict], npcs: list[dict], places: list[dict], location: str, cal: dict, state: dict) -> list[str]:
+    """Who the card puts where the player is, now: those you know first, then by relationship and card order.
+    A character's first row that matches the day and the time is where they are."""
+    here = find_place(places or [], location)
+    if not here:
+        return []
+    day, weekday, part = when(cal or {}, state)
+    by = {n["name"].lower(): n for n in npcs if n.get("active", True)}
+    due = []
+    for card in card_npcs or []:
+        npc = by.get(str(card.get("name") or "").lower())
+        if not npc:
+            continue
+        for r in card.get("schedule") or []:
+            if (r.get("from_day") or 0) > day or (r.get("days") and weekday not in r["days"]) or (
+                    r.get("parts") and part not in r["parts"]):
+                continue
+            there = find_place(places, r.get("place") or "")
+            if there and there["name"] == here["name"]:
+                due.append(npc)
+            break
+    due.sort(key=lambda n: (not n.get("met", True), -int(n.get("relationship") or 0)))  # stable: card order
+    return [n["name"] for n in due]
+
+
+def apply_schedule(present: dict, due: list[str], at: list[str]) -> dict:
+    """Only when `at` ([place, day, part]) changed: whoever was here only by schedule and is no longer due leaves
+    with the part of the day, and one new person who is due arrives."""
+    sc = normalize(present)
+    if sc["at"] == at:
+        return sc
+    if sc["at"] and sc["at"][1:] != at[1:]:
+        gone = {n for n in sc["agenda"] if n not in due}
+        sc["here"] = [n for n in sc["here"] if n not in gone]
+        sc["agenda"] = [n for n in sc["agenda"] if n not in gone]
+    new = next((n for n in due if n not in sc["here"] and n not in sc["out"]), None)
+    if new:
+        sc["here"].append(new)
+        sc["agenda"].append(new)
+    sc["at"] = at
+    return sc
+
+
 # ------------------------------------------------------------------ the prompt
 def block(here: list[dict], rep_log: list[dict], lore: list[dict]) -> str:
     """"## In the scene": attitude by level, the last thing between you, and a short profile for those the model has
@@ -313,6 +395,10 @@ def block(here: list[dict], rep_log: list[dict], lore: list[dict]) -> str:
         last = next((e for e in reversed(rep_log or []) if str(e.get("npc", "")).lower() == npc["name"].lower()), None)
         if last:
             line += f" Last between you: {reputation.event_label(last.get('event', ''))}."
+        if npc.get("stranger"):  # brought by the schedule, never met
+            line += " You do not know each other yet."
+        if npc.get("goal"):
+            line += f" Wants: {truncate(str(npc['goal']).rstrip('. '), GOAL_CHARS)}."
         if profile and not npc.get("in_prompt", True) and not canon.people_in(known, [npc["name"]]):
             about = " ".join(x for x in (npc.get("description"), npc.get("personality") and f"Personality: {npc['personality']}",
                                          npc.get("speech_style") and f"Speech: {npc['speech_style']}") if x)

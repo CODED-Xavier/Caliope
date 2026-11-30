@@ -150,6 +150,8 @@ The line **In the scene** above the message box shows who is there. The app keep
 
 The model is told only about the people there: how each one treats you, the last thing between you, and a short profile for those it does not already know. Who you called answers; otherwise who spoke last. Free text can be read wrong, which is why the line is there to correct. Switch it off in Settings (**Scene director**); cards with a single character do not use it.
 
+**Goal and schedule** (card editor, under each character, both optional): the goal is a short sentence the model is told while they are in the scene. A schedule line says "days + parts of the day → place", with an optional "from day N"; the first line that matches wins. The schedule brings people in only when you arrive at a place, when time skips or when the part of the day changes, at most one new person a turn; whoever came by schedule and you never spoke to leaves when the part of the day changes. It needs the card's places (days and parts need its calendar), is off while a planned opening scene runs, and reaches games already started with the card's ⟳ update.
+
 ### The screen
 - **The rail** on the left: Home, Continue, Games, Saves (your games slide out in a drawer), New, Muse, Models, Theme,
   Settings. The dot at the bottom shows if the model is online.

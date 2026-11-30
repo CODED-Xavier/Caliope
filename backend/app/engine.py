@@ -314,6 +314,30 @@ class ChatEngine:
         last = next((m["content"] for m in reversed(story) if m["role"] == "assistant"), "")
         return scene.start(last, self._scene_names(conv_id))
 
+    def _scene_people(self, conv_id: int, present: dict, npcs: list[dict]) -> list[dict]:
+        """Who is here, with the goal the card gives them; a stranger is one only the schedule brought."""
+        card = self.repo.get(conv_id)["scenario"].get("npcs") or []
+        goals = {str(n.get("name", "")).lower(): n.get("goal") for n in card}
+        brought = set(present.get("agenda") or [])
+        return [{**n, "goal": goals.get(n["name"].lower()), "stranger": n["name"] in brought and not n.get("met", True)}
+                for n in scene.people(present, npcs)]
+
+    def _scheduled(self, conv_id: int, present: dict, scenario: dict, state: dict) -> dict:
+        """The card's schedules: off without places, and while a planned scene of the start is running."""
+        places = scenario.get("places") or []
+        card_npcs = scenario.get("npcs") or []
+        if not places or not any(n.get("schedule") for n in card_npcs):
+            return present
+        known = (compiled_card(scenario).get("information") or {}).get("description") or ""
+        if routes.planned_scene(scenario.get("route"), state, known):
+            return present
+        cal = scenario.get("calendar") or {}
+        day, _, part = scene.when(cal, state)
+        location = state.get("location", "")
+        at = [location, str(day) if part else "", part]
+        due = scene.scheduled(card_npcs, self.repo.list_npcs(conv_id), places, location, cal, state)
+        return scene.apply_schedule(present, due, at)
+
     def scene_view(self, conv_id: int) -> dict | None:
         """The "In the scene" line; None when the director is off for this game."""
         if not self._scene_on(conv_id):
@@ -352,7 +376,8 @@ class ChatEngine:
         if moved:
             meta = {**(meta or {}), "moved_from": state.get("location", ""), "moved_to": moved}
             state["location"] = moved
-        state["present"] = scene.apply_player(present, own, self._scene_names(conv_id), places, moved=moved, skipped=skipped)
+        present = scene.apply_player(present, own, self._scene_names(conv_id), places, moved=moved, skipped=skipped)
+        state["present"] = self._scheduled(conv_id, present, scenario, state)
         if json.dumps(state, sort_keys=True) == was:
             return meta, None
         self.repo.save_state(conv_id, state)
@@ -672,7 +697,7 @@ class ChatEngine:
             player_lore=conv.get("player_lore"), lore=lore, player_name=state["player"].get("name") or "", house_rules=house,
             rules=rules, rules_now=rules_now, fight_rules=self._fight_rules(scenario),
             fight_now=combat.prompt_text(scenario, state, npcs),
-            present=scene.people(self._present(conv_id, state), npcs) if self._scene_on(conv_id) else None,
+            present=self._scene_people(conv_id, self._present(conv_id, state), npcs) if self._scene_on(conv_id) else None,
             status_due=None if tpl else self._status_due(conv_id, scenario),
             cantos=self.cantos.prompt_section(conv_id, int(settings["context_window"]) * 3 // 10) if self.cantos else "",
         )
@@ -1128,7 +1153,7 @@ class ChatEngine:
         query = said + (" " + previous_text[-300:] if previous_text else "")
         here = None  # the scene director's list (None: off for this game)
         if self._scene_on(conv_id):
-            here = scene.people(self._present(conv_id, state), npcs)
+            here = self._scene_people(conv_id, self._present(conv_id, state), npcs)
             active = list(dict.fromkeys([n["name"] for n in here] + scene_names(npcs, said)))
         else:
             active = scene_names(npcs, said, previous_text)

@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.7.0** | Scene director (M7 stage 2): each character can have a goal and a schedule (days and parts of the day → place, from day N) in the card editor; the schedule brings them in when you arrive, time skips or the part of the day changes, one a turn; the model is told their goal and when you do not know each other |
 | **3.6.0** | Scene director (M7 stage 1): the app keeps who is in the scene, from the story and your corrections (the "In the scene" line); the model is told only about them and their attitude; your movement counts before the reply is written; switch in Settings. Card schedules and goals are stage 2, not built yet |
 | **3.5.0** | Combat (M6 piece 3, part 3): the Dice style. Same gap, fewest exchanges and strain as Challenging, but each attack is rolled (65/40/15/0%, +10 for a technique or trick, +10 all out; Override needs no roll); the Fight box shows the roll |
 | **3.4.0** | Combat (M6 piece 3, parts 1 and 2): in the Challenging style the app compares the two fighters, makes a hit build an opening, counts strain and the fewest exchanges, and tells the Aedo the verdict. Free (today's behaviour) stays the default. A Fight box in the Sheet tab (style switch, opponent and their values, levels, opening and strain, end the fight) and a Combat area in the card editor; the style switch and your corrections survive regenerate and undo. The Dice style is not built yet |

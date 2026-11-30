@@ -19,6 +19,7 @@ from .compiler import normalize_compiled
 from .db import Database
 from .portraits import normalize_portraits  # noqa: F401  (kept here for older imports)
 from .routes import normalize_default, normalize_starts
+from .scene import GOAL_CHARS, normalize_schedule
 from .places import normalize_places
 from .status import split_template
 from .util import extract_json, now, slugify, truncate
@@ -150,6 +151,11 @@ def normalize_scenario(raw: dict, default_mode: str = "gm_world") -> dict:
                 "active": bool(n.get("active", True)),
             }
         )
+        goal = " ".join(str(n.get("goal") or "").split())  # app/scene.py: what they want now, and where they are when
+        if goal:
+            npcs[-1]["goal"] = truncate(goal, GOAL_CHARS)
+        if normalize_schedule(n.get("schedule")):
+            npcs[-1]["schedule"] = normalize_schedule(n.get("schedule"))
         if str(n.get("route") or "").strip():  # only in this start (route) of the card, e.g. the cult's students
             npcs[-1]["route"] = truncate(str(n["route"]).strip(), 60)
         if n.get("companion"):  # tabletop companions were removed: the mark and sheet are kept as they were

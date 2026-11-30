@@ -14,6 +14,7 @@ import { CalendarEditor } from "./Calendar.jsx";
 import PowersEditor from "./Powers.jsx";
 import SystemsEditor from "./SystemsEditor.jsx";
 import CardStatsEditor from "./CardStatsEditor.jsx";
+import ScheduleEditor from "./ScheduleEditor.jsx";
 
 const LOOKS = [["race", "Race / species"], ["hair", "Hair"], ["eyes", "Eyes"], ["build", "Build"], ["skin", "Skin"], ["outfit", "Style / outfit"], ["extra", "Other details"]];
 const MAX_SKILL_PACKS = 3;
@@ -392,6 +393,7 @@ function Editor({ initial, id, onCancel, onSaved, dirtyRef }) {
             </details>
             <label className="check small"><input type="checkbox" checked={n.in_prompt !== false} onChange={(e) => setNpc(i, "in_prompt", e.target.checked)} />
               Profile always in the prompt <HelpTip id="in_prompt" /></label>
+            <ScheduleEditor npc={n} places={d.places} calendar={d.calendar} onGoal={(v) => setNpc(i, "goal", v)} onSchedule={(v) => setNpc(i, "schedule", v)} />
             {(d.starts || []).length > 0 && (
               <label className="row gap center small">Appears in
                 <select value={n.route || ""} onChange={(e) => setNpc(i, "route", e.target.value)} title="A character of one route only (like the cult's students) never shows up in the card's other routes">

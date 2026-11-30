@@ -858,3 +858,7 @@ span.pill { display: inline-flex; align-items: center; }
 .scene-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 4px 1px 10px; border-radius: 999px; background: var(--panel); border: 1px solid var(--border); font-size: 12.5px; }
 .scene-chip .icon-btn { font-size: 11px; padding: 2px 4px; }
 .scene-bar select { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 999px; font-size: 12.5px; padding: 2px 6px; max-width: 160px; }
+
+.npc-schedule { display: block; margin-top: 6px; }
+.schedule-row { border-top: 1px dashed var(--border); padding: 6px 0; }
+.schedule-checks { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; }
