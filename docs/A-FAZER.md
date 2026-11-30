@@ -50,7 +50,8 @@ que não agem no jogo.
       primeira rodada interrompida apareceu "Gold -30 → 0" no turno do registro (veio da segunda chamada, a conferir).
 - [ ] Conferir a linha "Na cena" (M7).
       Continua com você (é na tela). Nos turnos medidos o bloco "In the scene" foi enviado ao modelo.
-- [ ] Testar os estilos de combate Challenging e Dice com o modelo real, de preferência numa cópia do jogo.
+- [x] Testar os estilos de combate Challenging e Dice com o modelo real, de preferência numa cópia do jogo.
+      Testado no modelo real, numa cópia (3.22.0): ver docs/MEDICOES.md. Falta você jogar uma luta até um acerto.
 - [ ] No cartão: lugares, agendas e objetivos dos personagens (M7); regras de zero, textos dos níveis e área de
   combate (M6). Pelo desenho faltavam no Lumencia; o cartão salvo não foi conferido para esta lista.
 - [ ] Decidir: o título do Canto continua feito pelo código ou volta a ser escrito pela IA?

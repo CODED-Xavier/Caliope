@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.22.0** | Challenging and Dice combat tried on the real model (docs/MEDICOES.md); `tools/measure.py fight` repeats it |
 | **3.21.2** | To-do list: note on the In the scene line |
 | **3.21.1** | To-do list: what a real-model run showed of the lines under replies |
 | **3.21.0** | A smaller fixed prompt: the technique rules and the card's fight reminders go only when a fight or a power is in play; on the measured card the story kept up to 11 messages (was 7) |

@@ -60,3 +60,20 @@ Ressalvas: no segundo turno a história ficou menor (363 contra 542 tokens) porq
 caber; as respostas mudam quando o prompt muda, então o tempo por turno (79 s contra 65 s em média) **não** prova
 ganho de velocidade. Os 8 turnos não tiveram luta: num turno de luta ou magia os cerca de 360 tokens voltam, na parte
 que muda a cada turno.
+
+## Estilos Challenging e Dice (30/11/2026, versão 3.22.0)
+
+`measure.py fight --card "Lumencia Academy RPG" --foe "Lilia" --reply short`: seis ataques em cada estilo, um jogador
+iniciante (Body D, Sword Beginner) contra Lilia (Sword Expert), nível "Far above".
+
+| | Challenging | Dice |
+|---|---|---|
+| Veredito do app | 6 bloqueados; a abertura subiu 0 → 2 → 4 de 5 só com truque e técnica | 6 bloqueados |
+| Ataque comum | não soma abertura (certo para "Far above") | chance 0 (certo) |
+| Truque ou técnica | soma 2 | chance 25%: saíram 68 e 28, as duas erraram |
+| O modelo respeitou o bloqueio | sim, nas respostas lidas (aparo ou esquiva, sem ferir) | sim, nas respostas lidas |
+
+Não apareceu nenhum acerto nesta amostra, então o texto de um golpe que entra não foi visto no modelo real.
+Observado: no primeiro turno de um jogo novo a cena planejada de abertura é narrada e o ataque fica de lado; "going all
+out" num ataque que não conta não gera cansaço (é o desenho); o modelo ainda escreve `[[show: …]]` e falas em formatos
+estranhos de vez em quando.
