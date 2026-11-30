@@ -1,7 +1,7 @@
 # M6: levels decide what you can do (design)
 
 Status: approved. Piece 1 is built; its stats live in their own field, `card_stats` (app/cardstats.py), instead of the
-`systems` list named in the build plan. Piece 2 is built (a game's sheet is picked from them). Piece 3 is designed and approved (last section), not built.
+`systems` list named in the build plan. Piece 2 is built (a game's sheet is picked from them). Piece 3 is built (3.3.0 to 3.5.0, last section).
 
 ## Why
 Today the AI decides whether an action works and how big a gap in power is. On cards that have levels, code should

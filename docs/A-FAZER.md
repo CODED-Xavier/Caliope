@@ -21,7 +21,7 @@ que não agem no jogo.
 ### Arrumar documentos (rápido)
 - [x] Trazer `docs/M7-DESIGN.md` para o `main`, com o status "construído"; ver se o commit do README ainda serve.
       Feito (3.15.1). O commit do README (`b360be7`) não serve mais: só levava o README à 3.5.0.
-- [ ] Corrigir o topo de `docs/M6-DESIGN.md`.
+- [x] Corrigir o topo de `docs/M6-DESIGN.md`. Feito (3.15.2).
 
 ### M6: o que o desenho prevê e o jogo não usa
 - [ ] Passos pequeno / médio / grande de cada atributo: guardados no cartão, nenhum código os usa. A ideia era a IA

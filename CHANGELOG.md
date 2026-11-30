@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.15.2** | Docs: the top of docs/M6-DESIGN.md says piece 3 is built |
 | **3.15.1** | Docs: the M7 design is back in docs/M7-DESIGN.md, marked as built; the owner's to-do list is in docs/A-FAZER.md |
 | **3.15.0** | Audit 3.14 (docs/AUDITORIA-3.14.md). Fixed: re-sending a message pays a named skill again; undo no longer leaves a removed reply in the story summary; settings keep sane numbers; a repeated character name is explained; fewer wrong “speaks” warnings; two small web and skill-link guards. With *Track by code*: study and training of a named stat, damage and costs given in numbers, nightfall and rain are read by code; a complete sheet in lines and chapter titles need no AI call |
 | **3.14.0** | A chapter's chronicle and the recap are written by code from what was said, like the summary (the model continued the story instead, and an invented chapter stayed in the prompt for good). The AI only names the chapter; the epilogue is still written by the AI |
