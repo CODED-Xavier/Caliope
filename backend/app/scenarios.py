@@ -323,7 +323,8 @@ class ScenarioRepository:
                     continue
                 full = self.get(sc["id"])
                 if str(full["data"].get("opening_message") or "").strip() in old:
-                    keep = {k: v for k, v in full["data"].items() if k in ("npcs", "places", "starts", "pictures_folder", "rulebooks", "adventure")
+                    keep = {k: v for k, v in full["data"].items() if k in ("npcs", "places", "starts", "pictures_folder", "rulebooks", "adventure", "commands", "endings",
+                                    "cover", "field_rules", "default_start", "relations")
                             and v}  # pictures and additions made here stay
                     self.update(sc["id"], {**full["data"], **{k: v for k, v in seed.items() if k != "upgrade_from"}, **keep,
                                            "name": full["name"]})

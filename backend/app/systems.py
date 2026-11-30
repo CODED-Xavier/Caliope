@@ -497,7 +497,10 @@ THE CARD:
 def _card_text(card: dict) -> str:
     book = card.get("lorebook") or card.get("character_book") or []
     entries = book.get("entries") if isinstance(book, dict) else book
-    parts = [str(card.get("description") or ""), str(card.get("scenario") or "")]
+    info = card.get("information") or {}
+    parts = [str(card.get("description") or ""), str(card.get("scenario") or ""), str(card.get("world") or ""),
+             str(card.get("system_rules") or "")]
+    parts += [str(info.get(k) or "") for k in ("description", "scenario", "system_prompt", "post_history")]
     parts += [str(e.get("content") or "") for e in entries or [] if isinstance(e, dict)]
     return "\n\n".join(p for p in parts if p.strip())
 

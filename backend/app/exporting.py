@@ -15,7 +15,7 @@ def export_markdown(conv: dict, messages: list[dict], state: dict) -> str:
     if conv.get("summary"):
         lines += ["> **Story so far:** " + conv["summary"].replace("\n", " "), ""]
     for m in messages:
-        text = _TAG.sub("", m["content"]).strip()
+        text = _TAG.sub("", (m.get("meta") or {}).get("command") or m["content"]).strip()
         text = re.sub(r"\n{3,}", "\n\n", text)
         if m["role"] == "user":
             lines += [f"**{player}:** {text}", ""]

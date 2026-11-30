@@ -152,6 +152,7 @@ class ConversationRepository:
                         state["card_status"] = cardstats.fill_none(cardstats.normalize(data.get("card_stats")), tpl,
                                                                    cardstats.start_name(snapshot), state["card_status"])
                     state["sheet_from_chat"] = True
+                    state["start_sheet"] = mine  # Restart makes the same character again
                     cardstats.enforce(snapshot, state)
                     self.save_state(conv_id, state)
                     if extra.get("status"):
@@ -171,6 +172,7 @@ class ConversationRepository:
                     state["card_status"] = cardstats.fill_none(cardstats.normalize(data.get("card_stats")), tpl,
                                                                cardstats.start_name(snapshot), state["card_status"])
                 state["sheet_from_chat"] = True
+                state["start_sheet"] = mine
                 cardstats.enforce(snapshot, state)
                 self.save_state(conv_id, state)
         return self.get(conv_id)
@@ -243,7 +245,7 @@ class ConversationRepository:
             player["hp"] = {**hp, "current": hp["max"]}
         new = self.create(scenario, title=scenario["name"], player=player, setup=str(state.get("setup") or ""),
                           player_lore=conv.get("player_lore") or [], start=str((conv["scenario"].get("route") or {}).get("id") or ""),
-                          language=str(conv["scenario"].get("language") or ""))
+                          language=str(conv["scenario"].get("language") or ""), card_status=state.get("start_sheet"))
         if keep:
             title = re.sub(r"\s*\(old run\)$", "", conv["title"] or scenario["name"])[:100]
             self.rename(conv_id, f"{title} (old run)")

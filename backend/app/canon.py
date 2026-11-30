@@ -139,6 +139,31 @@ def cut_notes(reply: str) -> str:
     return re.sub(r"\n[ \t]*\[{1,2}[ \t]*$", "", text.rstrip()).strip()
 
 
+_QUOTE_SAID = re.compile(r"[\"”]\s*,?\s*(?:he|she|they|ele|ela)\s+(?:said|asked|replied|answered|continued|added|"
+                         r"whispered|murmured|disse|perguntou|respondeu)\b", re.I)
+KEPT_AT_LEAST = 150  # characters of the reply before a takeover: with less, it is left as it is
+
+
+def cut_takeover(reply: str, player: str) -> str:
+    """Cut from where the narrator starts playing the player: a paragraph that begins with their name and speaks, or
+    that begins with their name and is answered by "…," he/she said. What follows depends on it, so it goes too."""
+    player = (player or "").strip()
+    if not player:
+        return reply
+    who = "|".join(re.escape(x) for x in sorted({player, player.split()[0]}, key=len, reverse=True))
+    starts = re.compile(rf"^[\s*_]*(?:{who})\b(?!['’]s)", re.I)
+    parts = re.split(r"(\n\s*\n)", reply)
+    said = re.compile(rf"[\"”]\s*,?\s*(?:{who})\s+(?:said|asked|replied|answered|disse|perguntou)\b", re.I)
+    for i in range(0, len(parts), 2):
+        if not starts.match(parts[i]):
+            continue
+        following = parts[i + 2] if i + 2 < len(parts) else ""
+        if _QUOTE_SAID.search(parts[i]) or said.search(parts[i]) or _QUOTE_SAID.search(following) or said.search(following):
+            kept = "".join(parts[:i]).rstrip()
+            return kept if len(kept) >= KEPT_AT_LEAST else reply
+    return reply
+
+
 def cut_player_speech(reply: str, player: str) -> str:
     """Drop the lines where the narrator speaks as the player ("Aria: …", "Aria says, “…”")."""
     player = (player or "").strip()
@@ -148,6 +173,7 @@ def cut_player_speech(reply: str, player: str) -> str:
     speaks = re.compile(rf"^[\s*_>]*(?:{who})\b[*_]*\s*(?:\([^)\n]*\)\s*)?[*_]*(?::|"
                         rf"\s+(?:says|said|replies|replied|answers|answered|asks|asked|diz|disse|responde|respondeu|pergunta)\b"
                         rf"[^\n]*[\"“«])", re.I)
+    reply = cut_takeover(reply, player)
     kept = [line for line in reply.split("\n") if not speaks.match(line)]
     if len(kept) == len(reply.split("\n")):
         return reply

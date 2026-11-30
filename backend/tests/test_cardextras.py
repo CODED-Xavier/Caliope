@@ -4,8 +4,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from app import backups, cardextras, cardpics, cardstats, levels, statusbook
+from app import backups, canon, cardextras, cardpics, cardstats, levels, statusbook
 from app.scenarios import normalize_scenario
+from app.state import normalize_state
 from tests.test_core import FakeLLM, make_services
 
 SHEET = "- Dragon: [Colour, or Unbonded]\n- Strength (STR): [0-100]"
@@ -152,6 +153,63 @@ class CodeNotModel(unittest.TestCase):
         cardstats.enforce(card, state)
         self.assertEqual(state["card_status"]["Magic"], "30")
         self.assertEqual(cardextras.not_asked(card, state, [("I wait.", "A mark glows.")]), {"Dragon"})
+
+
+class Audit(unittest.TestCase):
+    CARD = {**CodeNotModel.CARD, "commands": [{"name": "/sheet", "answer": "{sheet}"},
+                                              {"name": "/board", "prompt": "[OOC: Present the missions.]"}]}
+
+    def setUp(self):
+        self.llm = FakeLLM()
+        self.s = make_services(self.llm)
+        self.card = self.s.scenarios.create(dict(self.CARD))
+        self.conv = self.s.conversations.create(self.card, player_name="Ada", setup="app",
+                                                card_status={"Dragon": "Gold", "Magic": "40"})["id"]
+
+    def run_events(self, gen):
+        async def go():
+            return [e async for e in gen]
+        return asyncio.run(go())
+
+    def test_the_apps_own_answer_is_never_rewritten_by_the_model(self):
+        play(self.s, self.conv, "/sheet")
+        self.run_events(self.s.engine.regenerate(self.conv))
+        mine = [m for m in self.s.conversations.list_messages(self.conv) if m["role"] == "user"][-1]
+        self.run_events(self.s.engine.resend(self.conv, mine["id"], "/sheet"))
+        messages = self.s.conversations.list_messages(self.conv)
+        self.assertEqual([m["role"] for m in messages], ["assistant", "user", "assistant"])
+        self.assertTrue(messages[-1]["meta"]["app"])
+        self.assertEqual(self.llm.stream_calls, [])
+
+    def test_a_card_command_outside_the_story_may_answer_in_full(self):
+        play(self.s, self.conv, "/board")
+        ask = self.llm.stream_calls[-1][-1]["content"]
+        self.assertIn("Follow this instruction completely", ask)
+        self.assertNotIn("one to four sentences", ask)
+
+    def test_restart_keeps_the_sheet_and_an_edit_keeps_the_daily_log(self):
+        new = self.s.conversations.restart(self.conv, self.card)
+        self.assertEqual(self.s.conversations.get_state(new["id"])["card_status"]["Dragon"], "Gold")
+        state = {**self.s.conversations.get_state(new["id"]), "grow_log": {"day": 1, "done": []}}
+        self.assertIn("grow_log", normalize_state(state))
+        self.assertIn("start_sheet", normalize_state(state))
+
+
+class Takeover(unittest.TestCase):
+    STORY = ("Cynrah glanced back at you with a smirk. \"This beauty was forged in dragonfire,\" she said, running a "
+             "hand along the black blade and tracing its runes with care before turning away up the long stairs.")
+
+    def test_the_narrator_does_not_play_the_player(self):
+        taken = self.STORY + "\n\nAren raised an eyebrow, intrigued.\n\n\"Is that so?\" he said. \"Show me.\"\n\nCynrah laughed."
+        self.assertEqual(canon.cut_player_speech(taken, "Aren"), self.STORY)
+        spoken = self.STORY + "\n\nAren nodded. \"Fine,\" Aren said."
+        self.assertEqual(canon.cut_player_speech(spoken, "Aren"), self.STORY)
+
+    def test_narration_about_the_player_stays(self):
+        about = self.STORY + "\n\nAren's uniform trim caught the light.\n\nAren could see the ledge ahead."
+        self.assertEqual(canon.cut_player_speech(about, "Aren"), about)
+        short = "Aren, wake up.\n\n\"Now,\" she said."
+        self.assertEqual(canon.cut_player_speech(short, "Aren"), short)
 
 
 class Stats(unittest.TestCase):

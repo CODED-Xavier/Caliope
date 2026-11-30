@@ -149,7 +149,7 @@ const Message = memo(function Message({ m, npcs, speaker, playerPic, portraitSty
         </button>
       )}
       {canAct && <button className="icon-btn" title="Edit this message" onClick={startEdit}>✎</button>}
-      {canAct && !isUser && isLast && !isOpening && <button className="icon-btn" title="Regenerate this reply" onClick={onRegenerate}>↻</button>}
+      {canAct && !isUser && isLast && !isOpening && !m.meta?.app && <button className="icon-btn" title="Regenerate this reply" onClick={onRegenerate}>↻</button>}
       {canAct && !isUser && isLast && !isOpening && !m.meta?.ooc && <button className="btn small continue-btn" title="Keep writing this reply from where it stopped" onClick={onContinue}>Continue ▸</button>}
       {canAct && !isLast && <button className="icon-btn" title="Rewind: delete everything after this message" onClick={() => onRewind(m.id, false)}>⏪</button>}
       {canAct && !isOpening && <button className="icon-btn" title="Delete this message and everything after it" onClick={() => onRewind(m.id, true)}>🗑</button>}

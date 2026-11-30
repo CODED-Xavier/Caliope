@@ -1137,7 +1137,7 @@ async def card_pictures_apply(scenario_id: int, body: dict = Body(...)):
 async def fill_card_stats(scenario_id: int, body: dict = Body(default={})):
     """Stats for the card editor: what the card spells out, and with `ai` the model's draft of the empty boxes.
     Nothing is saved: the editor shows it and you save the card."""
-    card = svc().scenarios.get(scenario_id)["data"]
+    card = _card_names(scenario_id)[0]["data"]
     texts = cardstats.card_texts(card)
     have = cardstats.merge(cardstats.normalize(body.get("card_stats")), cardstats.read(texts))
     if body.get("ai"):

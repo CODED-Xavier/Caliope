@@ -94,7 +94,7 @@ def _sheet(state: dict) -> str:
 
 
 def build_messages(*, scenario: dict, state: dict, npcs: list[dict], summary: str, history: list[dict],
-                   question: str, language: str, player_lore: list | None = None) -> list[dict]:
+                   question: str, language: str, player_lore: list | None = None, instruction: bool = False) -> list[dict]:
     parts = [f"## The card\n{scenario.get('name', '')}: {truncate(scenario.get('description') or '', 800)}"]
     # The world's facts: the same card text the story reads, the ties table and the lore the question wakes. Without
     # them the model answered questions about the cast by guessing.
@@ -138,4 +138,8 @@ def build_messages(*, scenario: dict, state: dict, npcs: list[dict], summary: st
     ask = (f"{q}\n\n(Out of character. Answer only this question, in one to four sentences, with facts written above. If they "
            "do not say, answer that the card does not say. Add nothing else: no story, no extra details, no invented names or "
            "family.)")
+    if instruction:  # one of the card's commands: the whole answer it asks for (a mission board, a recap, spells)
+        ask = (f"{q}\n\n(Out of character. Follow this instruction completely, as a short list when it asks for several "
+               "things. Use the facts written above; where the card leaves room, such as missions or lessons, you may make "
+               "them up to fit it. No story prose.)")
     return [{"role": "system", "content": system}, {"role": "user", "content": ask}]

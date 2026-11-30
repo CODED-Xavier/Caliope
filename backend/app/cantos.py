@@ -161,7 +161,7 @@ class CantoBook:
     async def epilogue(self, conv_id: int, title: str, summary: str, language: str, player: str) -> str:
         """After THE END: what became of everyone, and the story in brief."""
         chron = self.prompt_section(conv_id, 4000)
-        recent = self.db.query("SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 8", (conv_id,))
+        recent = list(reversed(self._told(conv_id)[-8:]))  # the story only: no commands or questions to the Aedo
         facts = "\n\n".join(x for x in (chron, f"Summary:\n{summary}" if summary else "",
                                         "The last moments:\n" + _transcript(list(reversed(recent)), 6000)) if x)
         lang = {"pt-BR": "Brazilian Portuguese"}.get(language, "English")

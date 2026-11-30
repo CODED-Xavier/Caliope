@@ -498,7 +498,8 @@ class ChatEngine:
         messages = aedo_desk.build_messages(
             scenario=compiled_card(scenario), state=self.repo.get_state(conv_id), npcs=self.repo.list_npcs(conv_id),
             summary=conv["summary"], history=self.repo.list_messages(conv_id, after_id=conv["summary_upto"])[:-1],
-            question=user_msg["content"], language=language, player_lore=conv.get("player_lore"))
+            question=user_msg["content"], language=language, player_lore=conv.get("player_lore"),
+            instruction=bool(user_msg["meta"].get("command")))
         partial: list[str] = []
         t_first = None
         try:
@@ -597,6 +598,16 @@ class ChatEngine:
             return
         async with lock:
             last = self.repo.last_message(conv_id)
+            if last and last["meta"].get("app"):  # the app's own answer: written again by the app, never by the model
+                self._rollback_message(conv_id, last)
+                mine = self.repo.last_message(conv_id)
+                own = cardextras.answered(self.repo.get(conv_id)["scenario"], (mine["meta"] or {}).get("command", ""))
+                if own:
+                    self._rollback_message(conv_id, mine)
+                    for event in self._app_answer(conv_id, *own):
+                        yield event
+                    return
+                last = mine
             if last and last["role"] == "assistant":
                 if last["meta"].get("opening"):
                     yield {"type": "error", "message": "The opening scene cannot be regenerated."}
@@ -890,6 +901,20 @@ class ChatEngine:
             if not content:
                 yield {"type": "error", "message": "A message cannot be empty."}
                 return
+            scenario_now = self.repo.get(conv_id)["scenario"]
+            own = cardextras.answered(scenario_now, content)
+            if own:  # a command the app answers by itself takes this message's place
+                self._truncate_after(conv_id, message_id, inclusive=True)
+                yield {"type": "rolled_back", "last_message_id": message_id}
+                for event in self._app_answer(conv_id, *own):
+                    yield event
+                return
+            hit = cardextras.command(scenario_now, content, (self.repo.get_state(conv_id).get("player") or {}).get("name", ""))
+            if hit:
+                content = hit[0]
+                self.repo.update_message_meta(message_id, {"command": hit[1]})
+            elif content != msg["content"]:
+                self.repo.update_message_meta(message_id, {}, drop=("command",))
             snap = self.repo.get_message(message_id, with_snapshot=True).get("snapshot")
             # a fight action, trade, ability, rest or time skip: its dice and effects are undone
             if snap and any(msg["meta"].get(k) for k in PREPARE_KINDS + ("app_line",)):

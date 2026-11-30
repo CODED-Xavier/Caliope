@@ -17,7 +17,7 @@ PROMPT = (
     "Translate the text below into {lang}. Rules:\n"
     "- Keep the meaning, tone and paragraph breaks; write naturally, as a {lang} novelist would.\n"
     "- Keep EXACTLY as they are: markdown (*, **, #, >, lists), anything inside [[ ]], speaker labels like **[Name]:**, "
-    "names of people, places, houses, techniques and spells, numbers and dice (2d6, DC 13).\n"
+    "anything inside {{ }}, names of people, places, houses, techniques and spells, numbers and dice (2d6, DC 13).\n"
     "- Output only the translation, with no notes, no quotes around it and no preface.\n\n"
     "TEXT:\n{text}"
 )
@@ -82,6 +82,9 @@ def _runs(text: str) -> list[tuple[bool, str]]:
 async def translate(llm, text: str, lang: str = "pt-BR") -> str:
     if not str(text or "").strip() or lang not in LANGS:
         return text
+    ooc = re.match(r"^(\s*\[OOC:)(.*)(\]\s*)$", text, re.I | re.S)  # the mark of a command outside the story stays
+    if ooc:
+        return ooc[1] + " " + (await translate(llm, ooc[2].strip(), lang)) + ooc[3]
     done = []
     for free, run in _runs(text):
         if not free:
@@ -184,6 +187,12 @@ async def translate_card(svc, card_id: int, lang: str = "pt-BR") -> None:
             if keys:
                 entry["keys"] = await translate_keys(svc.llm, keys, lang)
             job["done"] += 1
+        for item in [*(data.get("endings") or []), *(data.get("field_rules") or [])]:  # the words code looks for
+            if job.get("cancel"):
+                job["status"] = "cancelled"
+                return
+            if item.get("cues"):
+                item["cues"] = await translate_keys(svc.llm, item["cues"], lang)
         suffix = " (Português)" if lang == "pt-BR" else " (English)"
         new = svc.scenarios.create({**data, "name": (card["name"] + suffix)[:100], "language": lang})
         job.update(status="done", new_id=new["id"], done=job["total"])

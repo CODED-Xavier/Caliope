@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.28.0** | Line-by-line audit: a card's out-of-story commands answer in full; sending or regenerating a command the app answers no longer goes to the AI; Restart keeps your character's sheet; translated cards keep their commands and endings; Find systems reads the whole card; the part of a reply where the narrator starts speaking for you is cut |
 | **3.27.0** | The card editor edits commands, endings, cover, Play Guide, suggestions and start values; characters in the scene keep their hair, eyes and clothes; `[if date: …]` for a weekly timetable; the .caliope file takes the cover and ending pictures; saving a card no longer forgets its picture folder |
 | **3.26.0** | Code counts, the AI interprets: lore and instructions follow the sheet, commands the app answers without the AI, fields that change once with floors, cards without dice; the launcher test no longer leaves a false error on the loading screen |
 | **3.25.0** | A card file may add `/` commands, several endings, a Play Guide, suggested replies and sheet values per start, and a cover; mood pictures named by mood are read; stats are asked about only when your message touches them |

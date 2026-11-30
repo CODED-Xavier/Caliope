@@ -166,6 +166,9 @@ def _story_part(merged: dict) -> dict:
         out["fight_style"] = merged["fight_style"]
     if isinstance(merged.get("fight_values"), dict):  # app/combat.py: what each opponent can do, once read
         out["fight_values"] = merged["fight_values"]
+    for key in ("grow_log", "start_sheet"):  # a stat rises once a story day; Restart's sheet
+        if isinstance(merged.get(key), dict):
+            out[key] = merged[key]
     if merged.get("fight_seen"):  # a fight ran since the tracker last read: no event EXP for it
         out["fight_seen"] = True
     log = merged.get("rep_log")
