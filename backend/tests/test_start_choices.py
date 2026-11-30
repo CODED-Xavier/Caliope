@@ -1,10 +1,11 @@
 """The start screen: choices that depend on the chosen start, values that begin as "none", and app counters hidden."""
 import unittest
 
-from app import cardstats, statusbook, systems
+from app import cardstats, prompts, statusbook, systems
 from tests.test_core import make_services, new_game
 
 TEMPLATE = """INFO
+"
 Tier: [Tier] | Affiliation: [Dept/House/Club] | Rank: [Title, or none]
 Combat Log: Battles Today: [N] ([Mult]) | Total: [Total] | Breakthrough: [Req]
 Condition: [State]"""
@@ -69,6 +70,23 @@ class CountersTests(unittest.TestCase):
         self.assertIn("Condition", keys)
         every = [f["key"] for g in statusbook.start_sheet(card)["groups"] for f in g["fields"]]
         self.assertIn("Breakthrough", every)
+
+
+class CompleteSheetTests(unittest.TestCase):
+    def test_a_hint_can_give_the_starting_value(self):
+        card = {"information": {"post_history": "INFO\nCondition: [State=Healthy] | Affiliation: [House]"}}
+        fields = {f["key"]: f for g in statusbook.start_sheet(card)["groups"] for f in g["fields"]}
+        self.assertEqual((fields["Condition"]["value"], fields["Condition"]["hint"]), ("Healthy", "State"))
+        self.assertEqual(fields["Affiliation"]["value"], "")
+
+    def test_a_choice_can_demand_a_pick(self):
+        raw = {"stats": [{"key": "Path", "kind": "choice", "options": ["Undecided", "Knight"], "must_choose": True}]}
+        self.assertTrue(systems.normalize(raw)["stats"][0]["must_choose"])
+
+    def test_the_whole_appearance_reaches_the_aedo(self):
+        look = "a" * 500 + " black haori"
+        state = {"player": {"name": "Kai", "description": look}}
+        self.assertIn("black haori", prompts.describe_player(state, numbers=False))
 
 
 class CreateTests(unittest.TestCase):

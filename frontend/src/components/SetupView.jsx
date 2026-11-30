@@ -18,12 +18,28 @@ const filled = (values) => Object.fromEntries(Object.entries(values).filter(([, 
   return t && !/^-?\s*\[\d+\/\d+\]$/.test(t);
 }));
 
-/** The start screen of a new game: "Who are you?" (name, looks, personality, background), or let the card's own
- * story ask. */
+const ABOUT = [["name", "Name"], ["background", "Background"], ["description", "Appearance"], ["traits", "Personality"]];
+
+/** What is still blank. The whole character is made here, before the story starts. Left open on purpose: a tier
+ * ("—" is none), a field whose hint allows none, and your own skills. */
+function stillToFill(p, sheet, values, card, sys) {
+  const out = ABOUT.filter(([k]) => !String(p[k] || "").trim()).map(([, label]) => label);
+  const have = filled(values);
+  for (const f of (sheet?.groups || []).flatMap((g) => g.fields)) {
+    if (f.parts || SKILLS_FIELD.test(f.key) || /\bnone\b/i.test(f.hint || "")) continue;
+    if (!have[f.key]) out.push(f.key);
+  }
+  for (const s of (sys?.systems || card.systems)?.stats || []) {
+    if (s.must_choose && !s.hidden_at_start && sys?.state?.values?.[s.key] === s.start) out.push(s.key);
+  }
+  return out;
+}
+
+/** The start screen of a new game: "Who are you?" (name, looks, personality, background) and the card's own sheet. */
 export default function SetupView({ scenarioId, onBack, onStart }) {
   const [card, setCard] = useState(null);
   const [p, setP] = useState(null);
-  const [way, setWay] = useState("app");
+  const [asked, setAsked] = useState(false); // the card's own sheet has arrived (or it has none)
   const [busy, setBusy] = useState(false);
   const [drafting, setDrafting] = useState(false);
   const [error, setError] = useState("");
@@ -46,16 +62,13 @@ export default function SetupView({ scenarioId, onBack, onStart }) {
         stats: { ...(tpl.stats || { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 }) },
         background: "", description: "", traits: "", // your own story, not the card's example
       });
-      // Imported cards usually create the character inside the story: offer that first,
-      // unless the card keeps its own sheet: then it is filled here, like a D&D sheet.
       if (d.systems && (d.systems.stats || d.systems.loadout)) {
         api.trySystems(scenarioId, {}).then((r) => setSys({ ...r, error: "" })).catch(() => {});
       }
       api.startSheet(scenarioId).then((sh) => {
-        if (sh?.groups?.length) { setSheet(sh); setSheetValues(startValues(sh.groups, true)); setWay("app"); }
-        else if (d.systems && (d.systems.stats || d.systems.loadout)) setWay("app");
-        else if ((d.information?.description || "").trim()) setWay("card");
-      }).catch(() => { if ((d.information?.description || "").trim()) setWay("card"); });
+        if (sh?.groups?.length) { setSheet(sh); setSheetValues(startValues(sh.groups, true)); }
+        setAsked(true);
+      }).catch((e) => setError(e.message));
     }).catch((e) => setError(e.message));
   }, [scenarioId]);
 
@@ -97,22 +110,22 @@ export default function SetupView({ scenarioId, onBack, onStart }) {
     setSys((x) => ({ ...x, state: next }));
     api.trySystems(scenarioId, { state: next, start: startId }).then((r) => setSys({ ...r, error: "" })).catch(() => {});
   };
+  const needsSys = !!(card.systems && (card.systems.stats || card.systems.loadout));
+  const missing = stillToFill(p, sheet, sheetValues, card, sys);
+  const ready = asked && (!needsSys || !!sys?.state) && !missing.length;
+
   const start = async () => {
+    if (!ready) return;
     setBusy(true); setError("");
     try {
-      const common = { player_lore: lore, start: startId, ...(lang ? { language: lang } : {}) };
-      if (way === "card") {
-        await onStart(scenarioId, { setup: "card", player_name: p.name.trim() || undefined, ...common });
-      } else {
-        if (!p.name.trim()) { setError("Give your character a name."); setBusy(false); return; }
-        const player = { ...p, name: p.name.trim() };
-        delete player.stats;  // the card's own numbers stay as they are
-        // only what you filled: an empty box or a stat without a grade ("- [0/100]") keeps the card's own value
-        const own = sheet ? filled(sheetValues) : null;
-        const mySkills = skills.filter((k) => String(k.name || "").trim());
-        await onStart(scenarioId, { setup: "app", player, ...common, ...(own ? { card_status: own } : {}),
-          ...(mySkills.length ? { abilities: mySkills } : {}), ...(sys?.state ? { systems_state: sys.state } : {}) });
-      }
+      const player = { ...p, name: p.name.trim() };
+      delete player.stats;  // the card's own numbers stay as they are
+      // only what you filled: an empty box or a stat without a grade ("- [0/100]") keeps the card's own value
+      const own = sheet ? filled(sheetValues) : null;
+      const mySkills = skills.filter((k) => String(k.name || "").trim());
+      await onStart(scenarioId, { setup: "app", player, start: startId, player_lore: lore, ...(lang ? { language: lang } : {}),
+        ...(own ? { card_status: own } : {}), ...(mySkills.length ? { abilities: mySkills } : {}),
+        ...(sys?.state ? { systems_state: sys.state } : {}) });
     } catch (e) { setError(e.message); setBusy(false); }
   };
 
@@ -146,24 +159,6 @@ export default function SetupView({ scenarioId, onBack, onStart }) {
         const mine = Object.entries(persona.systems || {}).filter(([k]) => k in (sys?.state?.values || {}));
         if (mine.length) sysTry({ state: { ...sys.state, values: { ...sys.state.values, ...Object.fromEntries(mine) } } });
       }} />
-      <div className="way-pick">
-        <label className={`way ${way === "app" ? "active" : ""}`}>
-          <input type="radio" checked={way === "app"} onChange={() => setWay("app")} />
-          <span><strong>Create my character here</strong><br /><span className="muted tiny">Fill in the form below. The story starts with your character ready.</span></span>
-        </label>
-        <label className={`way ${way === "card" ? "active" : ""}`}>
-          <input type="radio" checked={way === "card"} onChange={() => setWay("card")} />
-          <span><strong>Let the story ask me</strong><br /><span className="muted tiny">The card creates your character in the chat, its own way.</span></span>
-        </label>
-      </div>
-
-      {way === "card" ? (
-        <>
-          <label className="lbl">Your character's name (optional)</label>
-          <input className="field" value={p.name} onChange={(e) => set("name", e.target.value)} placeholder="Leave empty to decide in the story" />
-        </>
-      ) : (
-        <>
           <div className="row gap center setup-me">
             <div className="setup-portrait" title="Your character's picture: it shows on your sheet">
               <MoodEditor portraits={p.portraits} mainOnly onChange={(v) => set("portraits", v)} />
@@ -212,15 +207,18 @@ export default function SetupView({ scenarioId, onBack, onStart }) {
                 : "Your special abilities, written your way. The Aedo always sees them and follows what you write. In the story, just name one (\"I use my Soul Forge\") and it happens. They also sit in the Sheet tab with a Use button."}</div>
               <SkillsEditor skills={skills} onChange={setSkills} resources={(card.resources || []).map((r) => r.name)} />
           </>
-        </>
-      )}
 
       <PlayerLore key={loreKey} entries={loreKey ? lore : NO_LORE} onChange={setLore} />
 
       {error && <div className="error-text small">{error}</div>}
+      {missing.length > 0 && (
+        <div className="muted small setup-missing">
+          <span>Still to fill:</span>{missing.map((x, i) => <React.Fragment key={x}>{i ? ", " : " "}<span>{x}</span></React.Fragment>)}
+        </div>
+      )}
       <div className="row gap end">
         <button className="btn" onClick={onBack}>Back</button>
-        <button className="btn primary" onClick={start} disabled={busy}>{busy ? (lang === "pt-BR" && (card.language || "en") !== "pt-BR" ? "Translating the opening…" : "Starting…") : "Start the story"}</button>
+        <button className="btn primary" onClick={start} disabled={busy || !ready}>{busy ? (lang === "pt-BR" && (card.language || "en") !== "pt-BR" ? "Translating the opening…" : "Starting…") : "Start the story"}</button>
       </div>
     </div>
   );

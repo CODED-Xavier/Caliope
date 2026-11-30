@@ -66,6 +66,8 @@ def normalize(raw) -> dict:
         if kind == "choice" and isinstance(extra, dict):
             stat["extra_options"] = {_s(k, 80): [_s(o, 30) for o in v if _s(o)][:6]
                                      for k, v in list(extra.items())[:8] if _s(k) and isinstance(v, list)}
+        if kind == "choice" and s.get("must_choose"):  # the starting value is not an answer on the start screen
+            stat["must_choose"] = True
         if s.get("hidden_at_start"):  # not asked on the start screen: everyone begins at its starting value
             stat["hidden_at_start"] = True
         stats.append(stat)

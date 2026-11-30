@@ -206,7 +206,7 @@ def describe_player(state: dict, numbers: bool) -> str:
         lines.append("Skills: " + ", ".join(str(s) for s in p["skills"][:12]))
     for key, label in (("background", "Background"), ("description", "Appearance"), ("traits", "Personality")):
         if p.get(key):
-            lines.append(f"{label}: {truncate(p[key], 900 if key == 'background' else 400)}")
+            lines.append(f"{label}: {truncate(p[key], 400 if key == 'traits' else 900)}")
     rule = ("Always call the player's character by this name and keep these details exactly. Their "
             + ("class, skills and abilities matter: let strengths shine and weaknesses show (a weak character struggles to lift "
                "heavy things, a scholar understands old writings, a fighter reads a fight)." if numbers else

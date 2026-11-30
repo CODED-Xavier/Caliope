@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.24.0** | The whole character is made before the story starts (every card); the whole Appearance is read; Lumencia's scenes follow the Specialty |
 | **3.23.0** | New game: Specialty choice (Cultist on the dark route), tiers and title left blank are "none", no combat log or year to fill |
 | **3.22.2** | To-do list: the chapter title stays by code until you decide |
 | **3.22.1** | To-do list: what the saved card is still missing |

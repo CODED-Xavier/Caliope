@@ -301,6 +301,9 @@ def sheet_form(template: str, values: dict | None = None) -> list[dict]:
             value = str(values.get(seg["key"]) or "").strip()
             hints = [h[1:-1] for h in PLACEHOLDER.findall(seg["middle"]) if not h.startswith("[[")]
             bar = re.search(r"\[\[[^\]]*\]\s*/\s*(\d+)\]", seg["middle"])
+            if hints and "=" in hints[0]:  # "[State=Healthy]": the card's starting value
+                hints[0], start = (x.strip() for x in hints[0].split("=", 1))
+                value = value or start
             field = {"key": seg["key"], "hint": " ".join(hints) or seg["key"], "value": value}
             if bar and hints:
                 m = PROGRESS.match(value)
