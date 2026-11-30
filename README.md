@@ -8,7 +8,7 @@ Inside Calíope:
 - the chapters of a story are **Cantos**
 - the AI that helps you write stories and cards is **the Muse**
 
-Current version: **3.0.0**. What each version brought: [CHANGELOG.md](CHANGELOG.md).
+Current version: **3.15.0**. What each version brought: [CHANGELOG.md](CHANGELOG.md).
 
 **Beta testers:** start with [BETA-TESTERS.md](BETA-TESTERS.md): install, update, play and report bugs.
 
@@ -105,7 +105,7 @@ and **⤒ Import a card**. The 🏠 button at the top of the left column brings 
 1. **▶ Play** on a card (or **＋ New game** → pick a card). 👥 shows its characters with picture, name and role.
 2. If the card has several starts, choose one in **Choose your start** (for example, Lumencia's default start or another route).
 3. **Who are you?**
-   - Cards with their own sheet (like Lumencia) show it right on this screen, like a D&D sheet: Tier, Affiliation, Attributes 1–10, and each Stat as a grade plus its EXP bar (*0 / 100 EXP*). **What the card asks for** shows the card's creation rules. The story starts with your sheet ready and does not ask again. As you play, the EXP the card gives (after a spar, a battle…) fills each bar, and a full bar raises that stat's grade one step (C- → C → C+…). Everything lives in the **Sheet** tab, where **✎ Edit the values** opens the same form.
+   - Cards with their own sheet (like Lumencia) show it right on this screen: Tier, Affiliation, Attributes 1–10, and each Stat as a grade plus its EXP bar (*0 / 100 EXP*). When the card has [stats and levels](#stats-and-levels), you pick these from lists instead of typing. **What the card asks for** shows the card's creation rules. The story starts with your sheet ready and does not ask again. As you play, the EXP the card gives (after a spar, a battle…) fills each bar, and a full bar raises that stat's grade one step (C- → C → C+…). Everything lives in the **Sheet** tab, where **✎ Edit the values** opens the same form.
    - **Cards with their own sheet** (like Black Sheep's mech): the start screen shows the card's stats (Pilot Level, XP, Credits, Tier, Integrity…) and its **loadout**: one dropdown per slot with the parts from the card's catalogue (cost, weight, modifiers, 🔒 level lock). The app refuses a part that breaks the point budget or the level lock and says why, and works out the totals: points used/budget, the net modifiers (Handling, Melee…), speed from the number of Heavy parts, and derived maximums (Integrity = 20 + 2 × Endurance). In play the same sheet is in the **Sheet** tab, the Aedo sees its real numbers every turn, and XP, damage and credits the story gives are applied by the app (XP raises the level by itself).
    - **Your picture** (optional, next to the name): **📁 From this PC** (or click the picture) or **🔗 Link**. It shows big at the top of your **Sheet** tab (and small beside your messages).
    - **Your skills** (role-play cards): your special abilities, each with a name, what it does and its limits, and a cost if the card has resources (Mana…). The Aedo always sees them and follows what you wrote. In the story, just name one (*"I use my Soul Forge"*): the app pays its cost (or says you are too drained) and tells the Aedo it happens as described. They are in the Sheet tab under **Skills and powers**, with **Use** and **✎ Edit skills**. A card's *Skills* field (Lumencia's) lists them by itself.
@@ -228,8 +228,9 @@ The AI's role:
   - **✨ Fill looks, personality and speech from the card**: the AI reads what the card says about each character and writes their empty boxes. What the card says is used as it is; what it doesn't say is invented **once** to fit the character. It's saved in the card, so the character stays the same in every game, and it's also written into games already using the card. Edit anything afterwards here or in the People tab.
 - **Places**: locations with a fixed picture (⬆ from your PC or a link), plus other names and a short description. When the story arrives at a place, its picture appears above the reply at once (nothing is painted) and goes in the map bag. The Aedo learns the places' names.
 
-The editor has five folding sections: **Essential** (name, who the AI plays, world, tone, opening), **Characters**,
-**World** (facts, ties, secrets, places, lorebook, calendar, powers), **Scenes and routes**, **Advanced**.
+The editor has six folding sections: **Essential** (name, who the AI plays, world, tone, opening), **Characters**,
+**World** (facts, ties, secrets, places, lorebook, calendar, powers), **Scenes and routes**,
+**[Stats and levels](#stats-and-levels)** (with the combat settings), **Advanced**.
 
 ### Importing and sharing
 - **Import a card** reads Character Card V2 JSON files (the SillyTavern format), the lorebook included, and **.caliope** files.
@@ -405,6 +406,13 @@ it. **Zero rules** describe rare exceptions ("if Martial is 0, Magic becomes 20 
 Importing a card reads what its text spells out clearly. **🔍 Read from the card** does the same for a card you already
 have, and **✨ Fill the gaps with AI** writes only empty boxes. Nothing is kept until you save the card. Up to 30 stats.
 
+**The sheet is picked from these lists**, on the start screen and in the Sheet tab. A sheet field with a stat's name
+becomes a list, and ladders without a field of their own go into the field named like their group (`Tier` for group
+`tier`). Other fields are typed. A new game fills a blank attribute or grade with the stat's starting value; tiers
+start empty. Zero rules hold in play: the locked side keeps its value and earns no EXP. Changing the zero in the Sheet
+tab lifts the lock, but the values the rule had set stay until you change them. Cards without stats are filled by
+typing, as before.
+
 **Combat (cards with stats).** A game fights in one of three styles: **Free** (the default: the AI narrates as always),
 **Challenging** or **Dice**. In Challenging, attacking a character by name starts a fight and, before each reply, the
 app compares the two on strength, speed and durability, decides whether your hit lands (an opening has to be built
@@ -420,9 +428,6 @@ change or correct the opponent or end the fight (no EXP). Nothing is added to th
 **Combat** area (under Stats and levels) sets the starting style, what each side is measured by, the words the app
 listens for, the name of the tiredness, optional sentences and the rule sets the app applies itself; empty parts use
 the app's guess.
-A new game on a card with a sheet fills it by picking from these lists: a field with a stat's name becomes a list, and
-ladders without a field of their own go into the field named like their group (`Tier` for group `tier`). Zero rules
-hold in play: the locked side keeps its value and earns no EXP. Cards without stats are filled by typing, as before.
 
 ### Compiled card (a shorter description)
 In the card editor, **Compiled card → 🗜 Compile card** cuts a long description into blocks, copied word for word (no
@@ -501,6 +506,7 @@ Run **`build-exe.bat`** (after Play.bat ran once). It builds the folder `Caliope
 | Skip tracking on quiet turns | Faster talk scenes |
 | Track by code (lighter) | The app reads attitudes and promises, keeps the memories, pays study and training of a stat you name (“I train my Body”), applies damage and costs the story gives in numbers (“you take 5 damage”), and notes nightfall or rain on cards without a calendar. The second AI call only for the rest (quests, wounds without a number, sheet values), when the words are about you and the game can use the answer. Off: the AI does them, slower |
 | Summarize old messages | The rolling summary |
+| Scene director | The app keeps [who is in the scene](#who-is-in-the-scene) and tells the model only about them |
 | Scene pictures / Painted by | Pictures for new scenes; Pollinations or PixAI |
 | Narration voice | Piper voice, speed, read every reply |
 | Backups | Daily copy, days to keep |
