@@ -294,6 +294,30 @@ def zero_effects(card_stats: dict, groups: list, start_name: str = "") -> list[d
     return out
 
 
+NONE_OK = re.compile(r"(?<![\w-])none(?![\w-])", re.I)  # "[Title, or none]": the card allows having none
+
+
+def fill_none(card_stats: dict, template: str, name: str, values: dict) -> dict:
+    """What the start screen left blank and is really "none": every tier not picked, and fields whose hint says none.
+    The Aedo then reads "none" instead of nothing. Text the app does not understand is left as it is."""
+    out = dict(values or {})
+    groups = statusbook.sheet_form(template)
+    for field in (f for g in form(groups, card_stats, name) for f in g["fields"]):
+        key = field["key"]
+        value = str(out.get(key) or "").strip()
+        if value.lower() == "none":
+            value = ""
+        if field.get("parts"):
+            pieces = [p.strip() for p in value.split(";") if p.strip()]
+            named = {p.partition(":")[0].strip().lower() for p in pieces if ":" in p}
+            if all(":" in p for p in pieces):
+                pieces += [f"{p['name']}: none" for p in field["parts"] if p["name"].lower() not in named]
+                out[key] = "; ".join(pieces)
+        elif not value and NONE_OK.search(field["hint"]):
+            out[key] = "none"
+    return out
+
+
 def start_name(scenario: dict) -> str:
     """The name of this game's start, as the stats' `starts` list it."""
     return (scenario.get("route") or {}).get("name") or routes.starts_of(scenario)[0]["name"]

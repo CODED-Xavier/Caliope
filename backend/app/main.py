@@ -38,7 +38,7 @@ from .playerlore import parse_suggestions, suggest_prompt
 from .checks import roll_line
 from . import shop
 from . import resources
-from . import sheets, statusbook, wikiresearch
+from . import routes, sheets, statusbook, wikiresearch
 from . import systems, worldtime
 from .engine import BusyError
 from .llm import LLMError
@@ -290,7 +290,8 @@ async def scenario_start_sheet(scenario_id: int, start: str = ""):
     scenario = svc().scenarios.get(scenario_id)
     if not scenario:
         raise NotFound(f"Scenario {scenario_id} not found")
-    return statusbook.start_sheet(scenario["data"], start)
+    log = svc().engine._fight_rules(scenario["data"]).get("log") or {}
+    return statusbook.start_sheet(scenario["data"], start, counters=tuple(log.values()))
 
 
 @app.post("/api/scenarios/{scenario_id}/systems/find")
@@ -308,10 +309,12 @@ async def try_systems(scenario_id: int, body: dict[str, Any] = Body(default={}))
     scenario = svc().scenarios.get(scenario_id)
     if not scenario:
         raise NotFound(f"Scenario {scenario_id} not found")
-    sys_def = scenario["data"].get("systems") or {}
+    starts = routes.starts_of(scenario["data"])
+    name = next((x["name"] for x in starts if x["id"] == str(body.get("start") or "default")), starts[0]["name"])
+    sys_def = systems.for_start(scenario["data"].get("systems") or {}, name)
     st = systems.merge_state(sys_def, body.get("state"))
     error = systems.set_part(sys_def, st, str(body["slot"]), str(body.get("item") or "")) if body.get("slot") else ""
-    return {"state": st, "computed": systems.compute(sys_def, st), "error": error}
+    return {"systems": sys_def, "state": st, "computed": systems.compute(sys_def, st), "error": error}
 
 
 @app.put("/api/scenarios/{scenario_id}")

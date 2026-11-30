@@ -268,6 +268,8 @@ def tracker_lines(state: dict, template: str, fights_counted: bool = False, even
     elif bars and fights_counted:
         exp += (" EXP from fights, spars, duels and drills is added by the app: never report it, nor the battle counters;"
                 " only EXP the card gives for other things (study, a breakthrough).")
+    if any(re.search(r"(?:^|:\s*)none\b", str(custom.get(f) or ""), re.I) for f in fields):
+        exp += " What is 'none' stays 'none' until the story clearly gives it (never invent a title, a rank or a tier)."
     return ("- status_changes: the card's own status fields that CHANGED in these exchanges (field, new value), following the "
             f"card's rules (for example EXP gained after a fight). Current values: {now}.{exp} Write real values only, never "
             "the card's rule text (not '>=8' or '[1-10]'). Fill unknown ones once from the story.")
@@ -323,10 +325,11 @@ def clean_values(template: str, values: dict) -> dict[str, str]:
 CREATION = re.compile(r"^.*(character creation|create your character|build your character|cria[cç][aã]o de personagem|crie seu personagem|ficha).*$", re.I | re.M)
 
 
-def start_sheet(data: dict, start_id: str = "") -> dict:
+def start_sheet(data: dict, start_id: str = "", counters: tuple = ()) -> dict:
     """For the start screen: the card's own sheet (groups of fields with the opening's values) and the opening's
     character creation rules, so the player fills the sheet like a D&D one instead of answering in the chat.
-    With card stats, fields carry their lists and `zero` says what the zero rules do (app/cardstats.py)."""
+    With card stats, fields carry their lists and `zero` says what the zero rules do (app/cardstats.py).
+    `counters`: fields the app counts during play (fight rules); their whole group is not asked."""
     from . import cardstats, routes  # cardstats reads this module's grades
     tpl = template_of(data)
     if not tpl:
@@ -337,5 +340,7 @@ def start_sheet(data: dict, start_id: str = "") -> dict:
     rules = re.sub(r"\*\*|(?<!\w)\*(?!\s)|(?<!\s)\*(?!\w)|`", "", story[m.start():]).strip() if m else ""
     name = next((s["name"] for s in routes.starts_of(data) if s["id"] == (start_id or "default")), "")
     stats, groups = cardstats.normalize(data.get("card_stats")), sheet_form(tpl, values)
+    counted = {c.lower() for c in counters if c}
+    groups = [g for g in groups if not any(f["key"].lower() in counted for f in g["fields"])]
     return {"groups": cardstats.form(groups, stats, name), "rules": truncate(rules, 2500),
             "zero": cardstats.zero_effects(stats, groups, name)}

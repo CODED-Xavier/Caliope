@@ -79,6 +79,17 @@ class ApiSmokeTests(unittest.IsolatedAsyncioTestCase):
             self.assertLess(status, 500, path)
 
 
+    async def test_start_screen_sheets_answer(self):
+        sheet = {"stats": [{"key": "Path", "kind": "choice", "options": ["Knight"], "start": "Knight",
+                            "extra_options": {"Dark route": ["Cultist"]}}]}
+        cid = new_game(self.s, systems=sheet, starts=[{"id": "dark", "name": "Dark route", "opening": "Dark."}])
+        sid = self.s.conversations.get(cid)["scenario_id"]
+        status, body = await call(self.main.app, "POST", f"/api/scenarios/{sid}/systems/try", {"start": "dark"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["systems"]["stats"][0]["options"], ["Knight", "Cultist"])
+        status, _ = await call(self.main.app, "GET", f"/api/scenarios/{sid}/start-sheet?start=dark")
+        self.assertEqual(status, 200)
+
     async def test_update_from_card_keeps_your_own_skills(self):
         cid = new_game(self.s, kind="roleplay", resources=[{"name": "Mana", "max": 10}], abilities=[])
         sc = self.s.scenarios.get(self.s.conversations.get(cid)["scenario_id"])

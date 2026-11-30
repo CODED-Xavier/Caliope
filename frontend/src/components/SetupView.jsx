@@ -59,6 +59,11 @@ export default function SetupView({ scenarioId, onBack, onStart }) {
     }).catch((e) => setError(e.message));
   }, [scenarioId]);
 
+  // another start can offer other choices in the card's own sheet
+  useEffect(() => {
+    if (sys?.state) api.trySystems(scenarioId, { state: sys.state, start: startId }).then((r) => setSys({ ...r, error: "" })).catch(() => {});
+  }, [startId]);
+
   // another start can use other stats: ask the sheet again and keep what you already picked
   useEffect(() => {
     if (!sheet) return;
@@ -85,12 +90,12 @@ export default function SetupView({ scenarioId, onBack, onStart }) {
   };
 
   const sysTry = async (body) => {
-    try { const r = await api.trySystems(scenarioId, { state: sys?.state, ...body }); setSys({ ...r, error: r.error || "" }); } catch (e) { setSys((x) => ({ ...x, error: e.message })); }
+    try { const r = await api.trySystems(scenarioId, { state: sys?.state, start: startId, ...body }); setSys({ ...r, error: r.error || "" }); } catch (e) { setSys((x) => ({ ...x, error: e.message })); }
   };
   const sysValue = (stat, value) => {
     const next = { ...sys.state, values: { ...sys.state.values, [stat]: value } };
     setSys((x) => ({ ...x, state: next }));
-    api.trySystems(scenarioId, { state: next }).then((r) => setSys({ ...r, error: "" })).catch(() => {});
+    api.trySystems(scenarioId, { state: next, start: startId }).then((r) => setSys({ ...r, error: "" })).catch(() => {});
   };
   const start = async () => {
     setBusy(true); setError("");
@@ -194,9 +199,9 @@ export default function SetupView({ scenarioId, onBack, onStart }) {
           )}
           {sys?.state && (
             <>
-              <div className="section-title">{`${card.name}'s sheet`}</div>
+              {!sheet && <div className="section-title">{`${card.name}'s sheet`}</div>}
               <div className="muted tiny">Kept by the app with the card's rules: pick your parts (the budget and level locks are checked) and set your starting numbers. It lives in the Sheet tab, and the Aedo sees the real numbers.</div>
-              <SystemsSheet creating systems={card.systems} state={sys.state} computed={sys.computed} error={sys.error}
+              <SystemsSheet creating systems={sys.systems || card.systems} state={sys.state} computed={sys.computed} error={sys.error}
                 onValue={sysValue} onPart={(slot, item) => sysTry({ slot, item })} />
             </>
           )}

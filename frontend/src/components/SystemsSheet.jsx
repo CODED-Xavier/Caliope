@@ -25,7 +25,7 @@ export default function SystemsSheet({ systems, state, computed, onValue, onPart
     <div className="systems-sheet">
       {(systems.stats || []).length > 0 && (
         <div className="sys-stats">
-          {systems.stats.map((s) => {
+          {systems.stats.filter((s) => !(creating && s.hidden_at_start)).map((s) => {
             const top = got.max?.[s.key];
             return (
               <label key={s.key} className="sys-stat" title={s.note || ""}>

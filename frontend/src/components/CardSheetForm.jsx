@@ -29,7 +29,8 @@ function splitParts(value, parts) {
   for (const piece of String(value || "").split(";").map((x) => x.trim()).filter(Boolean)) {
     const k = piece.indexOf(":");
     const part = k > 0 && parts.find((p) => p.name.toLowerCase() === piece.slice(0, k).trim().toLowerCase());
-    if (part) picked[part.name] = piece.slice(k + 1).trim();
+    const tier = part && piece.slice(k + 1).trim();
+    if (part) { if (!/^none$/i.test(tier)) picked[part.name] = tier; }
     else if (!/^(none|-)$/i.test(piece)) rest.push(piece);
   }
   return { picked, rest: rest.join("; ") };

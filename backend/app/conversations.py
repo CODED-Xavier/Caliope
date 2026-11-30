@@ -72,6 +72,9 @@ class ConversationRepository:
         route = routes.resolve(data, start)  # None: the card's default start
         if route:
             snapshot["route"] = {k: route[k] for k in ("id", "name", "setting", "focus", "scenes")}
+        if data.get("systems"):  # this start's own choices join the sheet for the whole game
+            from .systems import for_start
+            snapshot["systems"] = for_start(data["systems"], cardstats.start_name(snapshot))
         ts = now()
         with self.db.transaction():
             cur = self.db.execute(
@@ -90,7 +93,7 @@ class ConversationRepository:
                 state["abilities"] = [dict(a) for a in data.get("abilities") or []]
             if data.get("systems"):  # the card's own sheet: its start, or the start screen's checked by its rules
                 from .systems import merge_state
-                state["systems"] = merge_state(data["systems"], systems_state)
+                state["systems"] = merge_state(snapshot["systems"], systems_state)
             if abilities:  # your own skills, made on the start screen
                 from .resources import MAX_ABILITIES, normalize_abilities
                 mine = normalize_abilities([{**a, "own": True} for a in abilities if isinstance(a, dict)], data.get("resources"))
@@ -135,6 +138,9 @@ class ConversationRepository:
                 mine = statusbook.clean_values(tpl, {**(card_status or {}), **_skills_field(tpl, card_status, abilities)}) if tpl and (card_status or abilities) else {}
                 if mine:  # the sheet filled on the start screen: the story does not ask for it again
                     state["card_status"] = {**(state.get("card_status") or {}), **mine}
+                    if setup == "app":
+                        state["card_status"] = cardstats.fill_none(cardstats.normalize(data.get("card_stats")), tpl,
+                                                                   cardstats.start_name(snapshot), state["card_status"])
                     state["sheet_from_chat"] = True
                     cardstats.enforce(snapshot, state)
                     self.save_state(conv_id, state)
@@ -148,6 +154,9 @@ class ConversationRepository:
                 if tpl and (card_status or abilities) and not state.get("sheet_from_chat") else {}
             if mine:  # no opening: the start screen's sheet still counts
                 state["card_status"] = {**(state.get("card_status") or {}), **mine}
+                if setup == "app":
+                    state["card_status"] = cardstats.fill_none(cardstats.normalize(data.get("card_stats")), tpl,
+                                                               cardstats.start_name(snapshot), state["card_status"])
                 state["sheet_from_chat"] = True
                 cardstats.enforce(snapshot, state)
                 self.save_state(conv_id, state)
@@ -250,6 +259,9 @@ class ConversationRepository:
             snap["route"] = {k: route[k] for k in ("id", "name", "setting", "focus", "scenes")}
         elif old.get("route"):
             snap["route"] = old["route"]  # the card no longer has this start: keep the game's copy
+        if data.get("systems"):
+            from .systems import for_start
+            snap["systems"] = for_start(data["systems"], cardstats.start_name(snap))
         old_npcs = {n["name"].lower(): n for n in old.get("npcs") or [] if n.get("name")}
         state = self.get_state(conv_id)
         here = route_id or "default"
@@ -294,7 +306,7 @@ class ConversationRepository:
                     updated.append(name)
             if data.get("systems"):  # the card's sheet: new stats and parts join, the game's values stay
                 from .systems import merge_state, normalize_state
-                state["systems"] = normalize_state(data["systems"], state["systems"]) if state.get("systems") else merge_state(data["systems"], None)
+                state["systems"] = normalize_state(snap["systems"], state["systems"]) if state.get("systems") else merge_state(snap["systems"], None)
             if data.get("resources") and not state.get("resources"):
                 state["resources"] = start_pools(data["resources"])
             cal = data.get("calendar") or {}

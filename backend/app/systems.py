@@ -62,6 +62,12 @@ def normalize(raw) -> dict:
             stat |= {"options": opts, "start": _s(s.get("start"), 30) if _s(s.get("start"), 30) in opts else (opts[0] if opts else "")}
         else:
             stat["start"] = _s(s.get("start"), 80)
+        extra = s.get("extra_options")  # choices only one start offers: {"<start name>": ["Cultist"]}
+        if kind == "choice" and isinstance(extra, dict):
+            stat["extra_options"] = {_s(k, 80): [_s(o, 30) for o in v if _s(o)][:6]
+                                     for k, v in list(extra.items())[:8] if _s(k) and isinstance(v, list)}
+        if s.get("hidden_at_start"):  # not asked on the start screen: everyone begins at its starting value
+            stat["hidden_at_start"] = True
         stats.append(stat)
     if stats:
         out["stats"] = stats
@@ -201,6 +207,17 @@ def _stat(sys: dict, key: str) -> dict | None:
 def _item(sys: dict, name: str) -> dict | None:
     low = (name or "").strip().lower()
     return next((i for i in (sys.get("loadout") or {}).get("catalog") or [] if i["name"].lower() == low), None)
+
+
+def for_start(sys: dict, start_name: str) -> dict:
+    """The sheet as this start offers it: its extra choices added to their lists (a copy)."""
+    if not any(s.get("extra_options") for s in (sys or {}).get("stats") or []):
+        return sys
+    stats = []
+    for s in sys["stats"]:
+        more = [o for o in (s.get("extra_options") or {}).get(start_name, []) if o not in s.get("options", [])]
+        stats.append({**s, "options": s["options"] + more} if more else s)
+    return {**sys, "stats": stats}
 
 
 def start_state(sys: dict) -> dict:
