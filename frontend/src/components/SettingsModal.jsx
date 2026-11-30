@@ -216,14 +216,17 @@ export default function SettingsModal({ onClose, onSaved, onTour }) {
 }
 
 
-/** A key or password box: hidden by default, with Show/Hide. */
+/** A key or password box: hidden by default, with Show/Hide while you type one. A saved key arrives as dots
+ *  (the server never sends it back): leaving them keeps it, typing replaces it. */
 function SecretField({ value, onChange }) {
   const [show, setShow] = useState(false);
+  const saved = value === "•".repeat(8);
   return (
     <div className="row gap center">
       <input className="field grow" type={show ? "text" : "password"} value={value} autoComplete="off" spellCheck={false}
-        onChange={(e) => onChange(e.target.value)} />
-      <button type="button" className="btn small" onClick={() => setShow((v) => !v)}>{show ? "Hide" : "Show"}</button>
+        onFocus={(e) => { if (saved) e.target.select(); }}
+        onChange={(e) => onChange(e.target.value.replace(/•/g, ""))} />
+      {!saved && <button type="button" className="btn small" onClick={() => setShow((v) => !v)}>{show ? "Hide" : "Show"}</button>}
     </div>
   );
 }

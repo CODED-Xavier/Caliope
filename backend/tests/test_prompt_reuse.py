@@ -4,7 +4,6 @@ import unittest
 
 from app import statusbook
 from app.prompts import ANALYSIS_SCHEMA, PromptBuilder, analysis_schema, history_target
-from app.signals import unknown_names
 from app.util import estimate_tokens
 from tests.test_core import make_services
 from tests.test_prompt_budget import CTX, history
@@ -54,18 +53,14 @@ class TrackerTests(unittest.TestCase):
         self.assertLessEqual(estimate_tokens(one[0]["content"]), 400)
         self.assertNotIn("festival is on", one[0]["content"])  # an example the model used to copy as a real appointment
 
-    def test_answers_are_capped_and_no_new_characters_without_a_new_name(self):
-        schema = analysis_schema("lite", calendar=True, new_names=False)
-        self.assertEqual(schema["properties"]["new_npcs"]["maxItems"], 0)
+    def test_answers_are_capped_and_only_the_questions_raised_are_asked(self):
+        schema = analysis_schema("lite", calendar=True)
+        self.assertNotIn("new_npcs", schema["properties"])
         self.assertEqual(schema["properties"]["memories"]["maxItems"], 2)
         self.assertEqual(schema["properties"]["memories"]["items"]["properties"]["text"]["maxLength"], 140)
-        self.assertGreater(analysis_schema("lite")["properties"]["new_npcs"]["maxItems"], 0)
+        self.assertEqual(list(analysis_schema("full", only={"memories", "hp_change"})["properties"]), ["hp_change", "memories"])
         self.assertNotIn("maxItems", ANALYSIS_SCHEMA["properties"]["memories"])  # the shared template is untouched
 
-    def test_unknown_names(self):
-        self.assertEqual(unknown_names("The guard turns to Doran. Mira nods.", ["Mira"]), ["Doran"])
-        self.assertEqual(unknown_names("Hello. Good morning, Mira.", ["Mira"]), [])
-        self.assertEqual(unknown_names("Corvin waves. Corvin laughs.", []), ["Corvin"])
 
     def test_a_change_is_not_written_as_the_value(self):
         state = {"card_status": {"Martial": "3"}}

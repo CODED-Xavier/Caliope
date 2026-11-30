@@ -4,7 +4,6 @@ import { portraitSrc, splitStory } from "../portraits.js";
 
 function Portrait({ name, mood, url, small, size }) {
   const [failed, setFailed] = useState(false);
-  const [zoom, setZoom] = useState(false);
   if (failed) return null; // no internet or a broken link: just the text
   if (small) {
     return (
@@ -17,14 +16,8 @@ function Portrait({ name, mood, url, small, size }) {
   return (
     <figure className={`portrait-big ${size === "full" ? "full" : ""}`}>
       <img src={portraitSrc(url)} alt={`${name} (${mood})`} loading="lazy" onError={() => setFailed(true)}
-        onClick={() => setZoom(true)} title="Click to see it full size" />
+        title="Click to see it full size" />
       <figcaption>{name}{mood && mood !== "Standard" ? <span className="muted"> · {mood}</span> : null}</figcaption>
-      {zoom && (
-        <div className="lightbox" onClick={() => setZoom(false)} title="Click to close">
-          <img src={portraitSrc(url)} alt={`${name} (${mood})`} />
-          <div className="lightbox-cap">{name}{mood && mood !== "Standard" ? ` · ${mood}` : ""}</div>
-        </div>
-      )}
     </figure>
   );
 }

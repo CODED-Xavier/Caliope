@@ -106,27 +106,29 @@ class GameTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(st["weather"])  # rolled by the app from the season
         self.assertIn("Starday, 3 Frostmoon", st["date_label"])
 
-        self.llm.analysis = {"minutes_passed": 2000, "appointments": [{"text": "Mira's festival", "when": "Sunday", "days_from_now": 9}],
-                             "time": "noon"}
+        self.llm.analysis = {"minutes_passed": 2000, "time": "noon"}  # the model no longer moves the clock
+        self.llm.reply = '"Come to my festival on Sunday," says Mira.'
         await collect(self.s.engine.send(self.cid, "I ask Mira about the festival."))
         st = self.s.conversations.get_state(self.cid)
-        self.assertEqual(st["clock"]["minutes"], 12 * 60)  # capped: the story never jumps more than 12 hours by itself
+        minutes = st["clock"]["minutes"]
+        self.assertTrue(0 < minutes <= 30, minutes)  # a short talk
         self.assertEqual(st["events"][0]["day"], 2)  # Sunday 5 Frostmoon (counted by the app, not the model's 9)
         self.assertIn("Date and time (kept by the app)", self.llm.stream_calls[-1][-1]["content"])
         tracker_prompt = self.llm.chat_calls[-1][0][0]["content"]
-        self.assertIn("minutes_passed", tracker_prompt)
-        self.assertIn("minutes_passed", self.llm.chat_calls[-1][1]["required"])
+        self.assertNotIn("minutes_passed", tracker_prompt)
+        self.assertNotIn("minutes_passed", self.llm.chat_calls[-1][1]["required"])
         self.assertNotIn("time", self.llm.chat_calls[-1][1]["required"])
 
         self.llm.analysis = {}
+        self.llm.reply = "Mira smiles."
         events = await collect(self.s.engine.send(self.cid, "/wait until Sunday"))
         user = next(e["message"] for e in events if e["type"] == "user_message")
         self.assertTrue(user["content"].startswith("⏳ Time passes"))
-        self.assertIn("Mira's festival", user["content"])
+        self.assertIn("my festival on Sunday", user["content"])
         st = self.s.conversations.get_state(self.cid)
         self.assertTrue(st["date_label"].startswith("Sunday, 5 Frostmoon"))
         self.s.engine.undo(self.cid)  # undo removes the skip turn (and its reply): the clock goes back
-        self.assertEqual(self.s.conversations.get_state(self.cid)["clock"]["minutes"], 12 * 60)
+        self.assertEqual(self.s.conversations.get_state(self.cid)["clock"]["minutes"], minutes)
 
     async def test_wait_without_calendar(self):
         cid = new_game(self.s)

@@ -1,6 +1,6 @@
 import React from "react";
 
-export const MAX_SKILLS = 8;
+export const MAX_CHARACTER_SKILLS = 8;
 
 /**
  * Your character's skills (Soul Forge, Mana Sense Eyes…): a name, what it really does, and an optional cost from the
@@ -36,7 +36,7 @@ export default function SkillsEditor({ skills, onChange, resources = [] }) {
           </div>
         );
       })}
-      {list.length < MAX_SKILLS && (
+      {list.length < MAX_CHARACTER_SKILLS && (
         <button type="button" className="btn small" onClick={() => onChange([...list, { name: "", description: "", costs: {} }])}>＋ Add a skill</button>
       )}
     </div>

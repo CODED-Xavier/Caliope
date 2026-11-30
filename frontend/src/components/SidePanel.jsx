@@ -40,7 +40,7 @@ function GameSheet({ convId, current, onReload, onDone }) {
 const GENERIC_STATUS = /^(location|place|time|date|weather|relationships?|inventory|items|gold|quests?|conditions?|hp|ac|class|level|xp|str|dex|con|int|wis|cha|spell slots|inspiration|hit dice)$/i;
 
 /** The card's tracker values, inside the role-play Sheet tab. */
-function StatusTab({ messages, every, byApp, fields, values, onPatch, sheetOwn, picked, convId, onReload, now, form }) {
+function StatusTab({ messages, every, byApp, fields, values, onPatch, sheetOwn, picked, convId, onReload, now, form, zero }) {
   const status = latestStatus(messages) || (byApp && now ? { text: now, messageId: null } : null);  // before the first reply: the sheet as it stands
   const [editing, setEditing] = useState(false);
   const [choosing, setChoosing] = useState(false);
@@ -98,7 +98,7 @@ function StatusTab({ messages, every, byApp, fields, values, onPatch, sheetOwn, 
           </div>
           {editing && grouped && (
             <div className="status-edit">
-              <CardSheetForm groups={form} values={draft} onChange={setDraft} />
+              <CardSheetForm groups={form} values={draft} onChange={setDraft} zero={zero} />
               {saveErr && <div className="error-text small">{saveErr}</div>}
               <div className="row gap"><button className="btn small primary" onClick={save}>Save</button><button className="btn small" onClick={() => setEditing(false)}>Cancel</button></div>
             </div>
@@ -689,7 +689,10 @@ function JournalTab({ convId, summary, refreshKey, cantos, onCantos, busy }) {
         {shown.map((m) => (
           <div className="mem" key={m.id}>
             <div className="grow small">{m.text}<div className="muted tiny">{who(m) && `${who(m)} · `}{m.kind} · importance {m.importance}</div></div>
-            <button className="icon-btn" title="Forget" onClick={() => api.deleteMemory(m.id).then(load)}>✕</button>
+            <button className="icon-btn" title="Forget" onClick={async () => {
+              if (!await ask.confirm("Forget this memory?", { ok: "Forget", danger: true })) return;
+              try { await api.deleteMemory(m.id); setError(""); load(); } catch (err) { setError(err.message); }
+            }}>✕</button>
           </div>
         ))}
       </div>
@@ -765,7 +768,7 @@ export default function SidePanel({ game, tab, onTab, onPatch, onNpcUpdate, onNp
               cardStatus={kind === "roleplay" ? <StatusTab messages={game.messages} every={conversation.scenario?.information?.status_every}
                 byApp={!!game.status_by_app} fields={game.status_fields} sheetOwn={!!game.sheet_own}
                 picked={conversation.scenario?.sheet_template || ""} convId={conversation.id} onReload={onReload} now={game.status_now}
-                values={state.card_status} onPatch={onPatch} form={game.status_form} /> : null} />
+                values={state.card_status} onPatch={onPatch} form={game.status_form} zero={game.status_zero} /> : null} />
             <div className="tab-body folds">
               {has("bag") && <Fold id="bag" title="Bag">
                 <BagTab state={state} onPatch={onPatch} onPay={onPay} busy={!canRoll} currency={conversation.scenario?.currency || "gold"} />

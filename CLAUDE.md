@@ -16,7 +16,7 @@ Plano por fases: `docs/PLANO-CALIOPE-2.md`. Leia SÓ a seção da fase atual (`g
 - Não leia `README.md` inteiro (80 KB), `backend/data/compendium|models|window`, `frontend/dist`, `node_modules`. Para o README use `grep -n` e `sed -n`.
 - Testes antes e depois: `cd backend; python -m unittest discover -s tests -t .`
 - Mudanças pequenas. Commit, push e tag só quando eu pedir (antes, rode os testes; se falharem, não faça nada). Nunca `git add .` nem adicione `backend/data`, `.venv`, `frontend/dist`, `node_modules` ou `.caliope`. Tag só ao fim da fase.
-- `docs/superpowers/` (6 planos e specs de 22/11/2026, ~57 KB: motor de aventura, 5e, companheiros, compêndio, character engine) são antigos: não siga. Só na Fase 4 consulte o que for preciso, para saber o que cada recurso de mesa tocou; leia um arquivo por vez. O plano em vigor é `docs/PLANO-CALIOPE-2.md`.
+- `docs/superpowers/` (planos e specs antigos) e `docs/FRONT-INVENTARIO.md` foram apagados na etapa 3 da auditoria; se precisar, estão no histórico do Git. O plano em vigor é `docs/PLANO-CALIOPE-2.md`.
 - `docs/Decisoes.md` registra decisões de design e o que NÃO fazer: consulte antes de propor mudança de comportamento (não leia à toa).
 - Nada específico de um card no código (nada de nome de card em `if`): tudo guiado pelos dados do card.
 

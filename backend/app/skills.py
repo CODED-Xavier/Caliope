@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Callable
 
 from .db import Database
+from .images import ImageError, validate_url
 from .memory import _pack, _unpack, cosine
 from .util import now, slugify, tokenize, truncate
 from .config import embedding_key
@@ -41,6 +42,10 @@ _FRONTMATTER = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?(.*)\Z", re.S)
 
 class SkillError(ValueError):
     pass
+
+
+class SkillExists(SkillError):
+    """A skill with this name is already installed: the player is asked before it is replaced."""
 
 
 @dataclass
@@ -145,10 +150,13 @@ class SkillManager:
         )
 
     # -------------------------------------------------------------- installing
+    @staticmethod
+    def _folder_name(src: Path) -> str:
+        meta, _ = parse_skill_md((src / "SKILL.md").read_text(encoding="utf-8"))
+        return slugify(str(meta.get("name") or src.name))
+
     def _install_folder(self, src: Path, source: str) -> str:
-        text = (src / "SKILL.md").read_text(encoding="utf-8")
-        meta, _ = parse_skill_md(text)
-        name = slugify(str(meta.get("name") or src.name))
+        name = self._folder_name(src)
         dest = self.dir / name
         if dest.resolve() != src.resolve():
             if dest.exists():
@@ -161,14 +169,14 @@ class SkillManager:
         )
         return name
 
-    def install_from_path(self, path: str | Path, source: str | None = None) -> list[str]:
+    def install_from_path(self, path: str | Path, source: str | None = None, replace: bool = False) -> list[str]:
         p = Path(path).expanduser()
         if not p.exists():
             raise SkillError(f"Path not found: {p}")
         p = p.resolve()
         if p.is_file():
             if p.suffix.lower() == ".zip":
-                return self.install_from_zip_bytes(p.read_bytes(), source or str(p))
+                return self.install_from_zip_bytes(p.read_bytes(), source or str(p), replace=replace)
             raise SkillError("Give a skill folder or a .zip file.")
         if (p / "SKILL.md").is_file():
             candidates = [p]
@@ -179,11 +187,17 @@ class SkillManager:
             )
         if not candidates:
             raise SkillError("No SKILL.md file was found there.")
+        if not replace:
+            taken = [name for c, name in ((c, self._folder_name(c)) for c in candidates)
+                     if (self.dir / name).exists() and (self.dir / name).resolve() != c.resolve()]
+            if taken:
+                raise SkillExists(f"Already installed: {', '.join(taken)}. Replace?")
         names = [self._install_folder(c, source or str(p)) for c in candidates]
         self.scan()
         return names
 
-    def install_from_zip_bytes(self, data: bytes, source: str = "zip upload", subpath: str = "") -> list[str]:
+    def install_from_zip_bytes(self, data: bytes, source: str = "zip upload", subpath: str = "",
+                               replace: bool = False) -> list[str]:
         try:
             zf = zipfile.ZipFile(io.BytesIO(data))
         except zipfile.BadZipFile as exc:
@@ -207,9 +221,9 @@ class SkillManager:
                 base = base / subpath.strip("/")
                 if not base.exists():
                     raise SkillError(f"Folder '{subpath}' not found in the archive.")
-            return self.install_from_path(base, source)
+            return self.install_from_path(base, source, replace=replace)
 
-    async def install_from_url(self, url: str) -> list[str]:
+    async def install_from_url(self, url: str, replace: bool = False, transport=None) -> list[str]:
         import httpx
 
         url = url.strip()
@@ -225,17 +239,39 @@ class SkillManager:
         else:
             raise SkillError("Use a GitHub link (repo or /tree/branch/folder), a direct .zip link, or a local path.")
         last_error = ""
-        async with httpx.AsyncClient(follow_redirects=True, timeout=60.0) as client:
+        async with httpx.AsyncClient(follow_redirects=False, timeout=60.0, transport=transport) as client:
             for dl_url, _ in candidates:
                 try:
-                    resp = await client.get(dl_url)
+                    status, data = await self._download(client, dl_url)
                 except httpx.HTTPError as exc:
                     last_error = str(exc)
                     continue
-                if resp.status_code == 200:
-                    return self.install_from_zip_bytes(resp.content, url, subpath=subpath)
-                last_error = f"HTTP {resp.status_code}"
+                if status == 200:
+                    return self.install_from_zip_bytes(data, url, subpath=subpath, replace=replace)
+                last_error = f"HTTP {status}"
         raise SkillError(f"Could not download the skill ({last_error}).")
+
+    @staticmethod
+    async def _download(client, url: str) -> tuple[int, bytes]:
+        """(status, body). Every redirect is checked again, and a body over the limit is not read to the end."""
+        for _ in range(5):
+            try:
+                validate_url(url)
+            except ImageError as exc:
+                raise SkillError(str(exc)) from exc
+            async with client.stream("GET", url) as resp:
+                if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get("location"):
+                    url = str(resp.url.join(resp.headers["location"]))
+                    continue
+                if resp.status_code != 200:
+                    return resp.status_code, b""
+                data = bytearray()
+                async for chunk in resp.aiter_bytes():
+                    data += chunk
+                    if len(data) > MAX_ZIP_BYTES:
+                        raise SkillError("Zip is too large (limit 100 MB).")
+                return 200, bytes(data)
+        raise SkillError("The download redirected too many times.")
 
     def uninstall(self, name: str) -> None:
         skill = self._skills.get(name)

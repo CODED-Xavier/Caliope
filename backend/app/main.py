@@ -20,14 +20,16 @@ from .config import APP_HOME, APP_VERSION, DB_PATH, FRONTEND_DIST
 from .conversations import NotFound
 from .drafts import draft_card_field, draft_player
 from .exporting import export_markdown
+from .jukebox import MAX_AUDIO_BYTES
 from .jukebox import MOODS as MUSIC_MOODS
 from .jukebox import MusicError
-from .rulebooks import RulebookError, ocr_available, read_pdf, read_text
+from .rulebooks import MAX_UPLOAD_BYTES as MAX_RULEBOOK_BYTES
+from .rulebooks import RulebookError, ocr_available
 from .runtime import ENGINE_KEYS, EngineError
 from .runtime import server_binary as runtime_binary
 from .modelhub import adopt_models, download_root, pick_model_file, use_own_models
 from .picker import pick_folder
-from . import backups, cardpics, hardware, npcfill, r2
+from . import backups, cardpics, cardstats, hardware, npcfill, r2
 from . import writing_help
 from .voice import CATALOG as VOICE_CATALOG, VoiceError
 from .images import UPLOAD_NAME, ImageError, get_image, http_fetch, save_upload
@@ -42,7 +44,7 @@ from .engine import BusyError
 from .llm import LLMError
 from .scenarios import generate_scenario, normalize_scenario
 from .services import Services
-from .skills import SkillError
+from .skills import SkillError, SkillExists
 from .state import normalize_state
 from .util import as_int, deep_merge
 
@@ -113,7 +115,7 @@ def background(coro) -> None:
 app = FastAPI(title="Calíope", version=APP_VERSION, lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -155,6 +157,11 @@ async def _not_found(_: Request, exc: NotFound):
 @app.exception_handler(VoiceError)
 async def _voice_error(_: Request, exc: VoiceError):
     return JSONResponse({"detail": str(exc)}, status_code=400)
+
+
+@app.exception_handler(SkillExists)
+async def _ask_to_replace(_: Request, exc: SkillExists):
+    return JSONResponse({"detail": str(exc), "confirm": "replace_skill"}, status_code=409)
 
 
 @app.exception_handler(ValueError)  # also covers DiceError and SkillError
@@ -208,12 +215,12 @@ async def models():
 # ----------------------------------------------------------------------- settings
 @app.get("/api/settings")
 async def get_settings():
-    return svc().settings.all()
+    return svc().settings.public()
 
 
 @app.put("/api/settings")
 async def put_settings(values: dict[str, Any] = Body(...)):
-    return apply_settings(values)
+    return svc().settings.public(apply_settings(values))
 
 
 def apply_settings(values: dict) -> dict:
@@ -230,10 +237,6 @@ def apply_settings(values: dict) -> dict:
             background(svc().runtime.stop())
     return after
 
-
-@app.post("/api/settings/reset")
-async def reset_settings():
-    return svc().settings.reset()
 
 
 # --------------------------------------------------------------------- scenarios
@@ -282,12 +285,12 @@ async def get_scenario(scenario_id: int):
 
 
 @app.get("/api/scenarios/{scenario_id}/start-sheet")
-async def scenario_start_sheet(scenario_id: int):
+async def scenario_start_sheet(scenario_id: int, start: str = ""):
     """The card's own sheet (Tier, Attributes, Stats with EXP...) to fill on the start screen."""
     scenario = svc().scenarios.get(scenario_id)
     if not scenario:
         raise NotFound(f"Scenario {scenario_id} not found")
-    return statusbook.start_sheet(scenario["data"])
+    return statusbook.start_sheet(scenario["data"], start)
 
 
 @app.post("/api/scenarios/{scenario_id}/systems/find")
@@ -321,7 +324,6 @@ async def update_scenario(scenario_id: int, data: dict[str, Any] = Body(...)):
     return scenario
 
 
-_LIBRARY: dict = {}
 
 
 @app.delete("/api/scenarios/{scenario_id}")
@@ -343,7 +345,7 @@ async def list_music():
 
 
 MB = 1024 * 1024
-UPLOAD_LIMITS = {"picture": 8 * MB, "music": 100 * MB, "rulebook": 200 * MB, "skills": 25 * MB, "card": 300 * MB}
+UPLOAD_LIMITS = {"picture": 8 * MB, "music": MAX_AUDIO_BYTES, "rulebook": MAX_RULEBOOK_BYTES, "skills": 25 * MB, "card": 300 * MB}
 
 
 async def read_body(request: Request, kind: str) -> bytes:
@@ -767,6 +769,7 @@ async def save_card_status(conv_id: int, data: dict[str, Any] = Body(...)):
     state = s.conversations.get_state(conv_id)
     state["card_status"] = {**(state.get("card_status") or {}), **statusbook.clean_values(tpl, data.get("values") or {})}
     state["sheet_from_chat"] = True
+    cardstats.enforce(s.conversations.get(conv_id)["scenario"], state)
     s.conversations.save_state(conv_id, state)
     last = s.conversations.last_message(conv_id)
     if last and last["role"] == "assistant":
@@ -1124,6 +1127,18 @@ async def card_pictures_apply(scenario_id: int, body: dict = Body(...)):
     return {"characters": len(pics), "new": new_names, "games": games, "card": svc().scenarios.get(scenario_id)}
 
 
+@app.post("/api/scenarios/{scenario_id}/card-stats/fill")
+async def fill_card_stats(scenario_id: int, body: dict = Body(default={})):
+    """Stats for the card editor: what the card spells out, and with `ai` the model's draft of the empty boxes.
+    Nothing is saved: the editor shows it and you save the card."""
+    card = svc().scenarios.get(scenario_id)["data"]
+    texts = cardstats.card_texts(card)
+    have = cardstats.merge(cardstats.normalize(body.get("card_stats")), cardstats.read(texts))
+    if body.get("ai"):
+        have = await cardstats.fill(svc().llm, "\n".join(t for t in texts if t), have)
+    return {"card_stats": have}
+
+
 @app.post("/api/scenarios/{scenario_id}/npcs/fill")
 async def card_fill_characters(scenario_id: int, body: dict = Body(default={})):
     """Write the empty looks / personality / speech boxes of the card's characters (from what the card says, the rest
@@ -1389,6 +1404,17 @@ def not_busy(conv_id: int) -> None:
         raise BusyError("Wait for the current reply to finish.")
 
 
+def _status_form(conv_id: int) -> dict:
+    """The Sheet tab's form: the card's fields, with the lists and zero rules of the card's stats."""
+    conv = svc().conversations.get(conv_id)
+    scenario = conv["scenario"]
+    groups = statusbook.sheet_form(statusbook.template_of(scenario) or "",
+                                   svc().conversations.get_state(conv_id).get("card_status"))
+    stats = cardstats.normalize(scenario.get("card_stats"))
+    start = cardstats.start_name(scenario)
+    return {"status_form": cardstats.form(groups, stats, start), "status_zero": cardstats.zero_effects(stats, groups, start)}
+
+
 def _status_now(conv_id: int) -> str:
     """The sheet as it stands, so the Status tab shows it before the first reply too."""
     s = svc()
@@ -1421,8 +1447,7 @@ def full_conversation(conv_id: int) -> dict:
         "features": resolve_features(s.conversations.get(conv_id)["scenario"], s.settings.all()),
         "status_fields": statusbook.custom_fields(statusbook.template_of(s.conversations.get(conv_id)["scenario"]) or ""),
         "systems_view": _systems_view(conv_id),
-        "status_form": statusbook.sheet_form(statusbook.template_of(s.conversations.get(conv_id)["scenario"]) or "",
-                                             s.conversations.get_state(conv_id).get("card_status")),
+        **_status_form(conv_id),
         "status_by_app": bool(s.engine._status_template(s.conversations.get(conv_id)["scenario"], s.settings.all())),
         "sheet_own": bool(statusbook.template_of({**s.conversations.get(conv_id)["scenario"], "sheet_template": ""})),
         "status_now": _status_now(conv_id),
@@ -1750,6 +1775,12 @@ async def create_npc(conv_id: int, body: dict[str, Any] = Body(...)):
     )
 
 
+@app.post("/api/conversations/{conv_id}/npcs/offer")
+async def add_offered_npc(conv_id: int, body: dict[str, Any] = Body(...)):
+    """"Add Mira?" under a reply: the person joins the game and the model writes their profile."""
+    return await svc().engine.add_offered(conv_id, int(body.get("message_id", 0)), str(body.get("name", "")))
+
+
 @app.patch("/api/npcs/{npc_id}")
 async def update_npc(npc_id: int, body: dict[str, Any] = Body(...)):
     return svc().conversations.update_npc(npc_id, **body)
@@ -1775,20 +1806,11 @@ async def add_memory(conv_id: int, body: dict[str, Any] = Body(...)):
     return {"id": mem_id}
 
 
-@app.get("/api/conversations/{conv_id}/memories/search")
-async def search_memories(conv_id: int, q: str = Query(...), k: int = 8):
-    return await svc().memory.search(conv_id, q, k)
-
-
 @app.delete("/api/memories/{memory_id}")
 async def delete_memory(memory_id: int):
     svc().memory.delete(memory_id)
     return {"deleted": True}
 
-
-@app.post("/api/memories/reindex")
-async def reindex_memories():
-    return {"embedded": await svc().memory.reindex()}
 
 
 # -------------------------------------------------------------------------- dice
@@ -1803,28 +1825,24 @@ async def list_skills():
     return svc().skills.list()
 
 
-@app.post("/api/skills/rescan")
-async def rescan_skills():
-    return {"count": svc().skills.scan(), "skills": svc().skills.list()}
-
-
 @app.post("/api/skills/install")
 async def install_skill(body: dict[str, Any] = Body(...)):
     """Install from a local folder/zip path or a GitHub / .zip URL."""
     source = str(body.get("source", "")).strip()
     if not source:
         raise SkillError("Give a folder path, GitHub link or .zip link.")
+    replace = body.get("replace") is True
     if source.lower().startswith(("http://", "https://")):
-        names = await svc().skills.install_from_url(source)
+        names = await svc().skills.install_from_url(source, replace=replace)
     else:
-        names = svc().skills.install_from_path(source)
+        names = svc().skills.install_from_path(source, replace=replace)
     return {"installed": names, "skills": svc().skills.list()}
 
 
 @app.post("/api/skills/install-zip")
-async def install_skill_zip(request: Request):
+async def install_skill_zip(request: Request, replace: bool = False):
     """Upload a .zip as the raw request body (Content-Type: application/zip)."""
-    names = svc().skills.install_from_zip_bytes(await read_body(request, "skills"), "zip upload")
+    names = svc().skills.install_from_zip_bytes(await read_body(request, "skills"), "zip upload", replace=replace)
     return {"installed": names, "skills": svc().skills.list()}
 
 

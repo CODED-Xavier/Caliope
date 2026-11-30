@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import re
 
+from .routes import _BLOCK, _INLINE
+
 LANGS = {"pt-BR": "Brazilian Portuguese", "en": "English"}
 PIECE = 1400  # characters per call: about 400 tokens in, 500 out
 
@@ -51,9 +53,45 @@ def _clean(answer: str, original: str) -> str:
     return answer if len(answer) > len(original.strip()) * 0.45 else original.strip()
 
 
+def _runs(text: str) -> list[tuple[bool, str]]:
+    """(translate it?, text) in order. The scene-branch marks (app/routes.py: [if …], [else], [one of], [end])
+    are kept as written, since their words must still match the sheet; each option of a list keeps its own line."""
+    runs: list[tuple[bool, str]] = []
+    in_list = merge = False
+    for line in text.splitlines(keepends=True):
+        body = line.rstrip("\r\n")
+        bare = body.strip()
+        mark = _BLOCK.match(bare)
+        inline = None if mark else _INLINE.match(bare)
+        if mark:
+            in_list = (mark[4] or "").lower() == "one of" or (in_list and (mark[4] or "").lower() != "end")
+            runs.append((False, line))
+            merge = False
+        elif inline:
+            cut = body.index(bare) + inline.start(4)
+            runs += [(False, body[:cut]), (True, line[cut:])]
+            merge = False
+        elif merge and not in_list:
+            runs[-1] = (True, runs[-1][1] + line)
+        else:
+            runs.append((True, line))
+            merge = not in_list
+    return runs
+
+
 async def translate(llm, text: str, lang: str = "pt-BR") -> str:
     if not str(text or "").strip() or lang not in LANGS:
         return text
+    done = []
+    for free, run in _runs(text):
+        if not free:
+            done.append(run)
+            continue
+        done.append(await _translate_run(llm, run, lang))
+    return "".join(done)
+
+
+async def _translate_run(llm, text: str, lang: str) -> str:
     done = []
     for piece in pieces(text):
         if not piece.strip():

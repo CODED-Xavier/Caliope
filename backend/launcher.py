@@ -143,7 +143,7 @@ def create_shortcut(only_if_missing: bool = False) -> bool:
     icon_loc = str(icon) if icon.is_file() else "%SystemRoot%\\System32\\imageres.dll,76"
     one = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut($p);"
            f"$s.TargetPath='{target}';$s.Arguments='{args}';$s.WorkingDirectory='{ROOT}';$s.IconLocation='{icon_loc}';$s.WindowStyle=7;"
-           "$s.Description='Caliope: roleplay and tabletop stories on this PC';$s.Save();")
+           "$s.Description='Caliope: roleplay stories on this PC';$s.Save();")
     old = "(New-Object -ComObject WScript.Shell).CreateShortcut($p).TargetPath -notlike '*wscript*'" if vbs.is_file() else "$false"
     skip = f"if(-not (Test-Path $p) -or ({old})){{" if only_if_missing else "if($true){"
     script = (f"$p=[Environment]::GetFolderPath('Desktop')+'\\Caliope.lnk';{skip}{one}}};"

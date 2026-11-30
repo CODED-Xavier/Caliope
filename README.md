@@ -112,7 +112,7 @@ and **⤒ Import a card**. The 🏠 button at the top of the left column brings 
    - Or choose *Let the story ask me* to create your character in the chat. When you answer with your sheet (name, origin, department, attributes…), the app reads it once and fills your **Sheet** tab.
    - **✨ Fill the empty fields** suggests a background, looks and personality.
    - **Your world additions**: lore of your own (a great house, a home village, a secret order). It is canon in this game, even where the card says otherwise.
-   - **🎭 Personas**: pick one of your saved characters to fill this screen, or **💾 Save as persona** to reuse this one in other games (name, background, looks, personality and world additions).
+   - **🎭 Personas**: pick one of your saved characters to fill this screen, or **💾 Save as persona** to reuse this one in other games (name, background, looks, personality, world additions, the card's sheet and your skills). On another card, only sheet fields with the same name are filled.
 
 ### How to write
 | You write | Meaning |
@@ -193,7 +193,7 @@ Each card can have its own calendar (card editor > Calendar). **The app keeps th
 - The weather comes from the season and the card's climate (**Rainy**: four seasons, but rain, drizzle and fog much more often).
 
 ### Resources and powers
-Card editor > **Resources and powers**: pools (Mana, Aura, Stamina…) with maximum, colour and refill (per round, rest, night, day), and powers that spend them.
+Card editor > **Resources and powers**: pools (Mana, Aura, Stamina…) with maximum, colour and refill (short rest, night, new day), and powers that spend them.
 - The Sheet tab has **Use** buttons; the app pays the cost and rolls.
 - When the story spends a resource without a button ("you pour your aura into the barrier"), the tracker subtracts it.
 
@@ -375,9 +375,24 @@ The model can only read a limited amount of text at once (the **context window**
 | Game state | Sheet, bag, quests, relationships, clock, resources: kept by the app |
 | Lorebooks | The card's and yours, added when their keywords come up |
 
-After each reply a short second call (the **tracker**) notes what changed. On quiet turns of pure talk it is skipped and catches up later.
+**Code keeps what it can; the AI narrates.** After each reply code moves the clock (talk a few minutes, a meal 45, a walk 30), writes appointments from plans that name a day ("meet me on Friday"), moves you between the card's places when you say you go there ("I walk to the Library") and picks the music mood (a fight is always combat). On cards that keep a bag, the AI only writes a short tag when you really receive or lose something (money, items) and the app applies it; undo takes it back. A new name in a reply gets a **➕ Add Mira?** button: the profile is written only if you click.
+
+A short second call (the **tracker**) asks only about what the exchange raises (wounds, quests, travel, relationships, promises, study...). With nothing raised it is skipped, and those replies are read together a few turns later.
+
+A warning shows under a reply that names the wrong week day or the wrong amount of money or Mana, or where a character you hid from the scene speaks. Nothing is cut.
 
 ---
+
+### Stats and levels
+**Card editor → Stats and levels** holds what exists in a card's world: **number** stats (min, max, start, unit) and
+**ladders** of steps (D- … SSS+, Beginner … Master), each with an icon, colour, description, small / medium / big change,
+levels (a prompt and what they unlock), the value assumed for a character who only has a tier, and the starts that use
+it. **Zero rules** describe rare exceptions ("if Martial is 0, Magic becomes 20 and these stats are locked").
+Importing a card reads what its text spells out clearly. **🔍 Read from the card** does the same for a card you already
+have, and **✨ Fill the gaps with AI** writes only empty boxes. Nothing is kept until you save the card. Up to 30 stats.
+A new game on a card with a sheet fills it by picking from these lists: a field with a stat's name becomes a list, and
+ladders without a field of their own go into the field named like their group (`Tier` for group `tier`). Zero rules
+hold in play: the locked side keeps its value and earns no EXP. Cards without stats are filled by typing, as before.
 
 ### Compiled card (a shorter description)
 In the card editor, **Compiled card → 🗜 Compile card** cuts a long description into blocks, copied word for word (no
@@ -394,14 +409,14 @@ The original is used when the switch is off, when the description changed after 
 **📚 Rules** (on the home screen): rule sets and rulebooks, saved once and ticked on each card (card editor → *Rule sets & rulebooks*).
 - **＋ New rule set:** your own short rules (the Combat Spectrums, a magic system, house rules), with when they reach the Aedo: **Always**, **In fights and shows of power** (a fight is on, or the turn talks of attacking, duels, strikes, speed, power… in English or Portuguese; add your own words), or **When these words appear** (your trigger words). Rules that don't apply this turn stay out, so they never crowd a quiet scene.
 - A rulebook's own *Core rules* (the old house rules) can be set the same way.
-- **⚔ Count fights and give EXP** (v2.50, role-play cards): the Aedo only marks where a spar, duel, battle, drill or lethal trial starts and ends; Calíope counts the exchanges (each of your turns with an attack, a parry, a spell…) and pays the EXP into the sheet's *Grade [EXP/100]* bars. A short spar gets the low end of its range, a long one the top, and a spar that runs long counts as a battle. Then the Attribute bonus, the day's streak (1st, 2nd, 3rd+ fight) and the result (a loss keeps part of it) apply; the first stat named gets it all, a second one half. A full bar raises the grade. The lines show under the reply (*⚔ Spar with Lilia: won, 3 exchanges · Body +17 EXP → D+ [37/100]*), and undo takes them back. **Lumencia's numbers** fill the form in one click. A fight the Aedo forgets to close fades out after 4 quiet turns, with no EXP.
+- **⚔ Count fights and give EXP** (v2.50, role-play cards): the Aedo only marks where a spar, duel, battle, drill or lethal trial starts and ends; Calíope counts the exchanges (each of your turns with an attack, a parry, a spell…) and pays the EXP into the sheet's *Grade [EXP/100]* bars. A short spar gets the low end of its range, a long one the top, and a spar that runs long counts as a battle. Then the Attribute bonus, the day's streak (1st, 2nd, 3rd+ fight) and the result (a loss keeps part of it) apply; the first stat named gets it all, a second one half. A full bar raises the grade. The lines show under the reply (*⚔ Spar with Lilia: won, 3 exchanges · Body +17 EXP → D+ [37/100]*), and undo takes them back. **Lumencia's numbers** fill the form in one click. A fight the Aedo forgets to close fades out after 4 quiet turns, with no EXP. **EXP outside fights** (empty = off): type an amount for study, training or a breakthrough, and the tracker only names which one happened and on which stat; Calíope adds your number (no bonus or streak, once each per stat per story day, or once per tracker run on a card without a calendar). While any amount is set, totals the model writes for filled bars are ignored, and no event EXP is added for exchanges with a fight. It can show up a reply or two late, because quiet turns are read later.
 
 **Rulebooks:** import a PDF or text rulebook, then tick it in a card's *Rulebooks*.
 - When a turn touches a rule (grappling, falling, frenzy…), the Aedo gets the matching section, and **📖 Rules used** shows which.
 - **House rules** win over the book.
 - Scanned books need the free [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki).
 
-**🧩 Skills** are folders with a `SKILL.md` (style guides, genre advice). Install them in the Skills window and attach up to 3 to a card. Skill scripts are never run.
+**🧩 Skills** are folders with a `SKILL.md` (style guides, genre advice). Install them in the Skills window (it asks before replacing one you already have) and attach up to 3 to a card. Skill scripts are never run.
 
 ---
 
@@ -417,7 +432,7 @@ Everything lives in `backend\data` (with Play.bat) or `Caliope\data` (with the e
 | Music | `music\` |
 | Voice program, voices and spoken replies | `voice\` |
 
-**Backups:** once a day everything in `rpg.db` is copied to `backups`, and the last 7 days are kept (Settings > Backups: *Back up now*, *Open folder*, how many days).
+**Backups:** once a day everything in `rpg.db` is copied to `backups`, and the last 7 days are kept (Settings > Backups: *Back up now*, *Open folder*, how many days). The picture and music folders are not in these copies: copy the whole `data` folder to keep them too. Your saves include the keys you typed in Settings, so do not share that folder.
 To restore:
 1. Close Calíope.
 2. Rename `rpg.db` (keep it).

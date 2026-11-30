@@ -62,7 +62,6 @@ export async function streamPost(path, body, onEvent, signal) {
 
 export const api = {
   health: () => request("GET", "/api/health"),
-  models: () => request("GET", "/api/models"),
   settings: () => request("GET", "/api/settings"),
   saveSettings: (values) => request("PUT", "/api/settings", values),
 
@@ -104,10 +103,11 @@ export const api = {
   renameCanto: (id, title) => request("PATCH", `/api/cantos/${id}`, { title }),
   recap: (id) => request("POST", `/api/conversations/${id}/recap`),
   sheetTemplates: () => request("GET", "/api/sheet-templates"),
+  fillCardStats: (scenarioId, card_stats, ai) => request("POST", `/api/scenarios/${scenarioId}/card-stats/fill`, { card_stats, ai }),
   findSystems: (scenarioId) => request("POST", `/api/scenarios/${scenarioId}/systems/find`),
   trySystems: (scenarioId, body) => request("POST", `/api/scenarios/${scenarioId}/systems/try`, body),
   changeSystems: (convId, body) => request("POST", `/api/conversations/${convId}/systems`, body),
-  startSheet: (scenarioId) => request("GET", `/api/scenarios/${scenarioId}/start-sheet`),
+  startSheet: (scenarioId, start = "") => request("GET", `/api/scenarios/${scenarioId}/start-sheet?start=${encodeURIComponent(start)}`),
   saveCardStatus: (convId, values) => request("POST", `/api/conversations/${convId}/card-status`, { values }),
   setSheetTemplate: (id, text) => request("POST", `/api/conversations/${id}/sheet-template`, { text }),
   epilogue: (id) => request("POST", `/api/conversations/${id}/epilogue`),
@@ -125,8 +125,6 @@ export const api = {
   museUndo: (id) => request("POST", `/api/muse/${id}/undo`),
   mergeCharacters: (id, npcs) => request("POST", `/api/scenarios/${id}/npcs/merge`, { npcs }),
   cardFile: (card) => request("POST", "/api/cards/export", { card }),
-  cardPicturesBrowse: (id) => request("POST", `/api/scenarios/${id}/pictures/browse`),
-  cardPicturesScan: (id, folder) => request("POST", `/api/scenarios/${id}/pictures/scan`, { folder }),
   cardPicturesHome: (id) => request("GET", `/api/scenarios/${id}/pictures/home`),
   cardPicturesOpen: (id) => request("POST", `/api/scenarios/${id}/pictures/open`),
   cardPicturesImport: (id, folder = "") => request("POST", `/api/scenarios/${id}/pictures/import`, { folder }),
@@ -178,7 +176,6 @@ export const api = {
   previewCard: (card) => request("POST", "/api/cards/preview", { card }),
   importCard: (card, skip = [], name = "") => request("POST", "/api/cards/import", { card, skip, name }),
   exportCardUrl: (id) => `/api/scenarios/${id}/export`,
-  continueUrl: (id) => `/api/conversations/${id}/continue`,
 
   conversations: () => request("GET", "/api/conversations"),
   conversation: (id) => request("GET", `/api/conversations/${id}`),
@@ -208,7 +205,7 @@ export const api = {
   autotagMusic: () => request("POST", "/api/music/autotag", {}),
   bulkMusic: (body) => request("POST", "/api/music/bulk", body),
   editArsenal: (id, change) => request("PATCH", `/api/conversations/${id}/arsenal`, change),
-  state: (id) => request("GET", `/api/conversations/${id}/state`),
+  addOffered: (id, message_id, name) => request("POST", `/api/conversations/${id}/npcs/offer`, { message_id, name }),
   addNpc: (id, body) => request("POST", `/api/conversations/${id}/npcs`, body),
   updateNpc: (npcId, body) => request("PATCH", `/api/npcs/${npcId}`, body),
   deleteNpc: (npcId) => request("DELETE", `/api/npcs/${npcId}`),
@@ -221,16 +218,17 @@ export const api = {
 
   skills: () => request("GET", "/api/skills"),
   suggestSkills: (text, k = 3) => request("POST", "/api/skills/suggest", { text, k }),
-  installSkill: (source) => request("POST", "/api/skills/install", { source }),
+  installSkill: (source, replace = false) => request("POST", "/api/skills/install", { source, replace }),
   toggleSkill: (name, enabled) => request("PATCH", `/api/skills/${encodeURIComponent(name)}`, { enabled }),
   deleteSkill: (name) => request("DELETE", `/api/skills/${encodeURIComponent(name)}`),
-  async uploadSkillZip(file) {
-    const res = await fetch("/api/skills/install-zip", {
+  async uploadSkillZip(file, replace = false) {
+    const res = await fetch(`/api/skills/install-zip${replace ? "?replace=true" : ""}`, {
       method: "POST",
       headers: { "Content-Type": "application/zip" },
       body: file,
     });
-    if (!res.ok) throw new Error(await errorMessage(res));
+    // 409: a skill of that name is installed, and the server asks before replacing it
+    if (!res.ok) throw Object.assign(new Error(await errorMessage(res)), res.status === 409 ? { confirm: "replace_skill" } : {});
     return res.json();
   },
 };

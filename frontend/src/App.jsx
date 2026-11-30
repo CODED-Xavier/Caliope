@@ -308,6 +308,13 @@ export default function App() {
   const restNow = (kind) => runTurn(`/api/conversations/${activeRef.current}/rest`, { kind });
   const payGold = (body) => runTurn(`/api/conversations/${activeRef.current}/pay`, body);
   const rollCheck = (messageId, index, mode) => runTurn(`/api/conversations/${activeRef.current}/check`, { message_id: messageId, index, mode });
+  const addName = async (messageId, name) => {
+    const id = activeRef.current;
+    try {
+      await api.addOffered(id, messageId, name);
+      if (id === activeRef.current) await openConversation(id);
+    } catch (e) { setError(e.message); }
+  };
   const continueReply = () => runTurn(`/api/conversations/${activeRef.current}/continue`, {});
   const stop = () => abortRef.current?.abort();
 
@@ -489,7 +496,7 @@ export default function App() {
         convs={convs} activeId={activeId} onSelect={(id) => !busy && openConversation(id)} onNew={() => { setMenuInit(null); setModal("new"); }}
         onHome={() => goHome("hub")} onGames={() => goHome("games")}
         lastGame={convs[0]} onContinue={() => convs[0] && !busy && openConversation(convs[0].id)}
-        onRename={renameConv} onRestart={restartConv} onRefresh={refreshConv} onDelete={deleteConv} onSkills={() => setModal("skills")} onRulebooks={() => setModal("rulebooks")} onModels={() => openModels()} onMuse={() => setModal("muse")} onSettings={() => setModal("settings")}
+        onRename={renameConv} onRestart={restartConv} onRefresh={refreshConv} onDelete={deleteConv} onModels={() => openModels()} onMuse={() => setModal("muse")} onSettings={() => setModal("settings")}
         health={health} theme={theme} onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
         collapsed={view.sideCollapsed} onCollapse={setSideCollapsed}
       />
@@ -523,7 +530,7 @@ export default function App() {
               onSend={send} onStop={stop} onRegenerate={regenerate} onContinue={continueReply} onDismissError={() => setError("")}
               onEdit={editMessage} onResend={resendMessage} onRewind={rewindTo} onFork={forkAt} onSheet={sheetFrom} onEpilogue={writeEpilogue}
               follow={view.follow} portraitStyle={view.portraits} searchOpen={searchOpen}
-              scenePictures={scenePictures} onPaint={paintScene} onCheck={rollCheck} onBuy={buyOffer}
+              scenePictures={scenePictures} onPaint={paintScene} onCheck={rollCheck} onBuy={buyOffer} onAddName={addName}
               voiceOn={!!voice.name} speaking={speaking} onSpeak={playVoice} onCloseSearch={() => setSearchOpen(false)} /></ErrorBoundary>
           </>
         ) : (

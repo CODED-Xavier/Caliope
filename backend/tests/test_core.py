@@ -8,6 +8,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
+from app.engine import NotFound
 from app.config import SEED_DIR
 from app.dice import DiceError, DiceRoller
 from app.engine import BusyError
@@ -83,6 +84,9 @@ class FakeLLM:
         return out
 
 
+OPEN_WORLD = Path(__file__).parent / "fixtures" / "open-world.json"
+
+
 def make_services(llm=None, skills_src=True):
     """Fresh in-memory app. Skills come from SAMPLE_SKILLS above, never from your real backend/skills folder."""
     tmp = tempfile.mkdtemp()
@@ -93,6 +97,7 @@ def make_services(llm=None, skills_src=True):
             (skills_dir / name).mkdir()
             (skills_dir / name / "SKILL.md").write_text(text, encoding="utf-8")
     svc = Services(db_path=":memory:", skills_dir=skills_dir, seed_dir=SEED_DIR, llm=llm or FakeLLM())
+    svc.scenarios.create(json.loads(OPEN_WORLD.read_text(encoding="utf-8")))  # the app ships no open-world example
     svc.settings.update({"tracker_skip": False, "ai_engine": "lmstudio"})  # tests talk to a fake LM Studio
     from app.util import set_chars_per_token
     set_chars_per_token(3.4)  # a test that measured another value must not change the next ones  # most tests expect the tracker on every turn (tests/test_signals.py covers skipping)
@@ -422,18 +427,19 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
             })
         s.conversations.delete(cid)
         cid = new_game(s, "gm_cast", attach=["combat-encounters"])
+        llm.reply += " [[gold: -5]] [[give: Ale]]"
         events = await collect(s.engine.send(cid, "I attack the guard captain, Doran"))
         types = [e["type"] for e in events]
         self.assertEqual(types[0], "user_message")
         self.assertIn("context", types)
         self.assertEqual("".join(e["text"] for e in events if e["type"] == "token").strip(), llm.reply)
         self.assertEqual(types[-1], "done")
-        st = next(e for e in events if e["type"] == "state")
+        st = [e for e in events if e["type"] == "state"][-1]  # the tracker's, after what code did
         self.assertEqual(st["state"]["player"]["hp"]["current"], 7)
         self.assertEqual(st["state"]["gold"], 25)
         doran = s.conversations.find_npc(cid, "Doran")
         self.assertEqual(doran["relationship"], 20)  # clamped to max step
-        self.assertIsNotNone(s.conversations.find_npc(cid, "Old Tom"))
+        self.assertIsNone(s.conversations.find_npc(cid, "Old Tom"))  # new people are only added with their button
         self.assertEqual(await s.memory.search(cid, "Doran drink"), await s.memory.search(cid, "Doran drink"))
         self.assertTrue(any("Doran" in m["text"] for m in await s.memory.search(cid, "Doran drink")))
         ctx = next(e for e in events if e["type"] == "context")
@@ -462,10 +468,11 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_regenerate_restores_state(self):
         s, llm, cid = await self.start(analysis={"gold_change": 40, "memories": [{"text": "The player found a purse of gold coins", "importance": 3}]})
+        llm.reply = "You find a purse. [[gold: +40]]"
         await collect(s.engine.send(cid, "I search the room"))
         self.assertEqual(s.conversations.get_state(cid)["gold"], 55)
         self.assertEqual(s.memory.count(cid), 1)
-        llm.reply = "A different narration."
+        llm.reply = "A different narration. [[gold: +40]]"
         events = await collect(s.engine.regenerate(cid))
         self.assertEqual(events[-1]["type"], "done")
         self.assertEqual(s.conversations.get_state(cid)["gold"], 55)  # not double-applied
@@ -562,6 +569,7 @@ class HistoryEditTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_rewind_keeps_or_removes_selected_message(self):
         s, llm, cid = await self.start(analysis={"gold_change": 10, "memories": [{"text": "Something memorable happened here", "importance": 3}]})
+        llm.reply = "A coin for you. [[gold: +10]]"
         await collect(s.engine.send(cid, "turn one"))
         llm.analysis = {"gold_change": 10, "memories": [{"text": "A different memorable event later", "importance": 3}]}
         await collect(s.engine.send(cid, "turn two"))
@@ -594,11 +602,12 @@ class HistoryEditTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_resend_edited_message(self):
         s, llm, cid = await self.start(analysis={"gold_change": 10})
+        llm.reply = "A coin for you. [[gold: +10]]"
         await collect(s.engine.send(cid, "first"))
         await collect(s.engine.send(cid, "second"))
         self.assertEqual(s.conversations.get_state(cid)["gold"], 35)
         first_user = s.conversations.list_messages(cid)[1]
-        llm.reply = "A fresh answer."
+        llm.reply = "A fresh answer. [[gold: +3]]"
         llm.analysis = {"gold_change": 3}
         events = await collect(s.engine.resend(cid, first_user["id"], "first, but edited"))
         self.assertEqual(events[0]["type"], "rolled_back")
@@ -608,7 +617,7 @@ class HistoryEditTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(msgs[1]["content"], "first, but edited")
         self.assertTrue(msgs[1]["meta"]["edited"])
         self.assertEqual(msgs[2]["content"], "A fresh answer.")
-        self.assertEqual(s.conversations.get_state(cid)["gold"], 18)  # 15 + 3, turn two undone
+        self.assertEqual(s.conversations.get_state(cid)["gold"], 18)  # 15 + 3 (the new tag), turn two undone
         self.assertEqual(s.memory.count(cid), 1)
         last_prompt = llm.stream_calls[-1]
         self.assertTrue(last_prompt[-1]["content"].endswith("first, but edited"))
@@ -776,7 +785,7 @@ class CardTypeAndAppearanceTests(unittest.IsolatedAsyncioTestCase):
         text = prompt[0]["content"] + prompt[1]["content"]
         self.assertIn("I smile at Wren", text)   # both exchanges are read
         self.assertIn("I thank Wren again", text)
-        self.assertEqual(set(schema["properties"]), {"location", "time", "weather", "scene_mood", "relationship_changes", "new_npcs", "memories", "character_notes"})
+        self.assertEqual(set(schema["properties"]), {"location", "time", "weather", "relationship_changes", "memories", "character_notes"})
         self.assertNotIn("hp_change", prompt[0]["content"])
         state = s.conversations.get_state(cid)
         self.assertEqual((state["player"]["hp"]["current"], state["gold"]), (hp, 30))  # lite never touches the sheet
@@ -803,14 +812,30 @@ class CardTypeAndAppearanceTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(a.startswith("human,"))
         self.assertTrue(appearance_seed(random.Random(3), ["Elf", "Dwarf"]).split(",")[0] in ("Elf", "Dwarf"))
 
+    async def test_a_new_name_is_offered_and_added_only_on_click(self):
+        llm = FakeLLM()
+        s = make_services(llm)
+        cid = new_game(s, "gm_world")
+        llm.reply = '"Welcome," Ember says. The Ember Road is long.'
+        await collect(s.engine.send(cid, "I meet the singer"))
+        self.assertIsNone(s.conversations.find_npc(cid, "Ember"))
+        last = s.conversations.list_messages(cid)[-1]
+        self.assertEqual(last["meta"]["new_names"], ["Ember"])
+        llm.summary = "Race: Tiefling\nHair: black curls\nPersonality: Dry"
+        got = await s.engine.add_offered(cid, last["id"], "Ember")
+        ember = s.conversations.find_npc(cid, "Ember")
+        self.assertEqual((ember["personality"], ember["appearance"]["race"]), ("Dry", "Tiefling"))
+        self.assertIn("Ember says", ember["description"])
+        self.assertEqual(got["message"]["meta"]["new_names"], [])
+        with self.assertRaises(NotFound):
+            await s.engine.add_offered(cid, last["id"], "Ember")
+
     async def test_new_characters_keep_their_looks(self):
         look = {"race": "Tiefling", "hair": "black curls", "eyes": "gold", "build": "tall", "skin": "red", "outfit": "goth coat", "extra": "dark lipstick"}
         llm = FakeLLM()
-        llm.analysis = {"new_npcs": [{"name": "Ember", "description": "A singer", "personality": "Dry", "appearance": look}]}
         s = make_services(llm)
         cid = new_game(s, "gm_world")
-        await collect(s.engine.send(cid, "I meet the singer"))
-        ember = s.conversations.find_npc(cid, "Ember")
+        ember = s.conversations.add_npc(cid, "Ember", description="A singer", appearance=look)
         self.assertEqual(ember["appearance"], look)
         await collect(s.engine.send(cid, "I talk to Ember"))
         self.assertIn("Looks: Tiefling; hair: black curls", llm.stream_calls[-1][0]["content"])  # stable start, always present

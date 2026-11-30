@@ -39,6 +39,25 @@ ENGINE_KEYS = ("ai_engine", "engine_model_path", "engine_embedding_path", "engin
 MODEL_DIRS = [DATA_DIR / "models"]  # Calíope's own folder (more can be added in Models > Browse this PC)
 
 
+def _process_name(pid: int) -> str:
+    """The program running under this process number, or "" when there is none."""
+    try:
+        if os.name == "nt":
+            out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"], capture_output=True,
+                                 text=True, errors="replace", creationflags=0x08000000).stdout.strip()
+            return out.split('","')[0].lstrip('"') if out.startswith('"') else ""
+        return (Path("/proc") / str(pid) / "comm").read_text().strip()
+    except OSError:
+        return ""
+
+
+def _end_process(pid: int) -> None:
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True, creationflags=0x08000000)
+    else:
+        os.kill(pid, 15)
+
+
 class EngineError(RuntimeError):
     pass
 
@@ -242,7 +261,7 @@ class EngineManager:
             if await self.wait_ready():
                 self._fit[key] = (slots, lay)
                 return self.status()
-            full = out_of_memory(self._log_tail())
+            full = out_of_memory(self.log_tail(60))
             if full and i + 1 < len(tries):
                 log.info("Not enough video memory with %s slot(s), %s GPU layers: trying a lighter start", slots, lay)
                 self._set("starting", "Not enough video memory: trying a lighter start…")
@@ -264,15 +283,6 @@ class EngineManager:
             self.generation += 1
             self.chat = self._spawn(build_command(binary, model, ctx, port, layers, slots=slots, compact=compact))
             PID_PATH.write_text(json.dumps([p.pid for p in (self.chat, self.embed) if p]))
-
-    def _log_tail(self) -> str:
-        try:
-            with open(LOG_PATH, "rb") as fh:
-                fh.seek(0, 2)
-                fh.seek(max(0, fh.tell() - 6000))
-                return fh.read().decode("utf-8", "replace")
-        except OSError:
-            return ""
 
     async def wait_ready(self, timeout: float = 240.0) -> bool:
         port = int(self._get().get("engine_port", 8091))
@@ -328,11 +338,10 @@ class EngineManager:
             return
         for pid in pids if isinstance(pids, list) else []:
             try:
-                if os.name == "nt":
-                    subprocess.run(["taskkill", "/PID", str(int(pid)), "/F"], capture_output=True, creationflags=0x08000000)
-                else:
-                    os.kill(int(pid), 15)
-            except (OSError, ValueError):
+                # After a restart of the PC the number can belong to another program: close only an engine.
+                if "llama-server" in _process_name(int(pid)).lower():
+                    _end_process(int(pid))
+            except (OSError, TypeError, ValueError):
                 pass
 
     def _set(self, state: str, message: str) -> None:

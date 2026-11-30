@@ -281,12 +281,12 @@ async def suggest(llm, card_text: str) -> dict:
     from .util import extract_json
 
     prompt = (
-        "A tabletop roleplaying game card is below. Propose the player's RESOURCES (energy pools like Mana, Aura, Stamina, "
+        "A roleplay card is below. Propose the player's RESOURCES (energy pools like Mana, Aura, Stamina, "
         "Ki - only the ones this setting really uses, 1 to 3) and 4 to 8 ABILITIES that spend them.\n"
-        "Answer with ONE JSON object: {\"resources\": [{\"name\", \"max\" (a starting character), \"regen\": {\"round\", "
+        "Answer with ONE JSON object: {\"resources\": [{\"name\", \"max\" (a starting character), \"regen\": {"
         "\"short_rest\", \"long_rest\", \"day\"} (numbers, -1 = refill all)}], \"abilities\": [{\"name\", \"kind\" (attack | heal | "
-        "effect), \"costs\": {\"<resource>\": number}, \"dice\" (damage or healing like 2d6+2, \"\" for effects), \"range\" "
-        "(squares, 1 = touch/melee), \"description\" (one short sentence)}]}. Fit the setting's words and power level.\n\n"
+        "effect), \"costs\": {\"<resource>\": number}, \"dice\" (damage or healing like 2d6+2, \"\" for effects), "
+        "\"description\" (one short sentence)}]}. Fit the setting's words and power level.\n\n"
         f"CARD:\n{truncate(card_text, 3500)}\n\nOutput the JSON object now."
     )
     raw = await llm.chat([{"role": "user", "content": prompt}], max_tokens=900, temperature=0.5)

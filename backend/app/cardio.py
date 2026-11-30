@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import re
 
+from . import cardstats
 from .scenarios import normalize_lorebook, normalize_scenario
 from .status import split_template
 from .util import estimate_tokens
@@ -136,8 +137,11 @@ def parse_card(obj) -> dict:
         "lorebook": lorebook, "npcs": chars,
     }, default_mode=mode)
 
+    scenario["card_stats"] = cardstats.read(cardstats.card_texts(scenario))  # stats the card spells out clearly
     summary = _summary(scenario)
     warnings = []
+    if scenario["card_stats"]:
+        warnings.append(f"Found {len(scenario['card_stats']['stats'])} stats in the card's text. Check them under Stats in the card editor.")
     if chars and mode != "character":
         warnings.append(f"Found {len(chars)} characters in the lorebook. Their profiles stay in the lorebook and appear when their names come up.")
     if template:

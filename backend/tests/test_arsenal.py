@@ -36,7 +36,8 @@ class ReplyTests(unittest.TestCase):
         reply = ('Lilia grins.\n\n[[move: Lilia | Crimson Fang]]\nHer blade rises in a red arc of aura that splits the air.\n\n'
                  '"Again!"')
         st = {"player": {"name": "Aster"}}
-        text, kept = arsenal.note_reply(st, reply, NPCS)
+        text, found = arsenal.take_from_reply(reply, NPCS, (st.get("player") or {}).get("name") or "")
+        kept = arsenal.keep(st, found, NPCS)
         self.assertIn("**『Crimson Fang』**", text)
         self.assertNotIn("[[move", text)
         self.assertEqual(kept[0]["owner"], "Lilia Valenheart")
@@ -45,12 +46,15 @@ class ReplyTests(unittest.TestCase):
 
     def test_the_aedo_never_keeps_a_move_for_the_player(self):
         st = {"player": {"name": "Aster"}}
-        text, kept = arsenal.note_reply(st, "[[move: Aster | Bee Sting]]\nHe lunges.", NPCS)
+        text, found = arsenal.take_from_reply("[[move: Aster | Bee Sting]]\nHe lunges.", NPCS, (st.get("player") or {}).get("name") or "")
+        kept = arsenal.keep(st, found, NPCS)
         self.assertEqual(kept, [])
         self.assertIn("『Bee Sting』", text)
 
     def test_a_tag_without_owner_is_still_shown(self):
-        text, kept = arsenal.note_reply({}, "[[move: Thunderclap]]\nBoom.", NPCS)
+        st2 = {}
+        text, found = arsenal.take_from_reply("[[move: Thunderclap]]\nBoom.", NPCS, (st2.get("player") or {}).get("name") or "")
+        kept = arsenal.keep(st2, found, NPCS)
         self.assertIn("『Thunderclap』", text)
         self.assertEqual(kept, [])
 

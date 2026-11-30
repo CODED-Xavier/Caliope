@@ -13,9 +13,10 @@ import { KIND_LABELS, MODE_LABELS } from "../utils.js";
 import { CalendarEditor } from "./Calendar.jsx";
 import PowersEditor from "./Powers.jsx";
 import SystemsEditor from "./SystemsEditor.jsx";
+import CardStatsEditor from "./CardStatsEditor.jsx";
 
 const LOOKS = [["race", "Race / species"], ["hair", "Hair"], ["eyes", "Eyes"], ["build", "Build"], ["skin", "Skin"], ["outfit", "Style / outfit"], ["extra", "Other details"]];
-const MAX_SKILLS = 3;
+const MAX_SKILL_PACKS = 3;
 
 const BLANK = {
   name: "", mode: "gm_world", kind: "roleplay", features: {}, description: "", language: "", system_rules: "", world: "", tone: "", opening_message: "",
@@ -37,19 +38,19 @@ function SkillPicker({ attached, onChange, cardText }) {
   }, [skills, filter]);
   const toggle = (name) => {
     if (attached.includes(name)) onChange(attached.filter((n) => n !== name));
-    else if (attached.length < MAX_SKILLS) onChange([...attached, name]);
+    else if (attached.length < MAX_SKILL_PACKS) onChange([...attached, name]);
   };
   const suggest = async () => {
     setBusy(true); setError(""); setNote("");
     try {
-      const got = await api.suggestSkills(cardText, MAX_SKILLS);
+      const got = await api.suggestSkills(cardText, MAX_SKILL_PACKS);
       if (got.length === 0) { setNote("No installed skill seems to fit this card."); }
       else { onChange(got.map((g) => g.name)); setNote(`Suggested by ${got[0].source === "ai" ? "the AI" : "keyword matching"}: ${got.map((g) => g.name).join(", ")}`); }
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   };
   return (
     <>
-      <div className="section-title">Skills for this card <HelpTip id="card_skills" /> <span className="muted tiny">({attached.length}/{MAX_SKILLS})</span></div>
+      <div className="section-title">Skills for this card <HelpTip id="card_skills" /> <span className="muted tiny">({attached.length}/{MAX_SKILL_PACKS})</span></div>
       <div className="row gap center">
         <input className="field grow" placeholder={`Search your ${skills.length} skills…`} value={filter} onChange={(e) => setFilter(e.target.value)} />
         <button type="button" className="btn small" onClick={suggest} disabled={busy || skills.length === 0}>{busy ? "Asking…" : "✨ Suggest"}</button>
@@ -62,7 +63,7 @@ function SkillPicker({ attached, onChange, cardText }) {
       <div className="skill-pick">
         {skills.length === 0 && <div className="muted small">No skills installed. The card works fine without them.</div>}
         {shown.map((s) => (
-          <label key={s.name} className={`skill-opt ${!attached.includes(s.name) && attached.length >= MAX_SKILLS ? "dim" : ""}`}>
+          <label key={s.name} className={`skill-opt ${!attached.includes(s.name) && attached.length >= MAX_SKILL_PACKS ? "dim" : ""}`}>
             <input type="checkbox" checked={attached.includes(s.name)} onChange={() => toggle(s.name)} />
             <span><strong>{s.name}</strong> <span className="muted tiny">{s.description}</span></span>
           </label>
@@ -284,14 +285,17 @@ function Editor({ initial, id, onCancel, onSaved, dirtyRef }) {
     } catch (e) { setError(e.message); } finally { setGen(false); }
   };
 
+  const saving = useRef(false); // a second click while the first save runs would create the card twice
   const save = async () => {
+    if (saving.current) return;
     setError("");
     let player;
     try { player = JSON.parse(playerJson || "{}"); } catch { setError("The starting character sheet is not valid JSON."); return; }
     if (!d.name.trim()) { setError("Give the card a name."); return; }
     const species = speciesText.split(",").map((x) => x.trim()).filter(Boolean);
     const data = { ...d, player, species };
-    try { const saved = id ? await api.updateScenario(id, data) : await api.createScenario(data); onSaved(saved); } catch (e) { setError(e.message); }
+    saving.current = true;
+    try { const saved = id ? await api.updateScenario(id, data) : await api.createScenario(data); onSaved(saved); } catch (e) { setError(e.message); } finally { saving.current = false; }
   };
 
   return (
@@ -453,6 +457,12 @@ function Editor({ initial, id, onCancel, onSaved, dirtyRef }) {
         <summary>Scenes and routes</summary>
         <StartsEditor starts={d.starts} npcs={d.npcs} onChange={(v) => set("starts", v)}
           defaultStart={d.default_start} onDefault={(v) => set("default_start", v)} />
+      </details>
+
+      <details className="card-section">
+        <summary>Stats and levels</summary>
+        <CardStatsEditor cardId={id} value={d.card_stats} onChange={(v) => set("card_stats", v)}
+          starts={[d.default_start?.name, ...(d.starts || []).map((s) => s.name)].filter(Boolean)} />
       </details>
 
       <details className="card-section">

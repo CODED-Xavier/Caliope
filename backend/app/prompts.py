@@ -6,6 +6,9 @@ import re
 
 from . import canon
 from .appearance import appearance_line
+from .cards import resolve_features
+from .fights import EVENTS as EXP_EVENTS
+from .loot import RULES as LOOT_RULES
 from .jukebox import MOODS
 from .portraits import portrait_instructions
 from .status import split_template
@@ -162,7 +165,7 @@ def describe_state(state: dict, compact: bool = False) -> str:
     if compact:
         lines = [who + "."]
     else:
-        lines = [who + f", level {p.get('level', 1)}. HP {hp['current']}/{hp['max']}, AC {p.get('ac', 10)}.", f"Stats: {stats}."]
+        lines = [who + f", level {p.get('level', 1)}. HP {hp['current']}/{hp['max']}.", f"Stats: {stats}."]
     if not compact:
         inv = ", ".join(f"{i['name']}" + (f" x{i['qty']}" if i["qty"] > 1 else "") for i in state["inventory"]) or "nothing"
         lines.append(f"Gold: {state['gold']}. Inventory: {inv}.")
@@ -195,17 +198,16 @@ def describe_player(state: dict, numbers: bool) -> str:
     who = " ".join(x for x in (p.get("race", ""), p.get("class", "")) if x)
     lines = [f"Name: {p['name']}" + (f" ({who}" + (f", level {p.get('level', 1)})" if numbers else ")") if who else "")]
     if numbers and p.get("stats"):
-        from .util import as_int
-        stats = ", ".join(f"{k} {v} ({(as_int(v, 10) - 10) // 2:+d})" for k, v in p["stats"].items())
-        lines.append(f"Abilities: {stats}")
+        stats = ", ".join(f"{k} {v}" for k, v in p["stats"].items())
+        lines.append(f"Stats: {stats}")
     if p.get("skills"):
         lines.append("Skills: " + ", ".join(str(s) for s in p["skills"][:12]))
     for key, label in (("background", "Background"), ("description", "Appearance"), ("traits", "Personality")):
         if p.get(key):
             lines.append(f"{label}: {truncate(p[key], 900 if key == 'background' else 400)}")
     rule = ("Always call the player's character by this name and keep these details exactly. Their "
-            + ("class, skills and abilities matter: let strengths shine and weaknesses show (a low STR character struggles to lift "
-               "heavy things, a wizard understands magic, a fighter reads a fight)." if numbers else
+            + ("class, skills and abilities matter: let strengths shine and weaknesses show (a weak character struggles to lift "
+               "heavy things, a scholar understands old writings, a fighter reads a fight)." if numbers else
                "background and personality matter: NPCs react to who they are and how they look."))
     return "## The player's character\n" + "\n".join(lines) + "\n" + rule
 
@@ -409,6 +411,8 @@ class PromptBuilder:
         if house_rules:
             sections["house_rules"] = "## House rules (they win over the rulebook)\n" + "\n\n".join(
                 (f"{name}:\n" if len(house_rules) > 1 else "") + text for name, text in house_rules)
+        if mode != "character" and resolve_features(scenario)["tracker"] == "full":
+            sections["loot"] = LOOT_RULES
         kind = scenario.get("kind") or ("roleplay" if mode == "character" else "adventure")
         sections["player"] = describe_player(state, numbers=(kind == "adventure"))
         if kind == "roleplay":
@@ -698,7 +702,7 @@ class PromptBuilder:
     # ----------------------------------------------------- analysis / summarizing
     def analysis_messages(self, *, scenario: dict, state: dict, npcs: list[dict], exchanges: list[tuple[str, str]],
                           tracker: str = "full", calendar: dict | None = None, status_fields: str = "",
-                          resource_line: str = "", language: str = "en") -> list[dict]:
+                          resource_line: str = "", language: str = "en", exp_stats: list | None = None) -> list[dict]:
         """Ask the model what changed in the latest exchange(s). `lite` skips HP, gold, items and quests.
 
         The instructions are short and the same every turn of a game (the engine reuses them); what changes goes in
@@ -711,40 +715,35 @@ class PromptBuilder:
         if language == "pt-BR":  # the update lines under each reply are read by the player
             lines.append("Write free-text values in Brazilian Portuguese (pt-BR); keep existing names as they are.")
         if full:
-            lines += ["- hp_change, gold_change: net change to the player's HP / gold.",
-                      "- inventory_add, inventory_remove: items gained, or lost/used up (name, qty). Dropped is not lost.",
+            lines += ["- hp_change: net change to the player's HP.",
                       "- quests: started, updated or finished (title, status active|completed|failed, notes).",
                       "- new_locations: places first mentioned (name, description, connects_to)."]
-        where = "- location: the player's new place if they moved."
-        if calendar:
+        if not scenario.get("places"):  # a card with places: code moves the player
+            lines.append("- location: the player's new place if they moved.")
+        if calendar:  # the app keeps the clock and the appointments
             if calendar.get("climate", "temperate") == "none":
-                where += " weather: only if it changed."
-            lines += [where,
-                      "- minutes_passed: in-story minutes taken (talk 5, meal 45, walk 30, night 480); not time on a \u23f3 line.",
-                      "- appointments: NEW plans that name a day (text, when: the words used, days_from_now)."]
+                lines.append("- weather: only if it changed.")
         else:
-            lines.append(where + " time, weather: only if they changed.")
+            lines.append("- time, weather: only if they changed.")
         lines += [
-            "- scene_mood: one of " + ", ".join(MOODS) + ".",
             "- relationship_changes: what the PLAYER did to a character who saw it (npc, event, short "
             "reason). Events: " + ", ".join(reputation.EVENTS) + ".",
-            "- new_npcs: characters not in the known list (name, description, personality, appearance: only what the "
-            "text says).",
             "- character_notes: a promise, debt, secret, deal or grudge that really happened (npc, note).",
             "- memories: 0-2 short facts worth remembering long-term, with names (text, importance 1-5, characters).",
         ]
+        if exp_stats:
+            lines.append("- exp_events: only what the player DID in these exchanges: study (lessons, reading, research), "
+                         "training (practice, alone or taught), breakthrough (a sudden leap in power). stat: the one it "
+                         "improved, of " + ", ".join(exp_stats) + ". Plans and talk do not count.")
 
         if full:
-            inv = ", ".join(i["name"] for i in state["inventory"]) or "nothing"
-            now = [f"HP {state['player']['hp']['current']}/{state['player']['hp']['max']}, gold {state['gold']}, "
-                   f"inventory: {inv}. Location: {state.get('location') or 'unknown'}."]
+            now = [f"HP {state['player']['hp']['current']}/{state['player']['hp']['max']}. "
+                   f"Location: {state.get('location') or 'unknown'}."]
         else:
             now = [f"Current location: {state.get('location') or 'unknown'}."]
         heard = " ".join(f"{u} {r}" for u, r in exchanges).lower()
         named = [n["name"] for n in npcs if any(w in heard for w in n["name"].lower().split() if len(w) > 2)]
         now.append("Known characters here: " + (", ".join(named[:12]) or "none") + ".")
-        if calendar:
-            now.append("Already planned (do not repeat): " + ("; ".join(e["text"] for e in state.get("events", [])[-5:]) or "none") + ".")
         now += [x for x in (status_fields, resource_line) if x]
         speaker = "CHARACTER" if mode == "character" else "GAME MASTER"
         parts = []
@@ -803,16 +802,12 @@ ANALYSIS_SCHEMA_LITE = {
 }
 
 
-_APPOINTMENT = {"type": "object", "properties": {"text": {"type": "string"}, "when": {"type": "string"},
-                                                "days_from_now": {"type": "integer"}}, "required": ["text", "when", "days_from_now"]}
-
-
 # The most the model may write, so a turn's tracking stays short (it writes about 14 tokens a second on an RX 580).
-_MAX_ITEMS = {"relationship_changes": 3, "memories": 2, "character_notes": 1, "new_npcs": 2, "appointments": 1,
-              "status_changes": 4, "system_changes": 3, "resource_changes": 3, "inventory_add": 4, "inventory_remove": 4,
+_MAX_ITEMS = {"relationship_changes": 3, "memories": 2, "character_notes": 1, "new_npcs": 2,
+              "status_changes": 4, "exp_events": 2, "system_changes": 3, "resource_changes": 3, "inventory_add": 4, "inventory_remove": 4,
               "quests": 2, "new_locations": 2, "characters": 4, "connects_to": 3}
 _MAX_CHARS = {"reason": 80, "text": 140, "note": 120, "description": 120, "personality": 80, "notes": 100, "location": 60,
-              "time": 30, "weather": 30, "name": 40, "npc": 40, "field": 40, "value": 60, "when": 30, "title": 60,
+              "time": 30, "weather": 30, "name": 40, "npc": 40, "field": 40, "value": 60, "title": 60,
               "race": 20, "hair": 30, "eyes": 20, "build": 20, "skin": 20, "outfit": 50, "extra": 40}
 
 
@@ -829,12 +824,21 @@ def _bounded(schema: dict, key: str = "") -> dict:
 
 
 def analysis_schema(tracker: str, calendar: bool = False, status: bool = False, resources: bool = False,
-                    systems: bool = False, new_names: bool = True) -> dict:
-    """`new_names`: the exchange has a name nobody knows yet. Without one, no new character can be reported."""
-    schema = _bounded(_analysis_shape(tracker, calendar, status, resources, systems))
-    if not new_names:
-        schema["properties"]["new_npcs"]["maxItems"] = 0
-    return schema
+                    systems: bool = False, exp_stats: list | None = None, places: bool = False, only: set | None = None) -> dict:
+    """`only`: the questions to ask this time (None = all). What code keeps is never asked."""
+    shape = _analysis_shape(tracker, calendar, status, resources, systems)
+    if exp_stats:  # EXP outside fights (app/fights.py): the model picks from lists, never a number
+        item = {"type": "object", "properties": {"event": {"type": "string", "enum": list(EXP_EVENTS)},
+                                                 "stat": {"type": "string", "enum": list(exp_stats)}},
+                "required": ["event", "stat"]}
+        shape = {**shape, "properties": {**shape["properties"], "exp_events": {"type": "array", "items": item}},
+                 "required": [*shape["required"], "exp_events"]}
+    gone = {"scene_mood", "gold_change", "inventory_add", "inventory_remove", "new_npcs"} | ({"location"} if places else set())
+    if only is not None:
+        gone |= set(shape["properties"]) - only
+    shape = {**shape, "properties": {k: v for k, v in shape["properties"].items() if k not in gone},
+             "required": [k for k in shape["required"] if k not in gone]}
+    return _bounded(shape)
 
 
 def _analysis_shape(tracker: str, calendar: bool, status: bool, resources: bool, systems: bool) -> dict:
@@ -846,9 +850,6 @@ def _analysis_shape(tracker: str, calendar: bool, status: bool, resources: bool,
     if calendar:
         props.pop("time", None)
         required.remove("time")
-        props["minutes_passed"] = {"type": "integer"}
-        props["appointments"] = {"type": "array", "items": _APPOINTMENT}
-        required += ["minutes_passed", "appointments"]
     if status:
         props["status_changes"] = {"type": "array", "items": {"type": "object", "properties": {
             "field": {"type": "string"}, "value": {"type": "string"}}, "required": ["field", "value"]}}

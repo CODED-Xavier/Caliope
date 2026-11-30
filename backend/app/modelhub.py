@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 from urllib.parse import quote
 
-from . import runtime
+from . import picker, runtime
 from .db import Database
 
 log = logging.getLogger("rpg.models")
@@ -61,18 +61,9 @@ def model_roots(extra: list[str] | tuple = ()) -> list[Path]:
 def pick_model_file() -> str:
     """Open Windows' own file picker on this PC and return the chosen .gguf ('' when cancelled)."""
     try:
-        import tkinter as tk
-        from tkinter import filedialog
-    except ImportError as exc:  # Python without Tk
-        raise ModelError("The file picker is not available here. Paste the folder's address instead.") from exc
-    root = tk.Tk()
-    root.withdraw()
-    root.attributes("-topmost", True)  # above the game window
-    try:
-        return filedialog.askopenfilename(parent=root, title="Pick a model file (.gguf)",
-                                          filetypes=[("Models", "*.gguf"), ("All files", "*.*")]) or ""
-    finally:
-        root.destroy()
+        return picker.pick_file("Pick a model file (.gguf)", [("Models", "*.gguf"), ("All files", "*.*")])
+    except ValueError as exc:
+        raise ModelError(str(exc)) from exc
 
 
 def download_root() -> Path:

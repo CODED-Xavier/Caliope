@@ -123,7 +123,7 @@ class LLMClient:
 
     def _unreachable(self, exc: Exception) -> LLMError:
         hint = ("Is the built-in engine started? (Settings > AI engine)" if self._builtin()
-                else "Is LM Studio's local server running?")
+                else "Is the server at that address running?")
         return LLMError(f"Cannot reach the model server at {self._base()}. {hint} ({exc.__class__.__name__}: {exc})")
 
     # ------------------------------------------------------------------ models
@@ -156,7 +156,7 @@ class LLMClient:
             return self._auto_model
         ids = [i for i in await self.list_models() if "embed" not in i.lower()]
         if not ids:
-            raise LLMError("The model server reports no models. Load a model in LM Studio first.")
+            raise LLMError("The model server reports no models. Load a model first.")
         self._auto_model = ids[0]
         return self._auto_model
 

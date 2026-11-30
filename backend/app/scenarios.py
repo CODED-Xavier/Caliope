@@ -17,7 +17,7 @@ from .appearance import normalize_appearance
 from .cards import KINDS, default_kind, normalize_features
 from .compiler import normalize_compiled
 from .db import Database
-from .portraits import _url, normalize_portraits  # noqa: F401  (kept here for older imports)
+from .portraits import normalize_portraits  # noqa: F401  (kept here for older imports)
 from .routes import normalize_default, normalize_starts
 from .places import normalize_places
 from .status import split_template
@@ -114,6 +114,11 @@ STORY_LENGTHS = {"open": "", "one-shot": "a one-shot (one sitting, about 15-30 r
 
 
 
+def _card_stats(raw):
+    from .cardstats import normalize
+    return normalize(raw)
+
+
 def _systems(raw):
     from .systems import normalize
     return normalize(raw)
@@ -181,6 +186,7 @@ def normalize_scenario(raw: dict, default_mode: str = "gm_world") -> dict:
         "resources": normalize_resources(raw.get("resources")),
         "abilities": normalize_abilities(raw.get("abilities"), normalize_resources(raw.get("resources"))),
         "systems": _systems(raw.get("systems")),  # the card's own sheet kept by the app (app/systems.py)
+        "card_stats": _card_stats(raw.get("card_stats")),  # the card's stats and levels (app/cardstats.py)
         "alternate_openings": [_clip(x, 6000) for x in raw.get("alternate_openings", [])[:10] if str(x).strip()] if isinstance(raw.get("alternate_openings"), list) else [],
         "opening_message": str(raw.get("opening_message", "")),
         "starts": normalize_starts(raw.get("starts")),
@@ -324,7 +330,7 @@ Fields:
 - world: the setting, factions, tone of the world (under 250 words)
 - tone: writing style guidance for the narrator (1-3 sentences)
 - opening_message: the first message the player sees (2-4 short paragraphs, ends with a question or choice for the player)
-- player: {{"name": "", "class": "", "race": "", "level": 1, "stats": {{"STR": 10, "DEX": 10, "CON": 10, "INT": 10, "WIS": 10, "CHA": 10}}, "hp": {{"current": 10, "max": 10}}, "ac": 10, "gold": 0, "inventory": [{{"name": "item", "qty": 1}}], "location": ""}}
+- player: {{"name": "", "class": "", "race": "", "level": 1, "stats": {{}}, "hp": {{"current": 10, "max": 10}}, "gold": 0, "inventory": [{{"name": "item", "qty": 1}}], "location": ""}} (stats: only the numbers system_rules use, otherwise leave it empty)
 - npcs: list of {{"name", "description", "personality", "speech_style", "relationship": number from -100 to 100, "appearance": {{"race": "", "hair": "", "eyes": "", "build": "", "skin": "", "outfit": "", "extra": ""}}}} ({npc_hint}). Give each character a DISTINCT, specific look: avoid cliché combinations such as raven hair with emerald eyes.
 
 {mode_hint}

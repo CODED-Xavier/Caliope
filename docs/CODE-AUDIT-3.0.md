@@ -1,7 +1,7 @@
 # Calíope 3.0: code audit and action plan
 
 Audit of branch `caliope-gemini-fixes` at v3.0.0 (c384a24), written 29/11/2026. The audit itself changed no code.
-**Since then, Stage 0 (B1 to B4, B16, B17) and Stage 1 (B5 to B14) are fixed** (see section 8). Their rows below describe
+**Since then, Stage 0 (B1 to B4, B16, B17), Stage 1 (B5 to B14) and Stage 2 (B15, B18 to B22, S1 to S6) are fixed** (see section 8). Their rows below describe
 the old behaviour.
 
 **How sure each item is**
@@ -219,13 +219,13 @@ your message
 - [x] B9 to B14
 
 **Stage 2: saves, files, safety**
-- [ ] B15, B18 to B22, small items
-- [ ] S1 to S6
+- [x] B15, B18 to B22, small items (the engine warm-up overlap was left: it is on purpose)
+- [x] S1 to S6 (S5 and S6 are warnings; nothing was added to the backups)
 
 **Stage 3: cleanup** (tests before and after each)
-- [ ] Visible tabletop texts and prompts (section 4)
-- [ ] Dead code, styles, translations
-- [ ] Repository files (**your decision**: remove the 520 skills from Git?)
+- [x] Visible tabletop texts and prompts (section 4; HP, gold, dice and DCs stay)
+- [x] Dead code, styles, translations (kept on purpose: the ⚔ cards and marks of old saves and narrated fights, the keys translation must not touch, saved ability range and bonus; texts not about tabletop that are not found literally were left in pt-BR.json)
+- [x] Repository files: 517 skills removed (the 3 the Hollow Crown card uses stay), D&D example card (a copy stays as a test fixture), `docs/superpowers`, `docs/FRONT-INVENTARIO.md`. `card/`, the developer `.bat` files and `AUDIT.md` stay
 
 **Stage 4: code over model**
 - [ ] Measure first: how often the tracker runs and what it really changes

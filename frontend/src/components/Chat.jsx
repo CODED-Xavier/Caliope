@@ -69,7 +69,7 @@ function CheckButtons({ checks, onCheck }) {
   );
 }
 
-const Message = memo(function Message({ m, npcs, speaker, playerPic, portraitStyle, scenePictures, onPaint, onCheck, onBuy, currency, isLast, isLastAssistant, onRegenerate, onContinue, canAct, lastContext, onEdit, onResend, onRewind, onFork, onSheet, hit, voiceOn, isSpeaking, onSpeak }) {
+const Message = memo(function Message({ m, npcs, speaker, playerPic, portraitStyle, scenePictures, onPaint, onCheck, onBuy, onAddName, currency, isLast, isLastAssistant, onRegenerate, onContinue, canAct, lastContext, onEdit, onResend, onRewind, onFork, onSheet, hit, voiceOn, isSpeaking, onSpeak }) {
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -153,6 +153,9 @@ const Message = memo(function Message({ m, npcs, speaker, playerPic, portraitSty
               {(m.meta?.sheet_uses || []).length > 0 && (
                 <div className="sheet-uses app-text">{m.meta.sheet_uses.map((u, i) => <div key={i} className={u.ok ? "" : "warn-text"}>{u.line}</div>)}</div>
               )}
+              {(m.meta?.guard_warnings || []).length > 0 && (
+                <div className="sheet-uses app-text">{m.meta.guard_warnings.map((line, i) => <div key={i} className="warn-text">⚠ {line}</div>)}</div>
+              )}
               {(m.meta?.canon_warnings || []).length > 0 && (
                 <div className="sheet-uses app-text">{m.meta.canon_warnings.map((line, i) => <div key={i} className="warn-text">⚠ Not in the card: {line}</div>)}</div>
               )}
@@ -205,6 +208,14 @@ const Message = memo(function Message({ m, npcs, speaker, playerPic, portraitSty
             </div>
           )}
           {isLast && canAct && m.meta?.checks?.length > 0 && <CheckButtons checks={m.meta.checks} onCheck={(i, mode) => onCheck(m.id, i, mode)} />}
+          {isLast && canAct && m.meta?.new_names?.length > 0 && (
+            <div className="check-row">
+              {m.meta.new_names.map((name) => (
+                <button key={name} className="btn small" title="Add this person to the game: the AI writes their profile now"
+                  onClick={() => onAddName(m.id, name)}>➕ Add {name}?</button>
+              ))}
+            </div>
+          )}
           {isLast && canAct && m.meta?.offers?.length > 0 && (
             <div className="check-row">
               {m.meta.offers.map((o, i) => (
@@ -278,7 +289,7 @@ function withMode(t, mode) {
   return t;
 }
 
-export default function Chat({ game, stream, busy, error, lastContext, onSend, onStop, onRegenerate, onContinue, onDismissError, onEdit, onResend, onRewind, onFork, onSheet, onEpilogue, follow, searchOpen, onCloseSearch, portraitStyle = "big", scenePictures, onPaint, onCheck, onBuy, voiceOn, speaking, onSpeak }) {
+export default function Chat({ game, stream, busy, error, lastContext, onSend, onStop, onRegenerate, onContinue, onDismissError, onEdit, onResend, onRewind, onFork, onSheet, onEpilogue, follow, searchOpen, onCloseSearch, portraitStyle = "big", scenePictures, onPaint, onCheck, onBuy, onAddName, voiceOn, speaking, onSpeak }) {
   const [text, setText] = useState("");
   const [fixing, setFixing] = useState(false);
   const [beforeFix, setBeforeFix] = useState(null);
@@ -365,11 +376,11 @@ export default function Chat({ game, stream, busy, error, lastContext, onSend, o
   const live = useRef({});
   const check = (...args) => { waitingReply.current = true; anchored.current = false; onCheck?.(...args); };
   const buy = (...args) => { waitingReply.current = true; anchored.current = false; onBuy?.(...args); };
-  live.current = { regenerate, onContinue, onFork, onSheet, onPaint, onEdit, onResend, onRewind, check, buy, onSpeak };
+  live.current = { regenerate, onContinue, onFork, onSheet, onPaint, onEdit, onResend, onRewind, check, buy, onSpeak, onAddName };
   const actions = useMemo(() => {
     const call = (name) => (...args) => live.current[name]?.(...args);
     return { regenerate: call("regenerate"), onContinue: call("onContinue"), onFork: call("onFork"), onSheet: call("onSheet"), onPaint: call("onPaint"),
-      onEdit: call("onEdit"), onResend: call("onResend"), onRewind: call("onRewind"), check: call("check"), buy: call("buy"), speak: call("onSpeak") };
+      onEdit: call("onEdit"), onResend: call("onResend"), onRewind: call("onRewind"), check: call("check"), buy: call("buy"), speak: call("onSpeak"), addName: call("onAddName") };
   }, []);
 
   const [epiloguing, setEpiloguing] = useState(false);
@@ -410,7 +421,7 @@ export default function Chat({ game, stream, busy, error, lastContext, onSend, o
             <React.Fragment key={m.id}>
             {dividers[m.id] && <div className="canto-divider"><span>{dividers[m.id].label}{dividers[m.id].title ? ` · ${dividers[m.id].title}` : ""}</span></div>}
             <Message key={m.id} m={m} npcs={game.npcs} speaker={speaker} playerPic={playerPic} portraitStyle={portraitStyle}
-              scenePictures={scenePictures} onPaint={actions.onPaint} onCheck={actions.check} onBuy={actions.buy}
+              scenePictures={scenePictures} onPaint={actions.onPaint} onCheck={actions.check} onBuy={actions.buy} onAddName={actions.addName}
               onRegenerate={actions.regenerate} onContinue={actions.onContinue} onFork={actions.onFork} onSheet={actions.onSheet}
               hit={m.id === current ? "search-hit current" : hits.includes(m.id) ? "search-hit" : ""} canAct={!busy} lastContext={busy ? null : lastContext}
               onEdit={actions.onEdit} onResend={actions.onResend} onRewind={actions.onRewind}

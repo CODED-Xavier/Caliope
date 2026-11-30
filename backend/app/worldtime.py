@@ -3,8 +3,8 @@
 A card defines its calendar (week days, months and their lengths, what a month and a year are called, the era,
 the starting date and hour). Each game keeps `state["clock"]`: minutes since the start of the starting day.
 
-- After each turn the tracker reports `minutes_passed` (a talk takes minutes, a meal an hour); at most 12 hours
-  are taken from one turn, so the story never jumps ahead on its own.
+- After each turn code moves the clock by what the player did (talk a few minutes, a meal 45, a walk 30), so the
+  story never jumps ahead on its own.
 - Longer skips happen only when the player asks: "/wait 2 days", "/wait until Sunday", or in plain words
   ("I sleep until morning", "we travel for three days"). Speech in quotes never counts.
 - Appointments ("the festival is on Sunday") are stored with their exact day and come up when that day arrives.
@@ -354,6 +354,26 @@ def add_event(state: dict, cal: dict, text: str, when: str = "", days_guess=None
 def _same(a: str, b: str) -> bool:
     wa, wb = set(re.findall(r"\w{4,}", a.lower())), set(re.findall(r"\w{4,}", b.lower()))
     return a.lower() == b.lower() or (bool(wa and wb) and len(wa & wb) / min(len(wa), len(wb)) >= 0.6)
+
+
+PLAN = re.compile(r"\b(meet\w*|see you|join me|come to|be there|appointment|festival|ceremony|exam|class|lesson|duel|"
+                  r"encontr\w*|reuni\w*|vejo|venha|esteja|festa|prova|aula|duelo|combinad\w*|marcad\w*)\b", re.I)
+NOT_A_PLAN = re.compile(r"n't\b|\b(not|never|no longer|yesterday|last|was|were|had|met|não|nunca|ontem|passad\w+|foi|era)\b", re.I)
+
+
+def appointments_in(cal: dict, player_text: str, reply: str, clock: int) -> list[dict]:
+    """Sentences of the exchange that plan something on a day the calendar understands ({text, when}, at most 2).
+    Thoughts in 'single quotes' never count; speech does (that is how people make plans)."""
+    out: list[dict] = []
+    for part in (player_text, reply):
+        part = re.sub(r"(?<!\w)'[^'\n]+'(?!\w)", " ", part or "")
+        for raw in re.split(r"(?<=[.!?\n])\s+|\n", part):
+            quoted = re.search(r"[\"“]([^\"”]+)[\"”]", raw)
+            sentence = re.sub(r"[\"“”*]", "", quoted.group(1) if quoted else raw).strip().rstrip(",")
+            if len(out) < 2 and PLAN.search(sentence) and not NOT_A_PLAN.search(sentence) \
+                    and parse_when(cal, sentence, clock) is not None:
+                out.append({"text": truncate(sentence, 160), "when": sentence})
+    return out
 
 
 def describe_event(cal: dict, ev: dict, today: int) -> str:

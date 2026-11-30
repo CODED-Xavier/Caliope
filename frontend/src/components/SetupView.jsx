@@ -13,10 +13,10 @@ import MoodEditor from "./MoodEditor.jsx";
 
 const SKILLS_FIELD = /^(skills?|habilidades?|abilities|powers|poderes)\b/i; // the card's own Skills field: filled from "Your skills"
 
-const roll4d6 = () => {
-  const d = Array.from({ length: 4 }, () => 1 + Math.floor(Math.random() * 6)).sort((a, b) => a - b);
-  return d[1] + d[2] + d[3];
-};
+const filled = (values) => Object.fromEntries(Object.entries(values).filter(([, v]) => {
+  const t = String(v || "").trim();
+  return t && !/^-?\s*\[\d+\/\d+\]$/.test(t);
+}));
 
 /** The start screen of a new game: "Who are you?" (name, looks, personality, background), or let the card's own
  * story ask. */
@@ -52,12 +52,21 @@ export default function SetupView({ scenarioId, onBack, onStart }) {
         api.trySystems(scenarioId, {}).then((r) => setSys({ ...r, error: "" })).catch(() => {});
       }
       api.startSheet(scenarioId).then((sh) => {
-        if (sh?.groups?.length) { setSheet(sh); setSheetValues(startValues(sh.groups)); setWay("app"); }
+        if (sh?.groups?.length) { setSheet(sh); setSheetValues(startValues(sh.groups, true)); setWay("app"); }
         else if (d.systems && (d.systems.stats || d.systems.loadout)) setWay("app");
         else if ((d.information?.description || "").trim()) setWay("card");
       }).catch(() => { if ((d.information?.description || "").trim()) setWay("card"); });
     }).catch((e) => setError(e.message));
   }, [scenarioId]);
+
+  // another start can use other stats: ask the sheet again and keep what you already picked
+  useEffect(() => {
+    if (!sheet) return;
+    api.startSheet(scenarioId, startId).then((sh) => {
+      setSheet(sh);
+      setSheetValues((x) => ({ ...startValues(sh.groups, true), ...filled(x) }));
+    }).catch((e) => setError(e.message));
+  }, [startId]);
 
   if (!card || !p) return <div className="muted small">{error || "Loading…"}</div>;
 
@@ -94,7 +103,7 @@ export default function SetupView({ scenarioId, onBack, onStart }) {
         const player = { ...p, name: p.name.trim() };
         delete player.stats;  // the card's own numbers stay as they are
         // only what you filled: an empty box or a stat without a grade ("- [0/100]") keeps the card's own value
-        const own = sheet ? Object.fromEntries(Object.entries(sheetValues).filter(([, v]) => { const t = String(v || "").trim(); return t && !/^-?\s*\[\d+\/\d+\]$/.test(t); })) : null;
+        const own = sheet ? filled(sheetValues) : null;
         const mySkills = skills.filter((k) => String(k.name || "").trim());
         await onStart(scenarioId, { setup: "app", player, ...common, ...(own ? { card_status: own } : {}),
           ...(mySkills.length ? { abilities: mySkills } : {}), ...(sys?.state ? { systems_state: sys.state } : {}) });
@@ -119,10 +128,18 @@ export default function SetupView({ scenarioId, onBack, onStart }) {
       </div>
 
       <div className="section-title">Your character</div>
-      <PersonaBar player={p} lore={lore} onLoad={(persona) => {
+      <PersonaBar player={p} lore={lore} sheet={filled(sheetValues)} skills={skills} systems={sys?.state?.values} onLoad={(persona) => {
         // the card's own sheet shape stays (stats, class list); the persona fills in who you are
         setP((x) => ({ ...x, ...Object.fromEntries(Object.entries(persona.player || {}).filter(([k, v]) => v !== "" && v != null && !(k === "stats" && !Object.keys(v || {}).length))) }));
         if ((persona.lore || []).length) { setLore(persona.lore); setLoreKey((k) => k + 1); }
+        // sheet values go only into fields this card also has
+        setSheetValues((x) => ({ ...x, ...Object.fromEntries(Object.entries(persona.sheet || {}).filter(([k]) => k in x)) }));
+        if ((persona.skills || []).length) {
+          const pools = (card.resources || []).map((r) => r.name);
+          setSkills(persona.skills.map((k) => ({ ...k, costs: Object.fromEntries(Object.entries(k.costs || {}).filter(([r]) => pools.includes(r))) })));
+        }
+        const mine = Object.entries(persona.systems || {}).filter(([k]) => k in (sys?.state?.values || {}));
+        if (mine.length) sysTry({ state: { ...sys.state, values: { ...sys.state.values, ...Object.fromEntries(mine) } } });
       }} />
       <div className="way-pick">
         <label className={`way ${way === "app" ? "active" : ""}`}>
@@ -172,7 +189,7 @@ export default function SetupView({ scenarioId, onBack, onStart }) {
                   <div className="card-rules muted">{sheet.rules}</div>
                 </details>
               )}
-              <CardSheetForm groups={sheet.groups} values={sheetValues} onChange={setSheetValues} hide={SKILLS_FIELD} />
+              <CardSheetForm groups={sheet.groups} values={sheetValues} onChange={setSheetValues} hide={SKILLS_FIELD} zero={sheet.zero} />
             </>
           )}
           {sys?.state && (

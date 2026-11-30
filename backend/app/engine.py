@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import logging
 import random
 import re
@@ -18,17 +19,17 @@ from typing import AsyncIterator
 
 from .appearance import appearance_line, appearance_seed
 from .checks import find_checks
-from . import arsenal, canon, fights, aedo_desk, reputation, resources, routes, runtime, sheetchat, systems
-from .places import find_place, place_picture
+from . import arsenal, canon, cardstats, fights, guard, loot, npcfill, aedo_desk, reputation, resources, routes, runtime, sheetchat, systems
+from .places import destination, find_place, place_picture
 from .shop import find_offers, is_trade
 from . import statusbook
-from .signals import needs_tracking, quiet_minutes, unknown_names
+from .signals import CATCH_UP, exchange_minutes, offer_names, questions
 from .cards import resolve_features
 from .config import SettingsStore
 from .conversations import ConversationRepository, NotFound
 from .dice import DiceError, DiceRoller
 from .llm import LLMError
-from .jukebox import guess_mood
+from .jukebox import scene_mood
 from .scenes import new_seed, picture_url, pixai_url, write_prompt
 from .lorebook import select_entries
 from .compiler import applied as compiled_card
@@ -144,6 +145,14 @@ def story_ended(reply: str) -> bool:
     """The Aedo closed the story with its last line "THE END" (or "FIM"), as the card's ending section asks."""
     lines = [ln for ln in (reply or "").strip().splitlines() if ln.strip()]
     return bool(lines) and bool(END_LINE.match(lines[-1]))
+
+
+def counted_bars(fight_rules: dict, state: dict) -> set:
+    """Fields the app counts under an EXP table: bars already filled (an empty one may still be filled once) and the
+    battle counters."""
+    sheet = state.get("card_status") or {}
+    bars = {s for s in fight_rules["stats"] if statusbook.PROGRESS.match(str(sheet.get(s) or "").strip())}
+    return bars | {v for v in fight_rules["log"].values() if v}
 
 
 def involved_changes(changes: list[dict], exchanges: list[tuple[str, str]]) -> list[dict]:
@@ -505,13 +514,17 @@ class ChatEngine:
                         text, *marks = fights.take_tags(text)
                         if marks[0] or marks[1]:
                             more["fight_lines"] = (last["meta"].get("fight_lines") or []) + self._apply_fight_marks(conv_id, scenario, fight_rules, marks)
+                    text, got = loot.take_tags(text)
+                    bag = self._apply_loot(conv_id, scenario, got)
+                    if bag:
+                        more["changes"] = (last["meta"].get("changes") or []) + bag
                     if self._arsenal_on(conv_id):  # and call out a technique
                         text, found = arsenal.take_from_reply(text, npcs, self.repo.get_state(conv_id)["player"].get("name") or "")
                         kept = self._keep_moves(conv_id, npcs, found) if found else []
                         if kept:
                             more["moves"] = (last["meta"].get("moves") or []) + kept
                     self.repo.update_message(last["id"], text)
-                    self.repo.update_message_meta(last["id"], {**extra, **more, **self._under_reply(text, scenario, npcs),
+                    self.repo.update_message_meta(last["id"], {**extra, **more, **self._under_reply(text, scenario, npcs, conv_id),
                                                                "continued": True})
             if error:
                 yield {"type": "error", "message": error}
@@ -625,6 +638,7 @@ class ChatEngine:
             got += statusbook.apply_changes(st, tpl, [x for x in sheet.get("status") or [] if isinstance(x, dict)])
         if got:
             st["sheet_from_chat"] = True
+            cardstats.enforce(self.repo.get(conv_id)["scenario"], st)
             self.repo.save_state(conv_id, st)
         return st, got
 
@@ -668,7 +682,7 @@ class ChatEngine:
         rows = self.repo.list_messages(conv_id, after_id=message_id - 1 if inclusive else message_id, with_snapshot=True)
         if not rows:
             return 0
-        # The first saved state among the removed messages (a combat turn saves one on the player's message).
+        # The first saved state among the removed messages (a trade, power or rest saves one on the player's message).
         snap_msg = next((m for m in rows if m.get("snapshot")), None)
         if snap_msg:
             self.repo.restore_snapshot(conv_id, snap_msg["snapshot"])
@@ -818,17 +832,65 @@ class ChatEngine:
         self.repo.save_state(conv_id, st)
         return lines
 
+    def _known_names(self, conv_id: int, scenario: dict, npcs: list[dict]) -> list[str]:
+        """Words that are capitalized but are not a new person: people, places, days, months, pools and money."""
+        st = self.repo.get_state(conv_id)
+        cal = scenario.get("calendar") or {}
+        return ([n["name"] for n in npcs] + [st["player"].get("name") or "", scenario.get("name") or "",
+                scenario.get("currency") or ""] + list(st.get("resources") or {})
+                + [x["name"] for x in st.get("locations", [])]
+                + [name for p in scenario.get("places") or [] for name in [p["name"], *p.get("aliases", [])]]
+                + list(cal.get("weekdays") or []) + [m["name"] for m in cal.get("months") or []])
+
+    async def add_offered(self, conv_id: int, message_id: int, name: str) -> dict:
+        """The "Add Mira?" button: the person joins the game and only now is their profile written."""
+        msg = self.repo.get_message(message_id)
+        offered = msg["meta"].get("new_names") or []
+        if msg["conversation_id"] != conv_id or name not in offered:
+            raise NotFound("That name is no longer offered.")
+        if self.is_busy(conv_id):
+            raise BusyError("Wait for the current reply to finish.")
+        card = self.repo.get(conv_id)["scenario"]
+        seen = " ".join(x for x in re.split(r"(?<=[.!?])\s+", msg["content"]) if re.search(rf"\b{re.escape(name)}\b", x))
+        npc = self.repo.add_npc(conv_id, name, description=truncate(seen, 240))
+        try:
+            values = await npcfill.fill_one(self.llm, card, npc)
+        except LLMError as exc:  # added anyway; the boxes can be written by hand
+            log.warning("Could not write %s's profile: %s", name, exc)
+            values = {}
+        if values:
+            full = npcfill.merge(npc, values)
+            npc = self.repo.update_npc(npc["id"], personality=full.get("personality"), speech_style=full.get("speech_style"),
+                                       appearance=full.get("appearance"))
+        self.repo.update_message_meta(message_id, {"new_names": [n for n in offered if n != name]})
+        return {"message": self.repo.get_message(message_id), "npcs": self.repo.list_npcs(conv_id)}
+
+    def _apply_loot(self, conv_id: int, scenario: dict, got: dict) -> list[str]:
+        """The reply's money and item tags, on cards that keep a bag (not on buy / pay turns: already counted)."""
+        if not any(got.values()) or scenario.get("mode") == "character" or resolve_features(scenario)["tracker"] != "full":
+            return []
+        said = next((m["content"] for m in reversed(self.repo.recent_messages(conv_id, 4)) if m["role"] == "user"), "")
+        if is_trade(said):
+            return []
+        state, lines = apply_state_updates(self.repo.get_state(conv_id), normalize_updates(got))
+        self.repo.save_state(conv_id, state)
+        return lines
+
+    def _add_changes(self, message_id: int, lines: list[str]) -> None:
+        """Lines shown under a reply, added to what is already there."""
+        if lines:
+            shown = self.repo.get_message(message_id)["meta"].get("changes") or []
+            self.repo.update_message_meta(message_id, {"changes": shown + lines})
+
     def _keep_moves(self, conv_id: int, npcs: list[dict], found_moves: list) -> list:
         st = self.repo.get_state(conv_id)
-        by_name = {n["name"]: n for n in npcs}
-        kept = [m for m in (arsenal.record(st, owner, name, desc, arsenal.tier_in((by_name.get(owner) or {}).get("description") or ""))
-                            for owner, name, desc in found_moves) if m]
+        kept = arsenal.keep(st, found_moves, npcs)
         if kept:
             self.repo.save_state(conv_id, st)
         return kept
 
-    def _under_reply(self, reply: str, scenario: dict, npcs: list[dict]) -> dict:
-        """What is shown under a reply: roll and buy buttons, and warnings about invented family ties."""
+    def _under_reply(self, reply: str, scenario: dict, npcs: list[dict], conv_id: int) -> dict:
+        """What is shown under a reply: roll and buy buttons, and warnings (family ties, day, amounts, hidden people)."""
         out: dict = {}
         asked = find_checks(reply)  # "Make a DEX (Stealth) check, DC 13" becomes a roll button
         if asked:
@@ -839,6 +901,18 @@ class ChatEngine:
         claims = canon.invented_ties(reply, scenario.get("relations") or "", [n["name"] for n in npcs])
         if claims:  # a family tie the card's table does not back
             out["canon_warnings"] = claims
+        st = self.repo.get_state(conv_id)
+        cal = scenario.get("calendar") or {}
+        day_known = bool(cal.get("enabled") and cal.get("months"))
+        amounts = {name: p["current"] for name, p in (st.get("resources") or {}).items()}
+        if scenario.get("mode") != "character" and resolve_features(scenario)["tracker"] == "full":  # the card keeps money
+            amounts[scenario.get("currency") or "gold"] = st.get("gold", 0)
+        wrong = guard.warnings(
+            reply, today=cal["weekdays"][worldtime.now(cal, worldtime.clock_of(st))["weekday"]] if day_known else "",
+            weekdays=cal.get("weekdays") if day_known else None, amounts=amounts,
+            hidden=[n["name"] for n in self.repo.list_npcs(conv_id) if not n.get("active", True)])
+        if wrong:
+            out["guard_warnings"] = wrong
         return out
 
     def _settle_reply(self, conv_id: int, reply: str, scenario: dict, npcs: list[dict], player: str,
@@ -853,18 +927,30 @@ class ChatEngine:
         fight_marks: tuple = ([], [])
         if fight_rules:  # [[fight: Lilia | spar]] … [[fight end: won | Body, INT]]: counted by the app, not shown
             reply, *fight_marks = fights.take_tags(reply)
+        events = fight_rules.get("events") if fight_rules else None
+        if events and (fight_marks[0] or fight_marks[1] or (self.repo.get_state(conv_id).get("fight") or {}).get("active")):
+            st = self.repo.get_state(conv_id)
+            st["fight_seen"] = True  # the fight pays its own EXP: the tracker adds none for these exchanges
+            self.repo.save_state(conv_id, st)
         if tpl and extra.get("status"):  # the model wrote the block anyway: keep the card's values it reports
             st = self.repo.get_state(conv_id)
             skip: set = set()
             if fight_rules and ((st.get("fight") or {}).get("active") or fight_marks[0] or fight_marks[1]):
                 # during a fight the app pays the EXP: the model's own numbers for those bars would count it twice
                 skip = set(fight_rules["stats"]) | {v for v in fight_rules["log"].values() if v}
+            if events:
+                skip |= counted_bars(fight_rules, st)
             statusbook.harvest(st, tpl, extra.pop("status"), skip)
+            cardstats.enforce(scenario, st)  # a zero the story only now wrote
             self.repo.save_state(conv_id, st)
+        reply, got = loot.take_tags(reply)  # [[give: …]] [[gold: +5]]: money and items, done by the app
+        bag_lines = self._apply_loot(conv_id, scenario, got)
         found_moves: list = []
         if self._arsenal_on(conv_id):  # [[move: Lilia | Crimson Fang]] becomes a call-out, and Lilia keeps the move
             reply, found_moves = arsenal.take_from_reply(reply, npcs, player)
         meta = {"snapshot": snapshot, **extra}
+        if bag_lines:
+            meta["changes"] = bag_lines
         if fight_rules and (fight_marks[0] or fight_marks[1]):
             lines = self._apply_fight_marks(conv_id, scenario, fight_rules, fight_marks)
             if lines:
@@ -873,7 +959,12 @@ class ChatEngine:
             kept = self._keep_moves(conv_id, npcs, found_moves)
             if kept:
                 meta["moves"] = kept
-        return reply, {**meta, **self._under_reply(reply, scenario, npcs)}
+        under = self._under_reply(reply, scenario, npcs, conv_id)
+        if scenario.get("mode") != "character":
+            new = offer_names(reply, self._known_names(conv_id, scenario, npcs))
+            if new:
+                under["new_names"] = new
+        return reply, {**meta, **under}
 
     async def _reply(self, conv_id: int, user_msg: dict) -> AsyncIterator[dict]:
         if is_gm_message(user_msg["content"]):  # "/question": the Aedo answers outside the story
@@ -952,7 +1043,7 @@ class ChatEngine:
         # never speak for the player: a line the narrator wrote in their name is dropped (app/canon.py)
         reply = canon.cut_player_speech(trim_incomplete("".join(partial)), state["player"].get("name") or "")
         if not reply:
-            yield {"type": "error", "message": "The model returned an empty reply. Try again or check the model in LM Studio."}
+            yield {"type": "error", "message": "The model returned an empty reply. Try again or check the model."}
             return
 
         real_prompt = self._calibrate(messages)
@@ -985,34 +1076,37 @@ class ChatEngine:
 
         tracker = features["tracker"]
         place_before = self.repo.get_state(conv_id).get("location", "")
+        if not is_gm_message(user_msg["content"]):  # time, appointments, place and mood: done by code
+            moved_on = self._move_world(conv_id, scenario, user_msg["content"], reply, assistant_msg["id"])
+            if moved_on:
+                yield {"type": "state", **moved_on}
         if is_gm_message(user_msg["content"]):
             pass  # a message to the GM, outside the story: nothing to track or remember
         elif tracker == "off":
             await self._remember_exchange(conv_id, user_msg["content"], reply, assistant_msg["id"])
-            mood = guess_mood(reply)  # no tracker: a quick keyword check names the scene's mood for the Jukebox
-            st = self.repo.get_state(conv_id)
-            if mood and mood != st.get("scene_mood"):
-                st["scene_mood"] = mood
-                self.repo.save_state(conv_id, st)
-                yield {"type": "state", "state": st, "npcs": self.repo.list_npcs(conv_id), "changes": []}
         else:
             interval = features["tracker_interval"]
             skip_ok = bool(settings.get("tracker_skip", True))
             st = self.repo.get_state(conv_id)
             pending = int(st.get("untracked", 0)) + 1  # exchanges the tracker has not read yet, this one included
+            _, exchanges = self._tracking_context(conv_id, min(pending, CATCH_UP) if skip_ok else interval)
+            only = None  # the questions to ask (None = all)
             if skip_ok:
-                known = [n["name"] for n in npcs] + [state["player"].get("name") or ""] + [l["name"] for l in st.get("locations", [])]
-                run = (needs_tracking(user_msg["content"], reply, known, list(st.get("resources") or {}))
-                       or pending >= interval + 1)
+                tpl_fields = statusbook.custom_fields(tpl) if tpl else []
+                sheet = [x.get("key", "") for x in (scenario.get("systems") or {}).get("stats", [])]
+                only = questions(exchanges, [n["name"] for n in npcs], list(st.get("resources") or {}), tpl_fields + sheet)
+                run = bool(only) or pending >= CATCH_UP
+                only |= {"memories", "character_notes"}
+                if pending >= CATCH_UP:
+                    only.add("relationship_changes")
             else:
                 run = self.repo.count_replies(conv_id) % interval == 0
-            count, exchanges = self._tracking_context(conv_id, min(pending, 4) if skip_ok else interval)
             if not run or not exchanges:
-                yield {"type": "state", **self._quiet_turn(conv_id, scenario, user_msg["content"], reply, pending)}
+                yield {"type": "state", **self._quiet_turn(conv_id, pending)}
             else:  # the tracker reads every exchange it has not seen yet
                 yield {"type": "analysis_start"}
                 t0 = time.perf_counter()
-                result = await self._analyze(conv_id, scenario, exchanges, assistant_msg["id"], settings, tracker)
+                result = await self._analyze(conv_id, scenario, exchanges, assistant_msg["id"], settings, tracker, only)
                 timing["tracker_s"] = round(time.perf_counter() - t0, 1)
                 if result is None:
                     await self._remember_exchange(conv_id, user_msg["content"], reply, assistant_msg["id"])
@@ -1043,7 +1137,7 @@ class ChatEngine:
             yield {"type": "message_updated", "message": self.repo.get_message(assistant_msg["id"])}
         elif settings.get("scene_pictures") and not is_gm_message(user_msg["content"]):
             first = not self.repo.has_meta(conv_id, "scene_picture")
-            new_scene = first or (place_now and place_now != place_before) or "\u2694\ufe0f Combat starts" in user_msg["content"]
+            new_scene = first or (place_now and place_now != place_before)
             if new_scene:
                 pic = await self._scene_picture(conv_id, assistant_msg["id"], reply, settings)
                 if pic:
@@ -1108,7 +1202,7 @@ class ChatEngine:
         pic = await self._scene_picture(conv_id, message_id, msg["content"], self.settings.all(),
                                         msg["meta"].get("scene_picture") if reroll else None, kind="scene")
         if not pic:
-            raise LLMError("The model could not describe this scene. Is LM Studio running?")
+            raise LLMError("The model could not describe this scene. Is the AI engine running?")
         return self.repo.get_message(message_id)
 
     async def _rules_for(self, scenario: dict, query: str, settings: dict, fighting: bool = False) -> tuple[list[dict], list, list]:
@@ -1170,23 +1264,42 @@ class ChatEngine:
         pairs.reverse()
         return count, pairs
 
-    def _quiet_turn(self, conv_id: int, scenario: dict, user_text: str, reply: str, pending: int) -> dict:
-        """No tracker this turn: code moves the clock a little and names the music mood; the tracker reads it later."""
+    def _quiet_turn(self, conv_id: int, pending: int) -> dict:
+        """No tracker this turn: it reads this exchange later."""
         st = self.repo.get_state(conv_id)
         st["untracked"] = pending
+        self.repo.save_state(conv_id, st)
+        return {"state": st, "npcs": self.repo.list_npcs(conv_id), "changes": []}
+
+    def _move_world(self, conv_id: int, scenario: dict, user_text: str, reply: str, message_id: int) -> dict | None:
+        """What code keeps after every reply: the clock and appointments (cards with a calendar), the player's new
+        place (cards with places) and the scene's mood. None when nothing changed."""
+        st = self.repo.get_state(conv_id)
+        before = json.dumps(st, sort_keys=True)
         changes: list[str] = []
+        here = destination(scenario.get("places") or [], user_text)
+        if here and here != st.get("location"):
+            st["location"] = here
+            changes.append(f"Location: {here}")
         cal = scenario.get("calendar") or {}
         if cal.get("enabled") and cal.get("months"):
-            changes = self._move_clock(st, cal, {"minutes_passed": quiet_minutes(user_text, reply), "appointments": []})
-        mood = guess_mood(reply)
+            skipped = user_text.startswith(("\u23f3", "\U0001F6CC"))  # a wait or a rest already moved the clock
+            said = "" if skipped else user_text
+            changes += self._move_clock(st, cal, {
+                "minutes_passed": 0 if skipped else exchange_minutes(user_text, reply),
+                "appointments": worldtime.appointments_in(cal, said, reply, worldtime.clock_of(st))})
+        mood = scene_mood(reply, bool((st.get("fight") or {}).get("active")))
         if mood:
             st["scene_mood"] = mood
+        if json.dumps(st, sort_keys=True) == before:
+            return None
         self.repo.save_state(conv_id, st)
+        self._add_changes(message_id, changes)
         return {"state": st, "npcs": self.repo.list_npcs(conv_id), "changes": changes}
 
     @staticmethod
     def _move_clock(state: dict, cal: dict, updates: dict) -> list[str]:
-        """The tracker's estimate moves the clock (at most 12 hours a turn); appointments get their exact day."""
+        """Move the clock (at most 12 hours a turn); appointments get their exact day."""
         changes = []
         before = worldtime.clock_of(state)
         for ap in updates.get("appointments", []):  # "tomorrow" counts from when it was said, before the clock moves
@@ -1211,26 +1324,28 @@ class ChatEngine:
         await self.memory.add(conv_id, text, kind="exchange", importance=2, message_id=message_id)
 
     async def _analyze(self, conv_id: int, scenario: dict, exchanges: list[tuple[str, str]], message_id: int,
-                       settings: dict, tracker: str = "full") -> dict | None:
+                       settings: dict, tracker: str = "full", only: set | None = None) -> dict | None:
         user_text, reply = exchanges[-1]
         state = self.repo.get_state(conv_id)
         npcs = self.repo.list_npcs(conv_id)
         cal = scenario.get("calendar") or {}
         cal_on = bool(cal.get("enabled") and cal.get("months"))
         tpl = self._status_template(scenario, settings)
-        status_lines = statusbook.tracker_lines(state, tpl, bool(self._fight_rules(scenario))) if tpl else ""
+        fight_rules = self._fight_rules(scenario)
+        events = fight_rules.get("events") if fight_rules else None
+        exp_stats = fight_rules["stats"] if events else None
+        status_lines = statusbook.tracker_lines(state, tpl, bool(fight_rules), bool(events)) if tpl else ""
         res_line = resources.tracker_line(state)
         sys_def = scenario.get("systems") or {}
         sys_line = systems.tracker_line(sys_def, state.get("systems") or {}) if state.get("systems") else ""
         if sys_line:
             res_line = (res_line + "\n" + sys_line).strip()
         prompt = self.prompts.analysis_messages(scenario=scenario, state=state, npcs=npcs, exchanges=exchanges, tracker=tracker,
-                                                calendar=cal if cal_on else None, status_fields=status_lines, resource_line=res_line,
+                                                calendar=cal if cal_on else None, status_fields=status_lines, resource_line=res_line, exp_stats=exp_stats,
                                                 language=scenario.get("language") or settings.get("response_language", "en"))
         try:
-            known = [n["name"] for n in npcs] + [state["player"].get("name") or ""] + [x["name"] for x in state.get("locations", [])]
             schema = analysis_schema(tracker, cal_on, bool(status_lines), bool(resources.tracker_line(state)), bool(sys_line),
-                                     new_names=any(unknown_names(f"{u}\n{r}", known) for u, r in exchanges))
+                                     exp_stats=exp_stats, places=bool(scenario.get("places")), only=only)
             raw = await self.llm.chat(prompt, json_schema=schema, temperature=0.2,
                                       max_tokens=900 if tracker == "full" else 700)  # a cut JSON would lose the whole update
         except LLMError as exc:
@@ -1248,14 +1363,15 @@ class ChatEngine:
                 updates[key] = 0
             updates["inventory_add"] = updates["inventory_remove"] = updates["quests"] = []
             updates["new_locations"] = []
-        if mode == "character":
-            updates["new_npcs"] = []
-        if any(is_trade(u) for u, _ in exchanges):  # the app already moved the money and the items
-            updates["gold_change"] = 0
-            updates["inventory_add"] = updates["inventory_remove"] = []
+        updates["gold_change"] = 0  # money and items: the reply's tags and the buttons, never the tracker
+        updates["inventory_add"] = updates["inventory_remove"] = []
         if mode != "character":
             updates["relationship_changes"] = involved_changes(updates["relationship_changes"], exchanges)
 
+        updates["scene_mood"] = ""  # code names the mood
+        updates["new_npcs"] = []  # code spots new names and offers them (an "Add" button)
+        if scenario.get("places"):
+            updates["location"] = ""  # code moves the player between the card's places
         if cal_on:
             updates["time"] = ""  # the app's clock decides the time of day
             if cal.get("climate", "temperate") != "none":
@@ -1263,22 +1379,23 @@ class ChatEngine:
         new_state, changes = apply_state_updates(state, updates)
         new_state["untracked"] = 0
         if status_lines:
-            changes += statusbook.apply_changes(new_state, tpl, updates.get("status_changes", []))
+            reported = updates.get("status_changes", [])
+            if events:
+                counted = counted_bars(fight_rules, new_state)
+                reported = [c for c in reported if c["field"].strip() not in counted]
+            changes += statusbook.apply_changes(new_state, tpl, reported)
+            cardstats.enforce(scenario, new_state)
         if res_line and not any(resources.is_ability(u) for u, _ in exchanges):
             changes += resources.apply_tracker(new_state, updates.get("resource_changes", []))  # the app counted \u2728 turns
         if sys_line and new_state.get("systems"):
             day = worldtime.day_number(scenario, new_state)
             changes += systems.apply_changes(sys_def, new_state["systems"],
                                              [{**c, "day": day} if c.get("step") else c for c in updates.get("system_changes", [])])
-        if cal_on:
-            changes += self._move_clock(new_state, cal, updates)
+        fought = new_state.pop("fight_seen", False) or (new_state.get("fight") or {}).get("active")
+        if events and not fought:
+            day = self._day(scenario, new_state) if cal_on else None
+            changes += fights.pay_events(fight_rules, new_state, updates["exp_events"], day)
         self.repo.save_state(conv_id, new_state)
-
-        for npc in updates["new_npcs"]:
-            if not self.repo.find_npc(conv_id, npc["name"]):
-                self.repo.add_npc(conv_id, npc["name"], description=npc["description"], personality=npc["personality"],
-                                  appearance=npc.get("appearance"))
-                changes.append(f"New character: {npc['name']}")
 
         max_step = int(settings["relationship_max_step"])
         main = next((n for n in self.repo.list_npcs(conv_id) if n["is_main"]), None)
@@ -1319,7 +1436,7 @@ class ChatEngine:
         if added == 0 and not updates["memories"]:
             await self._remember_exchange(conv_id, user_text, reply, message_id)
 
-        self.repo.update_message_meta(message_id, {"changes": changes})
+        self._add_changes(message_id, changes)
         return {"state": new_state, "npcs": self.repo.list_npcs(conv_id), "changes": changes, "memories_added": added}
 
     async def _maybe_summarize(self, conv_id: int, settings: dict, room: int | None = None) -> str | None:

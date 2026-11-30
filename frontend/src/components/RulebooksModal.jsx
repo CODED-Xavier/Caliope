@@ -28,6 +28,9 @@ function AppliesFields({ applies, words, onApplies, onWords }) {
 
 const KINDS = [["drill", "Drill / study"], ["spar", "Spar / duel"], ["battle", "Long battle"], ["lethal", "Lethal trial / higher tier"]];
 
+// EXP outside fights: the tracker names the event, the app adds the typed amount
+const EVENTS = [["study", "Study (EXP)"], ["training", "Training (EXP)"], ["breakthrough", "Breakthrough (EXP)"]];
+
 /** The rule set's Fight EXP rules as form fields (app/fights.py): text in, numbers out. */
 const fightForm = (cfg) => cfg && cfg.stats ? {
   on: true, stats: cfg.stats.join(", "),
@@ -37,11 +40,14 @@ const fightForm = (cfg) => cfg && cfg.stats ? {
   bonus_min: String(cfg.bonus?.min ?? 7), bonus_exp: String(cfg.bonus?.exp ?? 0),
   streak: (cfg.streak || [1]).join(", "), lost: String(cfg.lost ?? 0.75), second: String(cfg.second ?? 0.5),
   today: cfg.log?.today || "", total: cfg.log?.total || "",
+  events: Object.fromEntries(EVENTS.map(([k]) => [k, String(cfg.events?.[k] || "")])),
 } : { on: false, stats: "", kinds: { drill: "", spar: "", battle: "", lethal: "" }, long_after: "4", links: "", bonus_min: "7",
-      bonus_exp: "0", streak: "1", lost: "0.75", second: "0.5", today: "", total: "" };
+      bonus_exp: "0", streak: "1", lost: "0.75", second: "0.5", today: "", total: "",
+      events: { study: "", training: "", breakthrough: "" } };
 
 const fightRules = (f) => !f.on ? {} : {
   stats: f.stats.split(",").map((x) => x.trim()).filter(Boolean),
+  events: Object.fromEntries(EVENTS.map(([k]) => [k, parseInt(f.events[k], 10) || 0])),
   kinds: Object.fromEntries(KINDS.map(([k]) => [k, (f.kinds[k] || "").split(/[-–,]/).map((x) => parseInt(x, 10))])
     .filter(([, r]) => r.length === 2 && r.every((n) => !isNaN(n)))),
   long_after: parseInt(f.long_after, 10) || 0,
@@ -55,7 +61,7 @@ const fightRules = (f) => !f.on ? {} : {
 function FightExpFields({ form, onChange }) {
   const set = (k, v) => onChange({ ...form, [k]: v });
   const usePreset = async () => {
-    try { const { presets } = await api.fightPresets(); onChange(fightForm(presets[0].rules)); } catch { /* the form stays */ }
+    try { const { presets } = await api.fightPresets(); onChange({ ...fightForm(presets[0].rules), events: form.events }); } catch { /* the form stays */ }
   };
   return (
     <div className="fight-exp">
@@ -90,6 +96,13 @@ function FightExpFields({ form, onChange }) {
               <input className="field" value={form.lost} onChange={(e) => set("lost", e.target.value)} /></label>
             <label className="lbl">Second stat's share (0-1)
               <input className="field" value={form.second} onChange={(e) => set("second", e.target.value)} /></label>
+          </div>
+          <span className="muted small">EXP outside fights (empty = off)</span>
+          <div className="fight-kinds">
+            {EVENTS.map(([k, label]) => (
+              <label key={k} className="lbl">{label}
+                <input className="field" type="number" min="0" value={form.events[k]} onChange={(e) => set("events", { ...form.events, [k]: e.target.value })} /></label>
+            ))}
           </div>
           <div className="row gap wrap">
             <label className="lbl">Sheet field for fights today (optional)
@@ -154,7 +167,7 @@ export default function RulebooksModal({ onClose }) {
   const [books, setBooks] = useState([]);
   const [ocr, setOcr] = useState(true);
   const [error, setError] = useState("");
-  const [system, setSystem] = useState("dnd5e");
+  const [system, setSystem] = useState("other");
   const [name, setName] = useState("");
   const [uploading, setUploading] = useState(false);
   const [q, setQ] = useState("");
@@ -199,7 +212,7 @@ export default function RulebooksModal({ onClose }) {
 
       <div className="card">
         <div className="row gap center wrap">
-          <input className="field grow" placeholder="Name (optional, e.g. D&D SRD 5.2)" value={name} onChange={(e) => setName(e.target.value)} />
+          <input className="field grow" placeholder="Name (optional, e.g. My magic system)" value={name} onChange={(e) => setName(e.target.value)} />
           <select className="field" value={system} onChange={(e) => setSystem(e.target.value)}>
             {Object.entries(SYSTEMS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
@@ -231,7 +244,7 @@ export default function RulebooksModal({ onClose }) {
       </div>
 
       {error && <div className="error-text small">{error}</div>}
-      {books.length === 0 && <div className="muted small">No rulebooks yet. A good start: the free D&D System Reference Document 5.2 (search "SRD 5.2" on dndbeyond.com, it is a PDF under the Creative Commons license).</div>}
+      {books.length === 0 && <div className="muted small">No rulebooks yet. Import the rules your cards play with: a PDF or text file about your magic system or house rules.</div>}
       {books.map((b) => <BookCard key={b.id} book={b} onChanged={load} onDelete={async (id) => { await api.deleteRulebook(id).catch((e) => setError(e.message)); load(); }} />)}
 
       {books.some((b) => b.status === "ready") && (
