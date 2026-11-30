@@ -30,12 +30,12 @@ class CantoTests(unittest.IsolatedAsyncioTestCase):
             await s.cantos.close(cid)            # too short
         await collect(s.engine.send(cid, "I talk to Kael."))
         out = await s.cantos.close(cid)
-        self.assertEqual(out["closed"]["title"], "The Gates of Asterion")
+        self.assertEqual(out["closed"]["title"], "The Crooked Lantern Inn")  # by code: the place
         self.assertEqual([c["label"] for c in out["cantos"]], ["Canto I", "Canto II"])
         await collect(s.engine.send(cid, "Next morning, I train."))
         system = self.llm.stream_calls[-1][0]["content"]
-        self.assertIn("Canto I, The Gates of Asterion: - You: I walk to the gates. → The innkeeper", system)
-        self.assertEqual(sum(1 for m, schema in self.llm.chat_calls if not schema), 1)  # only the title is asked
+        self.assertIn("Canto I, The Crooked Lantern Inn: - You: I walk to the gates. → The innkeeper", system)
+        self.assertEqual(sum(1 for m, schema in self.llm.chat_calls if not schema), 0)  # nothing is asked
         cantos = s.cantos.list(cid)
         self.assertEqual(cantos[1]["messages"], 2)
         # rewinding into Canto I reopens it and drops Canto II

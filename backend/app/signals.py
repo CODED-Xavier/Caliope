@@ -42,6 +42,9 @@ ASK = {
                    r"horas depois|dormi\w*|amanhecer|anoitecer|chov\w*|chuva|neve|tempestade"),
 }
 SAME = {"location": ("new_locations",), "time": ("weather",), "character_notes": ("memories",)}
+CLOCK_WORDS = _words(r"hours? later|next (?:morning|day)|sleeps?|slept|nightfall|dawn|sunrise|sunset|"
+                     r"horas depois|dormi\w*|amanhecer|anoitecer")
+WEATHER_WORDS = _words(r"rain\w*|snow\w*|storm\w*|chov\w*|chuva|neve|tempestade")
 CATCH_UP = 4  # replies the tracker may leave unread before it runs anyway
 PERSON_VERB = (r"(?:says|said|asks|asked|smiles|nods|replies|grins|bows|laughs|speaks|waves|steps|looks|disse|diz|pergunta\w*|"
                r"sorri\w*|acena\w*|responde\w*|ri|olha)")

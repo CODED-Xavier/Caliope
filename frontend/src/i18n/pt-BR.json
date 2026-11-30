@@ -1,7 +1,7 @@
 {
 "exact": {
 "Track by code (lighter)": "Acompanhar por código (mais leve)",
-"The app itself reads what you did to someone (thanked, helped, attacked…), notes your promises and keeps each exchange as a memory. The second AI call runs only for the rest, such as wounds, quests or sheet values.": "O próprio app lê o que você fez a alguém (agradeceu, ajudou, atacou…), anota suas promessas e guarda cada troca como memória. A segunda chamada à IA só acontece para o resto, como ferimentos, missões ou valores da ficha.",
+"The app itself reads what you did to someone (thanked, helped, attacked…), your promises and memories, study and training of a named stat, damage and costs the story gives in numbers, and nightfall or rain. The second AI call runs only for the rest, such as quests or wounds without a number.": "O próprio app lê o que você fez a alguém (agradeceu, ajudou, atacou…), suas promessas e memórias, estudo e treino de um atributo citado, dano e custos que a história dá em números, e anoitecer ou chuva. A segunda chamada à IA só acontece para o resto, como missões ou ferimentos sem número.",
 "Leave it on for speed. Turn it off if attitudes or memories miss too much: the AI reads them again.": "Deixe ligado para ganhar velocidade. Desligue se atitudes ou memórias falharem demais: a IA volta a lê-las.",
 "No extra AI call. It reads free text less well than the AI does.": "Nenhuma chamada extra à IA. Lê texto livre pior que a IA.",
 "Dawn": "Amanhecer",
@@ -1246,6 +1246,8 @@
 "Give the persona a name.": "Dê um nome à persona.",
 "Memory text is too short or already exists.": "O texto da memória é curto demais ou já existe.",
 "NPC needs a name.": "O NPC precisa de um nome.",
+"There is already a character with that name.": "Já existe um personagem com esse nome.",
+"Requests from other web sites are not allowed.": "Pedidos vindos de outros sites não são permitidos.",
 "Only a check from the GM's last reply can be rolled.": "Só um teste da última resposta do mestre pode ser rolado.",
 "Only the last reply can be continued.": "Só a última resposta pode ser continuada.",
 "Only things offered in the GM's last reply can be bought.": "Só coisas oferecidas na última resposta do mestre podem ser compradas.",
@@ -2971,6 +2973,10 @@
 [
 "Weather: {0}",
 "Clima: {0}"
+],
+[
+"Time: {0}",
+"Hora: {0}"
 ],
 [
 "Cannot understand dice expression: {0}",

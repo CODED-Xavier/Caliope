@@ -56,20 +56,20 @@ Regra de todas as etapas: nada específico de um cartão; quando o código não 
 aparece embaixo da resposta e o Desfazer devolve; testes antes e depois.
 
 **Etapa A: consertos**
-- [ ] A1 reenviar cobra a habilidade e guarda a técnica de novo
-- [ ] A2 resumo limpo quando a resposta resumida é apagada
-- [ ] A3 limites nos números das configurações
-- [ ] A4 mensagem clara para nome repetido
-- [ ] A5 aviso usa um nome de verdade, não "The"
-- [ ] A6 recusar pedido de imagem vindo de outro site
-- [ ] A7 recusar `..` no caminho da skill
+- [x] A1 reenviar cobra a habilidade e guarda a técnica de novo
+- [x] A2 resumo limpo quando a resposta resumida é apagada
+- [x] A3 limites nos números das configurações
+- [x] A4 mensagem clara para nome repetido
+- [x] A5 aviso usa um nome de verdade, não "The"
+- [x] A6 recusar pedido de imagem vindo de outro site
+- [x] A7 recusar `..` no caminho da skill
 
 **Etapa B: da IA para o código** (com *Track by code* ligado, que é o padrão)
-- [ ] P1 treino, estudo e avanço: o código reconhece pelo **seu** texto ("I train", "eu estudo") e soma o EXP da tabela
-- [ ] P2 dano, cura e gasto de recurso **com número** na história ("you lose 3 Mana", "você sofre 5 de dano"): o código aplica
-- [ ] P3 hora do dia e clima em cartões sem calendário ("na manhã seguinte", "começa a chover"): o código anota
-- [ ] P4 ficha escrita no chat em linhas "Campo: valor": o código lê; a IA só quando não der
-- [ ] P5 título do Canto feito pelo código (lugar e quem estava), sem chamada
+- [x] P1 treino, estudo e avanço: o código reconhece pelo **seu** texto ("I train", "eu estudo") e soma o EXP da tabela
+- [x] P2 dano, cura e gasto de recurso **com número** na história ("you lose 3 Mana", "você sofre 5 de dano"): o código aplica
+- [x] P3 hora do dia e clima em cartões sem calendário ("na manhã seguinte", "começa a chover"): o código anota
+- [x] P4 ficha **completa** escrita no chat em linhas "Campo: valor": o código lê; qualquer rótulo desconhecido ou campo do cartão faltando continua indo para a IA
+- [x] P5 título do Canto feito pelo código (lugar e quem estava), sem chamada
 
 **Não fazer agora** (precisa de medida com o modelo real ou de uma decisão sua)
 - Trocar missões, lugares novos e dano sem número por etiquetas do Aedo: um modelo 8B esquece etiquetas.
@@ -79,4 +79,16 @@ aparece embaixo da resposta e o Desfazer devolve; testes antes e depois.
 
 ## 5. Resultado
 
-(preenchido no fim da execução)
+Feito na versão **3.15.0**: todos os itens das etapas A e B. Testes: 647 passando, 14 pulados (arquivos de cartão que
+não estão no PC, `reportlab` ausente e um servidor falso que precisa de shell).
+
+**Não verificado:** nada foi jogado no navegador nem com o modelo real. As leituras novas por código só acertam as
+frases que conhecem (em inglês e português); quando não reconhecem, o comportamento é o de antes. Vale jogar alguns
+turnos e olhar as linhas embaixo das respostas ("HP -5", "Time: night"): se alguma estiver errada, **Desfazer** devolve,
+e desligar *Track by code* nas configurações volta ao jeito antigo (P1 a P3).
+
+**Ganho esperado, não medido:** menos turnos com a segunda chamada (cerca de 13 s cada na sua placa), só nos casos
+que o código agora responde. P4 raramente se aplica em cartões com muitos campos. P5 economiza muito pouco.
+
+**Quer o título do Canto escrito pela IA de volta?** É uma troca simples: o título por código (lugar e pessoas) é
+menos bonito.

@@ -40,6 +40,47 @@ The player's answer:
 SHEET_HINT = re.compile(r"(name|nome|origin|department|class|classe|race|ra[cç]a|attribute|atributo|stat|tier|background)\s*[:\-]", re.I)
 
 
+_LINE = re.compile(r"^\s*(?:[-*•]\s*)?\**([^:\n*]{2,30}?)\**\s*:\**\s*(\S.*?)\s*$")
+_LABELS = {"name": ("name", "nome"), "race": ("race", "raça", "raca", "species", "espécie"),
+           "class": ("class", "classe", "department", "departamento", "profession", "profissão"),
+           "background": ("background", "history", "história", "antecedente"),
+           "looks": ("looks", "appearance", "aparência", "aparencia"),
+           "personality": ("personality", "personalidade", "traits"), "gold": ("gold", "ouro", "money", "dinheiro")}
+
+
+def parse_sheet(text: str, status_fields: list[str] | None = None) -> dict | None:
+    """A complete sheet written as "Field: value" lines, read by code. None, so the model reads it, when a line is
+    prose, a label is unknown or a field of the card is missing (the model can work those out from the card)."""
+    lines = [x for x in re.split(r"\n|;", text or "") if x.strip()]
+    found = [_LINE.match(x) for x in lines]
+    if len(found) < 3 or not all(found):
+        return None
+    fields = {f.lower(): f for f in status_fields or []}
+    data: dict = {"gold": -1, "attributes": [], "other": [], "status": []}
+    for m in found:
+        label, value = m.group(1).strip(), m.group(2).strip()
+        low = label.lower()
+        key = next((k for k, names in _LABELS.items() if low in names), "")
+        number = re.fullmatch(r"\d{1,3}", value)
+        listed = re.findall(r"([^\W\d_][^,\d]{0,18}?)\s+(\d{1,3})(?=\s*(?:,|$))", value) if low in ("attributes", "atributos") else []
+        if listed:
+            data["attributes"] += [{"name": n.strip(), "value": int(v)} for n, v in listed]
+            continue
+        if not (key or number or low in fields):
+            return None
+        if low in fields:
+            data["status"].append({"field": fields[low], "value": value})
+        if key == "gold":
+            data["gold"] = as_int(re.sub(r"\D", "", value) or -1, -1)
+        elif key:
+            data[key] = value
+        elif number:
+            data["attributes"].append({"name": label, "value": int(value)})
+    if set(fields.values()) - {x["field"] for x in data["status"]}:
+        return None
+    return data
+
+
 def looks_like_sheet(text: str) -> bool:
     """A message that is (probably) the player's character sheet: several "Field: value" lines, or a long answer
     naming sheet fields."""

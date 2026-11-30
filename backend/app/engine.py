@@ -23,7 +23,7 @@ from . import arsenal, canon, cardstats, combat, fights, guard, loot, npcfill, a
 from .places import destination, find_place, place_picture
 from .shop import find_offers, is_trade
 from . import statusbook
-from .signals import CATCH_UP, exchange_minutes, offer_names, questions
+from .signals import CLOCK_WORDS, WEATHER_WORDS, CATCH_UP, exchange_minutes, offer_names, questions
 from .cards import resolve_features
 from .config import SettingsStore
 from .conversations import ConversationRepository, NotFound
@@ -773,7 +773,8 @@ class ChatEngine:
         fields = statusbook.custom_fields(tpl) if tpl else []
         opening = next((m["content"] for m in self.repo.list_messages(conv_id) if m["role"] == "assistant"), "")
         try:
-            sheet = await sheetchat.read_sheet(self.llm, opening, text, fields, st.get("card_status"))
+            sheet = (sheetchat.parse_sheet(text, fields)  # "Field: value" lines need no model
+                     or await sheetchat.read_sheet(self.llm, opening, text, fields, st.get("card_status")))
         except Exception as exc:  # the sheet stays as it was; the story goes on
             log.warning("Reading the sheet from the chat failed: %s", exc)
             return st, []
@@ -1305,7 +1306,7 @@ class ChatEngine:
             # app/codetrack.py: attitudes, promises and the memory of the exchange need no second call
             by_code = skip_ok and bool(settings.get("tracker_by_code", True))
             if by_code:
-                found = await self._track_by_code(conv_id, scenario, user_msg["content"], reply, assistant_msg["id"])
+                found, answered = await self._track_by_code(conv_id, scenario, user_msg, reply, assistant_msg["id"], tracker, tpl)
                 if found:
                     yield {"type": "state", **found}
             st = self.repo.get_state(conv_id)
@@ -1320,7 +1321,8 @@ class ChatEngine:
                 only = questions(exchanges, [n["name"] for n in npcs], list(st.get("resources") or {}), tpl_fields + sheet,
                                  player=(st.get("player") or {}).get("name", "") if by_code else None)
                 if by_code:
-                    only -= {"memories", "character_notes", "relationship_changes"} | self._never_used(scenario, st, tpl, tracker)
+                    only -= {"memories", "character_notes", "relationship_changes"} | answered
+                    only -= self._never_used(scenario, st, tpl, tracker)
                     run = bool(only)
                 else:
                     run = bool(only) or pending >= CATCH_UP
@@ -1617,8 +1619,62 @@ class ChatEngine:
             out.add("exp_events")
         return out
 
-    async def _track_by_code(self, conv_id: int, scenario: dict, user_text: str, reply: str, message_id: int) -> dict | None:
-        """What code keeps instead of the second call: attitudes, promises, and the exchange as a memory."""
+    def _count_by_code(self, conv_id: int, scenario: dict, user_msg: dict, reply: str, tracker: str,
+                       tpl: str | None) -> tuple[list[str], set]:
+        """Study and training EXP, wounds and pools given in numbers, time and weather (app/codetrack.py).
+        Returns the lines to show and the second call's questions this answered."""
+        user_text = user_msg["content"]
+        state = self.repo.get_state(conv_id)
+        changes: list[str] = []
+        answered: set = set()
+        fight_rules = self._fight_rules(scenario)
+        if fight_rules and fight_rules.get("events"):
+            cal = scenario.get("calendar") or {}
+            day = self._day(scenario, state) if cal.get("enabled") and cal.get("months") else None
+            if state.pop("fight_seen", False) or (state.get("fight") or {}).get("active"):
+                answered.add("exp_events")  # the fight pays its own EXP
+            else:
+                events = codetrack.study_events(user_text, fight_rules["stats"])
+                if events:
+                    answered.add("exp_events")
+                    changes += fights.pay_events(fight_rules, state, events, day)
+        paid = user_msg["meta"].get("skills_used") or resources.is_ability(user_text)
+        hp, pools = codetrack.counted(reply, list(state.get("resources") or {}))
+        if hp and tracker == "full" and scenario.get("mode") != "character":
+            answered.add("hp_change")
+            state, lines = apply_state_updates(state, normalize_updates({"hp_change": hp}))
+            changes += lines
+        if paid:
+            answered.add("resource_changes")  # the app already took the cost
+        elif pools:
+            answered.add("resource_changes")
+            changes += resources.apply_tracker(state, pools)
+        cal = scenario.get("calendar") or {}
+        if not (cal.get("enabled") and cal.get("months")):
+            language = scenario.get("language") or self.settings.get("response_language")
+            when, weather = codetrack.sky(reply, language)
+            if when or weather:
+                said = f"{user_text} {reply}"
+                if when and when != state.get("time"):
+                    state["time"] = when
+                    changes.append(f"Time: {when}")
+                if weather and weather != state.get("weather"):
+                    state["weather"] = weather
+                    changes.append(f"Weather: {weather}")
+                # the other one is only still a question when the words for it are there
+                if when or not CLOCK_WORDS.search(said):
+                    answered.add("time")
+                if weather or not WEATHER_WORDS.search(said):
+                    answered.add("weather")
+        self.repo.save_state(conv_id, state)
+        return changes, answered
+
+    async def _track_by_code(self, conv_id: int, scenario: dict, user_msg: dict, reply: str, message_id: int,
+                             tracker: str, tpl: str | None) -> tuple[dict | None, set]:
+        """What code keeps instead of the second call: attitudes, promises, the exchange as a memory, and what
+        _count_by_code reads. Returns the new state (None: nothing changed) and the questions answered."""
+        user_text = user_msg["content"]
+        counted, answered = self._count_by_code(conv_id, scenario, user_msg, reply, tracker, tpl)
         npcs = [n for n in self.repo.list_npcs(conv_id) if n.get("active", True)]
         names = [n["name"] for n in npcs]
         state = self.repo.get_state(conv_id)
@@ -1629,7 +1685,7 @@ class ChatEngine:
         fighting = bool((state.get("fight") or {}).get("active") or combat.active(scenario, state))
         found, notes = codetrack.read(user_text, names, [n for n in here if n in names], fighting)
         state["untracked"] = 0
-        changes = self._apply_relationships(conv_id, state, found, mode, self.settings.all())
+        changes = counted + self._apply_relationships(conv_id, state, found, mode, self.settings.all())
         for note in notes:
             npc = self.repo.find_npc(conv_id, note["npc"])
             if npc and add_note(self.repo, npc, note["note"]):
@@ -1639,9 +1695,9 @@ class ChatEngine:
         await self.memory.add(conv_id, f"Player: {said} | {truncate(reply.replace(chr(10), ' '), 180)}", kind="exchange",
                               importance=2, message_id=message_id, participants=canon.people_in(f"{user_text} {reply}", names))
         if not changes:
-            return None
+            return None, answered
         self._add_changes(message_id, changes)
-        return {"state": state, "npcs": self.repo.list_npcs(conv_id), "changes": changes}
+        return {"state": state, "npcs": self.repo.list_npcs(conv_id), "changes": changes}, answered
 
     async def _analyze(self, conv_id: int, scenario: dict, exchanges: list[tuple[str, str]], message_id: int,
                        settings: dict, tracker: str = "full", only: set | None = None, remember: bool = True) -> dict | None:

@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.15.0** | Audit 3.14 (docs/AUDITORIA-3.14.md). Fixed: re-sending a message pays a named skill again; undo no longer leaves a removed reply in the story summary; settings keep sane numbers; a repeated character name is explained; fewer wrong “speaks” warnings; two small web and skill-link guards. With *Track by code*: study and training of a named stat, damage and costs given in numbers, nightfall and rain are read by code; a complete sheet in lines and chapter titles need no AI call |
 | **3.14.0** | A chapter's chronicle and the recap are written by code from what was said, like the summary (the model continued the story instead, and an invented chapter stayed in the prompt for good). The AI only names the chapter; the epilogue is still written by the AI |
 | **3.13.0** | The story summary is written by code: one line per round (what you said or did, how the answer began, who was in it), no model call. The model used to continue the story instead of summarizing it, and what it invented came back as if it had happened. Saved games replace their old summary the next time it is updated |
 | **3.12.0** | A shorter story summary: asked for about 150 words (was 230) and capped at 300 tokens (was 500, which it reached), ending at a whole sentence. Less detail about old events, a faster wait after the reply |

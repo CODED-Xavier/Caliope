@@ -109,7 +109,7 @@ and **⤒ Import a card**. The 🏠 button at the top of the left column brings 
    - **Cards with their own sheet** (like Black Sheep's mech): the start screen shows the card's stats (Pilot Level, XP, Credits, Tier, Integrity…) and its **loadout**: one dropdown per slot with the parts from the card's catalogue (cost, weight, modifiers, 🔒 level lock). The app refuses a part that breaks the point budget or the level lock and says why, and works out the totals: points used/budget, the net modifiers (Handling, Melee…), speed from the number of Heavy parts, and derived maximums (Integrity = 20 + 2 × Endurance). In play the same sheet is in the **Sheet** tab, the Aedo sees its real numbers every turn, and XP, damage and credits the story gives are applied by the app (XP raises the level by itself).
    - **Your picture** (optional, next to the name): **📁 From this PC** (or click the picture) or **🔗 Link**. It shows big at the top of your **Sheet** tab (and small beside your messages).
    - **Your skills** (role-play cards): your special abilities, each with a name, what it does and its limits, and a cost if the card has resources (Mana…). The Aedo always sees them and follows what you wrote. In the story, just name one (*"I use my Soul Forge"*): the app pays its cost (or says you are too drained) and tells the Aedo it happens as described. They are in the Sheet tab under **Skills and powers**, with **Use** and **✎ Edit skills**. A card's *Skills* field (Lumencia's) lists them by itself.
-   - Or choose *Let the story ask me* to create your character in the chat. When you answer with your sheet (name, origin, department, attributes…), the app reads it once and fills your **Sheet** tab.
+   - Or choose *Let the story ask me* to create your character in the chat. When you answer with your sheet (name, origin, department, attributes…), the app reads it once and fills your **Sheet** tab (a complete sheet in `Field: value` lines needs no AI call).
    - **✨ Fill the empty fields** suggests a background, looks and personality.
    - **Your world additions**: lore of your own (a great house, a home village, a secret order). It is canon in this game, even where the card says otherwise.
    - **🎭 Personas**: pick one of your saved characters to fill this screen, or **💾 Save as persona** to reuse this one in other games (name, background, looks, personality, world additions, the card's sheet and your skills). On another card, only sheet fields with the same name are filled.
@@ -195,7 +195,7 @@ panel, giving the story the whole window.
 - **Notes**: the pinned memory box (*Remember this*), story facts you fixed, your private notes.
 
 ### Cantos (chapters)
-Journal → **Close this Canto** at a natural break. The app writes a short chronicle from what was said (one line per round; the AI only names the chapter), a divider marks the new Canto in the
+Journal → **Close this Canto** at a natural break. The app writes a short chronicle from what was said (one line per round; the chapter is named after the place and who was in it, and you can rename it), a divider marks the new Canto in the
 chat, and the chronicles of past Cantos stay in what the Aedo always knows. Rewinding into a closed Canto opens it again.
 
 ### Time and the calendar
@@ -499,7 +499,7 @@ Run **`build-exe.bat`** (after Play.bat ran once). It builds the folder `Caliope
 | Rounds kept word for word | How many recent exchanges stay complete |
 | Track the sheet automatically | The tracker after each reply (turn off for speed) |
 | Skip tracking on quiet turns | Faster talk scenes |
-| Track by code (lighter) | The app reads attitudes and promises and keeps the memories; the second AI call only for wounds, quests or sheet values, when the words are about you and the game can use the answer. Off: the AI does them, slower |
+| Track by code (lighter) | The app reads attitudes and promises, keeps the memories, pays study and training of a stat you name (“I train my Body”), applies damage and costs the story gives in numbers (“you take 5 damage”), and notes nightfall or rain on cards without a calendar. The second AI call only for the rest (quests, wounds without a number, sheet values), when the words are about you and the game can use the answer. Off: the AI does them, slower |
 | Summarize old messages | The rolling summary |
 | Scene pictures / Painted by | Pictures for new scenes; Pollinations or PixAI |
 | Narration voice | Piper voice, speed, read every reply |

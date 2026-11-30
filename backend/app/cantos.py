@@ -11,17 +11,13 @@ from __future__ import annotations
 import json
 import re
 
-from . import aedo_desk, codetrack
+from . import aedo_desk, canon, codetrack
 from .conversations import NotFound
 from .db import Database
 from .util import now, truncate
 
 CHRONICLE_CHARS = 1400
 RECAP_CHARS = 900
-TITLE_PROMPT = """Give a title of 2 to 5 words to this chapter of a story, like a chapter in a novel. Only the title.
-
-{chronicle}"""
-
 EPILOGUE_PROMPT = """The story "{title}" has ended. Write its epilogue in {language}, from what really happened below.
 
 1. Two to four paragraphs: what became of {player} and of each important character afterwards, true to their choices.
@@ -62,6 +58,19 @@ class CantoBook:
     def _lines(self, conv_id: int, rows: list[dict], max_chars: int) -> str:
         names = [r["name"] for r in self.db.query("SELECT name FROM npcs WHERE conversation_id = ?", (conv_id,))]
         return codetrack.summary(rows, names, max_chars)
+
+    def _title(self, conv_id: int, first: int) -> str:
+        """Where the chapter ends and who was most in it ("Library · Lyra"); "" when neither is known. The player can
+        rename it."""
+        row = self.db.query_one("SELECT data FROM game_state WHERE conversation_id = ?", (conv_id,))
+        place = str(json.loads(row["data"]).get("location") or "").split(",")[0].strip() if row else ""
+        names = [r["name"] for r in self.db.query("SELECT name FROM npcs WHERE conversation_id = ?", (conv_id,))]
+        seen: dict[str, int] = {}
+        for m in self._told(conv_id, first):
+            for name in canon.people_in(m["content"], names):
+                seen[name] = seen.get(name, 0) + 1
+        who = ", ".join(sorted(seen, key=seen.get, reverse=True)[:2])
+        return " · ".join(x for x in (place, who) if x)
 
     # ------------------------------------------------------------------ cantos
     def current(self, conv_id: int) -> dict:
@@ -104,8 +113,7 @@ class CantoBook:
         if not chronicle:
             raise ValueError("This Canto is too short to close: play a little more first.")
         if not title.strip():
-            title = (await self.llm.chat([{"role": "user", "content": TITLE_PROMPT.format(chronicle=chronicle)}],
-                                         max_tokens=20, temperature=0.6)).strip().split("\n")[0].strip('"*# ')
+            title = self._title(conv_id, canto["first_message_id"])
         self.db.execute("UPDATE cantos SET title = ?, chronicle = ?, last_message_id = ?, closed_at = ? WHERE id = ?",
                         (truncate(title, 80) or f"Canto {roman(canto['number'])}", chronicle, msgs[-1]["id"], now(), canto["id"]))
         self.current(conv_id)  # opens the next one

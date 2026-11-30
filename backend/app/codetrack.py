@@ -62,6 +62,98 @@ def read(text: str, names: list[str], present: list[str], fighting: bool) -> tup
     return list(changes.values()), notes
 
 
+# a plan, a doubt or a "no": not something that happened
+_UNSURE = re.compile(r"n't\b|\b(not|never|if|would|could|might|will|may|should|want\w*|going to|tomorrow|"
+                     r"não|nunca|nem|se (?=eu\b|você\b|ele\b|ela\b)|pode\w*|poderia\w*|vai|vou|irá|quero|queria|amanhã)\b", re.I)
+_SPOKEN = re.compile(r"\"[^\"\n]*\"|“[^”\n]*”|«[^»\n]*»")
+
+
+def _happened(text: str):
+    """Sentences that tell what happened: nothing said aloud, asked, planned or denied."""
+    for m in re.finditer(r"[^.!?\n]+[.!?]*", _SPOKEN.sub(" ", (text or "").replace("*", ""))):
+        sentence = " ".join(m.group(0).split())
+        if sentence and not sentence.endswith("?") and not _UNSURE.search(sentence):
+            yield sentence
+
+
+# EXP outside fights (fights.EVENTS), from the player's own words
+_STUDIES = [
+    ("breakthrough", r"\bi (?:break through|have a breakthrough|reach a breakthrough)\b|\b(?:rompo (?:o|meu) limite|tenho um avanço)\b"),
+    ("training", r"\bi(?:'m| am)? (?:train|practi[cs]e|drill|training|practi[cs]ing|drilling)\b|\b(?:treino|pratico)\b"),
+    ("study", r"\bi(?:'m| am)? (?:study|research|studying|researching)\b|\b(?:estudo|pesquiso)\b"),
+]
+
+
+def study_events(user_text: str, stats: list[str]) -> list[dict]:
+    """[{event, stat}] when you say you trained or studied and name the stat ("I train my Body"). Without a stat
+    named, nothing: the second call still picks one."""
+    if is_gm_message(user_text):
+        return []
+    out = []
+    for sentence in _happened(strip_thoughts(user_text)):
+        event = next((e for e, pattern in _STUDIES if re.search(pattern, sentence, re.I)), "")
+        if event:
+            out += [{"event": event, "stat": s} for s in stats if re.search(rf"(?<!\w){re.escape(s)}(?!\w)", sentence, re.I)][:1]
+    return out[:2]
+
+
+# wounds and pools, only when the story states the number
+_N = r"(\d{1,3})"
+_PTS = r"(?:\s+points?(?:\s+of)?|\s+pontos?(?:\s+de)?)?"
+_HP = r"(?:HP|PV|hit points|health|vida)"
+_HURT = [rf"\byou (?:take|suffer|receive) {_N}{_PTS}(?:\s+\w+)?\s+damage\b", rf"\byou lose {_N}{_PTS}\s+{_HP}(?!\w)",
+         rf"\bvocê (?:sofre|recebe|leva) {_N}{_PTS}(?:\s+de)?\s+dano\b", rf"\bvocê perde {_N}{_PTS}(?:\s+de)?\s+{_HP}(?!\w)"]
+_HEAL = [rf"\byou (?:recover|regain|heal|restore) {_N}{_PTS}\s+{_HP}(?!\w)",
+         rf"\bvocê (?:recupera|cura|restaura) {_N}{_PTS}(?:\s+de)?\s+{_HP}(?!\w)"]
+_SPENT = (r"you (?:spend|lose|use|burn)", r"você (?:gasta|perde|usa|consome)")
+_BACK = (r"you (?:recover|regain|restore|gain)", r"você (?:recupera|restaura|ganha)")
+
+
+def counted(reply: str, pools: list[str]) -> tuple[int, list[dict]]:
+    """(HP change, pool changes) the story states in numbers: "you take 5 damage", "você gasta 3 de Mana"."""
+    hp, changes = 0, []
+    for sentence in _happened(reply):
+        for sign, patterns in ((-1, _HURT), (1, _HEAL)):
+            for pattern in patterns:
+                hp += sum(sign * int(m) for m in re.findall(pattern, sentence, re.I))
+        for pool in pools:
+            if re.fullmatch(_HP, pool, re.I):
+                continue
+            name = re.escape(pool)
+            for sign, (en, pt) in ((-1, _SPENT), (1, _BACK)):
+                found = re.findall(rf"\b{en} {_N}{_PTS}\s+{name}(?!\w)", sentence, re.I)
+                found += re.findall(rf"\b{pt} {_N}{_PTS}(?:\s+de)?\s+{name}(?!\w)", sentence, re.I)
+                changes += [{"resource": pool, "delta": sign * int(n), "reason": ""} for n in found]
+    return hp, changes
+
+
+# time of day and weather on cards without a calendar: (English, Português, what the story says)
+_TIMES = [
+    ("morning", "manhã", r"the next (?:morning|day)\b|morning (?:comes|arrives|breaks)|na manhã seguinte|no dia seguinte|\bamanhece\b"),
+    ("dawn", "amanhecer", r"dawn breaks|\bat sunrise\b|the sun rises|o sol nasce"),
+    ("evening", "fim de tarde", r"the sun (?:sets|begins to set)|\bat sunset\b|dusk falls|o sol se põe|\bentardece\b"),
+    ("night", "noite", r"night falls|\bnightfall\b|later that night|a noite cai|\banoitece\b"),
+]
+_SKIES = [
+    ("rain", "chuva", r"(?:starts|begins) (?:to rain|raining)|rain (?:starts|begins) (?:to fall|falling)|começa a chover"),
+    ("storm", "tempestade", r"a storm (?:breaks|rolls in|hits)|uma tempestade (?:cai|começa|chega|desaba)"),
+    ("snow", "neve", r"(?:starts|begins) (?:to snow|snowing)|snow (?:starts|begins) (?:to fall|falling)|começa a nevar"),
+    ("clear", "céu limpo", r"the rain (?:stops|ends)|the storm (?:passes|ends|clears)|the sky clears|a chuva para|a tempestade passa|"
+                          r"o céu (?:se abre|limpa)"),
+]
+
+
+def sky(reply: str, language: str) -> tuple[str, str]:
+    """(time of day, weather) the story says changed; "" for what it does not say. The last mention wins."""
+    out = ["", ""]
+    for sentence in _happened(reply):
+        for i, table in enumerate((_TIMES, _SKIES)):
+            for english, portuguese, pattern in table:
+                if re.search(pattern, sentence, re.I):
+                    out[i] = portuguese if language == "pt-BR" else english
+    return out[0], out[1]
+
+
 def _first_sentence(text: str) -> str:
     plain = re.sub(r"\[\[[^\]]*\]\]|!\[[^\]]*\]\([^)]*\)", " ", text or "").replace("*", "")
     plain = " ".join(plain.split())
