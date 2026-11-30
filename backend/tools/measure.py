@@ -2,6 +2,8 @@
 
     .venv\\Scripts\\python.exe tools\\measure.py turns --card "Name of the card" [--server "-fa on"] [--turns 6]
     .venv\\Scripts\\python.exe tools\\measure.py canon --card "Name of the card" [--set temperature=0.5]
+    .venv\\Scripts\\python.exe tools\\measure.py second --card "Name of the card" [--turns 12]
+        (how often the second call runs, what it was asked, what it changed, and the Prompt budget of each turn)
 
 Close Calíope first (the model must fit the video card once). Your saves are only read: data/rpg.db is copied to a
 temporary folder and everything happens in the copy. The engine runs on its own port and is stopped at the end.
@@ -11,6 +13,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import logging
 import re
 import shutil
 import sqlite3
@@ -100,6 +103,46 @@ def new_game(s: Services, card: str, args) -> int:
     return conv["id"]
 
 
+SECOND_MOVES = [  # a bit of everything the second call could be asked about
+    "I look around the room and walk to the registration table.",
+    "\"Good morning. My name is {name}, and I'd like to register.\"",
+    "\"Thank you so much for your help.\" I smile at them.",
+    "I head to the library and study there for a while.",
+    "I train my Body in the courtyard until I am tired.",
+    "\"I promise I will help you with that.\"",
+    "I attack the training dummy with my practice sword.",
+    "\"Is there any job or quest I could take?\"",
+    "I cast a small spell to light the way.",
+    "I trip on the stairs and hurt my arm.",
+    "I wait until nightfall and go to my room.",
+    "\"What do you think about all this?\"",
+]
+
+
+def watch_second_call(s: Services) -> list[dict]:
+    """Every second call from now on: what was asked, what came back and what it changed."""
+    calls: list[dict] = []
+    analyze, chat = s.engine._analyze, s.llm.chat
+    raw: list[str] = []
+
+    async def spy_chat(messages, json_schema=None, **kw):
+        out = await chat(messages, json_schema=json_schema, **kw)
+        if json_schema:
+            raw.append(out)
+        return out
+
+    async def spy(conv_id, scenario, exchanges, message_id, settings, tracker="full", only=None, remember=True):
+        raw.clear()
+        t0 = time.time()
+        result = await analyze(conv_id, scenario, exchanges, message_id, settings, tracker, only, remember)
+        calls.append({"asked": sorted(only) if only is not None else ["all"], "seconds": round(time.time() - t0, 1),
+                      "answer": raw[-1] if raw else "", "changes": (result or {}).get("changes", [])})
+        return result
+
+    s.llm.chat, s.engine._analyze = spy_chat, spy
+    return calls
+
+
 async def play(s: Services, conv: int, text: str) -> str:
     reply = ""
     bars = 0
@@ -177,7 +220,25 @@ async def run(args) -> dict:
     out: dict = {"command": command, "turns": []}
     try:
         conv = new_game(s, args.card, args)
-        if args.mode == "turns":
+        if args.mode == "second":
+            calls = watch_second_call(s)
+            await s.engine.warm(conv)
+            for i in range(args.turns):
+                done, started = len(calls), time.time()
+                mark = len(log.read_text("utf-8", "replace"))
+                reply = await play(s, conv, SECOND_MOVES[i % len(SECOND_MOVES)].format(name=args.name))
+                got = calls[done:]
+                last = s.conversations.list_messages(conv)[-1]
+                out["turns"].append({"seconds": round(time.time() - started, 1), "second": got, "reply": reply,
+                                     "changes": last["meta"].get("changes", []), "timings": timings(log, mark)})
+                said = "; ".join(f"asked {c['asked']} -> {c['changes'] or 'nothing'} ({c['seconds']}s)" for c in got)
+                print(f"turn {i + 1}: {said or 'no second call'} | total {out['turns'][-1]['seconds']}s", flush=True)
+            ran = [c for t in out["turns"] for c in t["second"]]
+            useful = [c for c in ran if c["changes"]]
+            out["summary"] = {"turns": args.turns, "ran": len(ran), "changed_something": len(useful),
+                              "seconds_total": round(sum(c["seconds"] for c in ran), 1)}
+            print("second call:", out["summary"])
+        elif args.mode == "turns":
             mark = 0
             await s.engine.warm(conv)
             out["warm"] = timings(log, mark)
@@ -221,8 +282,10 @@ async def run(args) -> dict:
 
 
 def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("mode", choices=["turns", "canon", "bench"])
+    p.add_argument("mode", choices=["turns", "canon", "bench", "second"])
     p.add_argument("--card", required=True)
     p.add_argument("--turns", type=int, default=6)
     p.add_argument("--name", default="Aria")

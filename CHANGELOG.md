@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.19.0** | Measured the second call on the real model (docs/MEDICOES.md); `tools/measure.py second` repeats it |
 | **3.18.0** | Outside fights (Challenging and Dice styles), trying a tier above your own fails: the app decides it before the reply and says so |
 | **3.17.0** | What a level unlocks is used: told to the AI when your message is about that stat, and shown under the reply when you reach it |
 | **3.16.0** | A stat ticked *Changes in play* now moves by the card's small, medium or big step: the second call only names the stat, direction and size, and the app adds it |

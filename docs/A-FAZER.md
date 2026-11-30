@@ -34,7 +34,8 @@ que não agem no jogo.
   círculo). Só as lutas são resolvidas. Precisa de desenho.
 
 ### Deixado de fora na 3.15.0
-- [ ] **Medir primeiro:** quantas vezes a segunda chamada à IA roda e o que ela realmente muda (com a Calíope
+- [x] **Medir primeiro:** quantas vezes a segunda chamada à IA roda e o que ela realmente muda (com a Calíope
+      Feito (3.19.0): 11 de 12 turnos rodaram, 3 mudaram algo, cerca de 10 s por turno. Ver docs/MEDICOES.md.
   fechada, numa cópia de `backend/data/backups`).
 - [ ] Missões, lugares novos e dano ou gasto **sem número** ainda dependem da IA. Etiquetas escritas pelo Aedo
   precisam ser medidas antes: um modelo 8B esquece etiquetas.
