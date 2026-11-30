@@ -254,8 +254,10 @@ def apply_changes(state: dict, template: str, changes: list[dict]) -> list[str]:
     return out
 
 
-def tracker_lines(state: dict, template: str, fights_counted: bool = False, events_counted: bool = False) -> str:
-    fields = custom_fields(template)
+def tracker_lines(state: dict, template: str, fights_counted: bool = False, events_counted: bool = False,
+                  skip: set | None = None) -> str:
+    """`skip`: fields the app keeps by itself, never asked."""
+    fields = [f for f in custom_fields(template) if f not in (skip or set())]
     if not fields:
         return ""
     custom = state.get("card_status") or {}

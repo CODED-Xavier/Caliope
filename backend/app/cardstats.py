@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 
 from . import routes, statusbook
+from .cardextras import floors
 from .statusbook import GRADES
 from .util import as_int, extract_json, truncate
 
@@ -326,6 +327,7 @@ def start_name(scenario: dict) -> str:
 def enforce(scenario: dict, state: dict) -> None:
     """Apply the zero rules to a game's sheet: write the forced values, take out the removed tiers and remember both
     (`sheet_locks`, `sheet_drops`) so nothing writes them again. Worked out anew each time from the sheet itself."""
+    floors(scenario, state)  # app/cardextras.py: what comes with a field that changed
     state.pop("sheet_locks", None)
     state.pop("sheet_drops", None)
     stats, tpl = normalize(scenario.get("card_stats")), statusbook.template_of(scenario)

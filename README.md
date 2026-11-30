@@ -266,6 +266,12 @@ These come from the card's own data (a card exported by Calíope keeps them; the
 - **Per start** (`guide`, `suggestions`, `values`): a Play Guide only you see, replies you can start from, and the sheet's starting values.
 - **A cover** (`cover`) for the card list.
 
+So that code does what is countable and the AI only interprets, a card file may also use:
+- `[if FIELD: word] … [else] … [end]` (also `[if FIELD: >=60]`) in lorebook entries and card instructions: the app sends only what applies to the sheet now.
+- A command with `answer` instead of `prompt`: the app replies by itself, without the AI (`{sheet}`, `{levels}`, `{relationships}`, `{date}`, `{commands}`).
+- `field_rules`: a sheet field that changes once (`start`): the AI is asked about it only while it has not changed and one of the `cues` appears; `min` sets floors for other values once it has.
+- `features.dice: false`: the Aedo is not told to ask for dice rolls.
+
 ### Facts, secrets and the ending
 In the card editor, **Facts, secrets and the ending** (all optional):
 - **Known from the start:** what the player's character already knows. Anything else must be found out in play.

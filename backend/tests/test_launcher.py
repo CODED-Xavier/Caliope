@@ -38,10 +38,10 @@ class BuildCheckTests(unittest.TestCase):
 
     def test_no_node_keeps_old_build(self):
         touch(self.front / "dist" / "index.html", time.time() - 1000)
-        with mock.patch.object(launcher, "find_npm", return_value=None), mock.patch.object(launcher, "say"):
+        with mock.patch.object(launcher, "find_npm", return_value=None), mock.patch.object(launcher, "say"), mock.patch.object(launcher, "failed"):
             self.assertTrue(launcher.build_interface(self.front))
         (self.front / "dist" / "index.html").unlink()
-        with mock.patch.object(launcher, "find_npm", return_value=None), mock.patch.object(launcher, "say"):
+        with mock.patch.object(launcher, "find_npm", return_value=None), mock.patch.object(launcher, "say"), mock.patch.object(launcher, "failed"):
             self.assertFalse(launcher.build_interface(self.front))
 
 

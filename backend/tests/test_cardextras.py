@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from app import cardextras, cardpics, levels, statusbook
+from app import cardextras, cardpics, cardstats, levels, statusbook
 from app.scenarios import normalize_scenario
 from tests.test_core import FakeLLM, make_services
 
@@ -112,6 +112,46 @@ class InGame(unittest.TestCase):
             last = self.s.conversations.list_messages(conv)[-1]
             self.assertEqual("ending" in last["meta"], turn == 5, turn)
         self.assertEqual(last["meta"]["ending"]["epilogue"], "Ada is gone.")
+
+
+class CodeNotModel(unittest.TestCase):
+    CARD = {**CARD, "sheet_template": "Dragon: [Colour]\nMagic: [0-100]", "default_start": {}, "starts": [],
+            "commands": [{"name": "/sheet", "answer": "{sheet}\n[if Magic: >=30]\nSpells for {{user}}.\n[else]\nOnly a spark.\n[end]"}],
+            "field_rules": [{"field": "Dragon", "start": "Unbonded", "cues": ["mark"], "min": {"Magic": 30}}],
+            "lorebook": {"entries": [{"keys": ["magic"], "constant": True,
+                                      "content": "Magic.\n[if Dragon: Gold]\nFire.\n[end]\n[if Dragon: Blue]\nStorm.\n[end]"}]},
+            "features": {"dice": False}}
+
+    def setUp(self):
+        self.llm = FakeLLM()
+        self.s = make_services(self.llm)
+        self.card = self.s.scenarios.create(dict(self.CARD))
+        self.conv = self.s.conversations.create(self.card, player_name="Ada", setup="app",
+                                                card_status={"Dragon": "Unbonded", "Magic": "5"})["id"]
+
+    def test_the_app_answers_without_the_model(self):
+        play(self.s, self.conv, "/sheet")
+        last = self.s.conversations.list_messages(self.conv)[-1]
+        self.assertIn("Dragon: Unbonded", last["content"])
+        self.assertIn("Only a spark.", last["content"])
+        self.assertEqual((self.llm.stream_calls, last["meta"]["app"]), ([], True))
+
+    def test_the_model_only_reads_what_applies(self):
+        card = self.s.conversations.get(self.conv)["scenario"]
+        seen = cardextras.for_sheet(card, {"card_status": {"Dragon": "Gold"}})["lorebook"]["entries"][0]["content"]
+        self.assertEqual(seen, "Magic.\nFire.")
+        play(self.s, self.conv, "I look around.")
+        system = self.llm.stream_calls[-1][0]["content"]
+        self.assertNotIn("which roll to make", system)
+
+    def test_a_field_that_changes_once(self):
+        card, state = self.s.conversations.get(self.conv)["scenario"], self.s.conversations.get_state(self.conv)
+        self.assertEqual(cardextras.not_asked(card, state, [("I walk.", "Ok.")]), {"Dragon"})
+        self.assertEqual(cardextras.not_asked(card, state, [("I wait.", "A mark glows.")]), set())
+        state["card_status"]["Dragon"] = "Gold"
+        cardstats.enforce(card, state)
+        self.assertEqual(state["card_status"]["Magic"], "30")
+        self.assertEqual(cardextras.not_asked(card, state, [("I wait.", "A mark glows.")]), {"Dragon"})
 
 
 class Stats(unittest.TestCase):

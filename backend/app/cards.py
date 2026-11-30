@@ -54,6 +54,8 @@ def normalize_features(raw) -> dict:
             out["panels"] = panels
     if isinstance(raw.get("appearance_hints"), bool):
         out["appearance_hints"] = raw["appearance_hints"]
+    if raw.get("dice") is False:  # a card without dice: the Aedo is not told to ask for rolls
+        out["dice"] = False
     if raw.get("relationships") in ("app", "card"):
         out["relationships"] = raw["relationships"]
     if raw.get("status_by") in ("app", "ai"):

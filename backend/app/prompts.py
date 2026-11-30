@@ -703,7 +703,10 @@ class PromptBuilder:
             sec["intro"] = CHARACTER_INTRO.format(name=main["name"])
         else:
             sec["intro"] = GM_INTRO
-        rules = CORE_RULES + ("" if mode == "character" else "\n" + GM_RULES)
+        gm_rules = GM_RULES
+        if (scenario.get("features") or {}).get("dice") is False:
+            gm_rules = "\n".join(x for x in GM_RULES.split("\n") if " roll" not in x and "dice" not in x)
+        rules = CORE_RULES + ("" if mode == "character" else "\n" + gm_rules)
         length = LENGTH_HINTS.get(settings.get("reply_length", "medium"), LENGTH_HINTS["medium"])
         sec["rules"] = rules + "\n- " + LANGUAGE_DIRECTIVES.get(language, LANGUAGE_DIRECTIVES["en"]) + "\n- " + length
 

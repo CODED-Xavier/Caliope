@@ -35,7 +35,7 @@ from .lorebook import select_entries
 from .compiler import applied as compiled_card
 from .memory import MemoryManager
 from .portraits import process_reply
-from .prompts import PromptBuilder, analysis_schema, reply_token_limit
+from .prompts import PromptBuilder, analysis_schema, reply_token_limit, relationship_label
 from .skills import SkillManager
 from .state import apply_state_updates, normalize_updates
 from .status import split_template
@@ -231,6 +231,11 @@ class ChatEngine:
                 text = rolled.text + note
             meta = None
             if prepare is None:
+                own = cardextras.answered(self.repo.get(conv_id)["scenario"], text)
+                if own:  # a command the app answers by itself: no AI, nothing enters the story
+                    for event in self._app_answer(conv_id, *own):
+                        yield event
+                    return
                 hit = cardextras.command(self.repo.get(conv_id)["scenario"], text,
                                          (self.repo.get_state(conv_id).get("player") or {}).get("name", ""))
                 if hit:  # one of the card's own "/" commands: its prompt is what is sent
@@ -695,7 +700,7 @@ class ChatEngine:
         if extra_user is not None:
             history = [*history, {"role": "user", "content": extra_user, "meta": {}}]
         recent = [m["content"] for m in reversed(history)]
-        card = compiled_card(scenario)  # app/compiler.py: short description + keyword lore
+        card = cardextras.for_sheet(compiled_card(scenario), state)  # short description, lore for this sheet
         lore = select_entries(card.get("lorebook"), recent, int(int(settings["context_window"]) * 0.1))
         said = next((m["content"] for m in reversed(history) if m["role"] == "assistant"), "")[-300:]
         rules, house, rules_now = await self._rules_for(scenario, said, settings,
@@ -1210,7 +1215,7 @@ class ChatEngine:
             hint = appearance_seed(self.rng, scenario.get("species") or [])
 
         recent = [m["content"] for m in reversed(history)]  # newest first, for the lorebook keyword scan
-        card = compiled_card(scenario)
+        card = cardextras.for_sheet(compiled_card(scenario), state)
         lore = select_entries(card.get("lorebook"), recent, int(int(settings["context_window"]) * 0.1))
         rules, house, rules_now = await self._rules_for(scenario, query, settings, fighting=bool((state.get("fight") or {}).get("active")),
                                                         held=combat.held_rules(scenario, state))
@@ -1324,11 +1329,17 @@ class ChatEngine:
             if by_code:
                 pending, exchanges = 0, self._tracking_context(conv_id, 1)[1]
             if skip_ok:
-                tpl_fields = statusbook.custom_fields(tpl) if tpl else []
+                # fields the app keeps (stats that move by steps, fields with their own rule) do not call it
+                kept = ({s["field"] for s in levels.growing(scenario, st, self._fight_rules(scenario))}
+                        | cardextras.not_asked(scenario, st, exchanges))
+                tpl_fields = [f for f in statusbook.custom_fields(tpl) if f not in kept] if tpl else []
                 sheet = [x.get("key", "") for x in (scenario.get("systems") or {}).get("stats", [])]
                 only = questions(exchanges, [n["name"] for n in npcs], list(st.get("resources") or {}), tpl_fields + sheet,
                                  player=(st.get("player") or {}).get("name", "") if by_code else None)
                 growing = levels.growing(scenario, st, self._fight_rules(scenario))
+                # a field whose word just showed up (a bond mark): worth asking even with no other sign
+                if {r["field"] for r in scenario.get("field_rules") or [] if r.get("cues")} - kept:
+                    only |= {"status_changes"}
                 if growing and levels.mentioned(growing, exchanges, (st.get("player") or {}).get("name", "")):
                     only.add("stat_changes")
                 if by_code:
@@ -1587,6 +1598,33 @@ class ChatEngine:
             changes.append(f"Weather: {state['weather']}")
         return changes
 
+    def _app_answer(self, conv_id: int, command: dict, typed: str):
+        scenario, state = self.repo.get(conv_id)["scenario"], self.repo.get_state(conv_id)
+        npcs = self.repo.list_npcs(conv_id)
+        sheet = state.get("card_status") or {}
+        stats = cardstats.normalize(scenario.get("card_stats"))
+        levels_now = []
+        for stat in stats.get("stats", []):
+            if sheet.get(stat["name"]):
+                _, level = levels.level_of(stat, sheet[stat["name"]])
+                if level:
+                    levels_now.append(f"- {stat['name']} {sheet[stat['name']]}: {level['name']}")
+        near = [f"- {n['name']}: {n['relationship']:+d} ({relationship_label(n['relationship'])})"
+                for n in npcs if n.get("met") and n.get("active", True)]
+        filled = {
+            "sheet": "\n".join(f"- {k}: {v}" for k, v in sheet.items()) or "- (empty)",
+            "levels": "\n".join(levels_now) or "- (none)",
+            "relationships": "\n".join(near) or "- nobody yet",
+            "date": state.get("date_label") or state.get("time") or "not set",
+            "commands": "\n".join(f"- {c['name']}: {c['description']}" for c in cardextras.normalize_commands(scenario.get("commands"))),
+        }
+        mine = self.repo.add_message(conv_id, "user", "/" + typed.lstrip("/"), {"command": typed})
+        yield {"type": "user_message", "message": self.repo.get_message(mine["id"])}
+        reply = self.repo.add_message(conv_id, "assistant", cardextras.answer_text(scenario, state, command, filled),
+                                      {"ooc": True, "app": True})
+        yield {"type": "assistant_message", "message": self.repo.get_message(reply["id"])}
+        yield {"type": "done"}
+
     async def _card_ending(self, conv_id: int, scenario: dict) -> dict | None:
         """One of the card's endings: code decides which can be asked about (app/cardextras.py), the model only
         whether each of those has happened."""
@@ -1756,7 +1794,8 @@ class ChatEngine:
         fight_rules = self._fight_rules(scenario)
         events = fight_rules.get("events") if fight_rules else None
         exp_stats = fight_rules["stats"] if events else None
-        status_lines = statusbook.tracker_lines(state, tpl, bool(fight_rules), bool(events)) if tpl else ""
+        kept = {s["field"] for s in levels.growing(scenario, state, fight_rules)} | cardextras.not_asked(scenario, state, exchanges)
+        status_lines = statusbook.tracker_lines(state, tpl, bool(fight_rules), bool(events), skip=kept) if tpl else ""
         res_line = resources.tracker_line(state)
         sys_def = scenario.get("systems") or {}
         sys_line = systems.tracker_line(sys_def, state.get("systems") or {}) if state.get("systems") else ""

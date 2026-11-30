@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.26.0** | Code counts, the AI interprets: lore and instructions follow the sheet, commands the app answers without the AI, fields that change once with floors, cards without dice; the launcher test no longer leaves a false error on the loading screen |
 | **3.25.0** | A card file may add `/` commands, several endings, a Play Guide, suggested replies and sheet values per start, and a cover; mood pictures named by mood are read; stats are asked about only when your message touches them |
 | **3.24.1** | The app's private notes are cut from a reply that copies them |
 | **3.24.0** | The whole character is made before the story starts (every card); the whole Appearance is read; Lumencia's scenes follow the Specialty |

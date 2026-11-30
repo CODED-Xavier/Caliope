@@ -200,7 +200,7 @@ const Message = memo(function Message({ m, npcs, speaker, playerPic, portraitSty
     return (
       <div className={`msg assistant ooc ${hit || ""}`} data-mid={m.id}>
         <div className="msg-body">
-          <div className="tag">{m.meta?.epilogue ? "📜 Epilogue" : "🗨 The Aedo, outside the story"}</div>
+          <div className="tag">{m.meta?.epilogue ? "📜 Epilogue" : m.meta?.app ? "📋 From the app (no AI)" : "🗨 The Aedo, outside the story"}</div>
           <div className="bubble ooc-bubble"><Markdown text={m.content} /></div>
           {actions}
         </div>

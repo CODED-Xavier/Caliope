@@ -125,8 +125,17 @@ def sheet_fields(state: dict) -> dict[str, str]:
     return {str(k).strip().lower(): str(v) for k, v in out.items() if v not in (None, "")}
 
 
+_COMPARE = re.compile(r"^\s*(>=|<=)\s*(\d+)\s*$")  # "[if Bond Resonance: >=60]"
+
+
 def _holds(negated, names: str, words: str, fields: dict) -> bool:
     asked = [n.strip().lower() for n in names.split(",")]
+    compare = _COMPARE.match(words)
+    if compare:
+        number = re.search(r"-?\d+", fields.get(asked[0], ""))
+        least = compare[1] == ">="
+        found = bool(number) and (int(number[0]) >= int(compare[2]) if least else int(number[0]) <= int(compare[2]))
+        return found != bool(negated)
     values = " \n ".join(fields.values() if "any" in asked else (fields.get(n, "") for n in asked))
     found = any(re.search(rf"\b{re.escape(w.strip())}", values, re.I) for w in words.split("|") if w.strip())
     return found != bool(negated)

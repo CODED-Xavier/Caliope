@@ -18,7 +18,7 @@ from .cards import KINDS, default_kind, normalize_features
 from .compiler import normalize_compiled
 from .db import Database
 from .portraits import normalize_portraits  # noqa: F401  (kept here for older imports)
-from .cardextras import normalize_commands, normalize_endings, picture
+from .cardextras import normalize_commands, normalize_endings, normalize_field_rules, picture
 from .routes import normalize_default, normalize_starts
 from .scene import GOAL_CHARS, normalize_schedule
 from .places import normalize_places
@@ -210,6 +210,7 @@ def normalize_scenario(raw: dict, default_mode: str = "gm_world") -> dict:
         "pictures_folder": truncate(re.sub(r'[<>:"/\\|?*]+', "", str(raw.get("pictures_folder") or "")).strip(" ."), 60),
         "player": raw.get("player") if isinstance(raw.get("player"), dict) else {},
         "commands": normalize_commands(raw.get("commands")),  # app/cardextras.py
+        "field_rules": normalize_field_rules(raw.get("field_rules")),
         "endings": normalize_endings(raw.get("endings")),
         "cover": picture(raw.get("cover")),
         "npcs": npcs,

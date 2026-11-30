@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import re
 
-from .routes import starts_of
+from .routes import branch, starts_of
 from .util import as_int, truncate
 
 RARITIES = ("N", "R", "SR", "SSR")
@@ -40,11 +40,12 @@ def normalize_commands(raw) -> list[dict]:
         if not isinstance(c, dict):
             continue
         name = "/" + str(c.get("name") or "").strip().lstrip("/").lower()
-        prompt = _text(c.get("prompt"), 1000)
-        if not _NAME.match(name) or name in seen or not prompt:
+        prompt, answer = _text(c.get("prompt"), 1000), _text(c.get("answer"), 4000)
+        if not _NAME.match(name) or name in seen or not (prompt or answer):
             continue
         seen.add(name)
-        out.append({"name": name, "description": _text(c.get("description"), 100), "prompt": prompt})
+        out.append({"name": name, "description": _text(c.get("description"), 100), "prompt": prompt,
+                    **({"answer": answer} if answer else {})})
         if len(out) == MOST_COMMANDS:
             break
     return out
@@ -102,7 +103,7 @@ def command(scenario: dict, text: str, player: str = "") -> tuple[str, str] | No
         return None
     head, _, rest = typed.partition(" ")
     found = next((c for c in normalize_commands(scenario.get("commands")) if c["name"] == head.lower()), None)
-    if not found:
+    if not found or not found["prompt"] or found.get("answer"):
         return None
     prompt = found["prompt"].replace("{{user}}", player or "the player").replace("{{char}}", scenario.get("name") or "")
     more = rest.strip()
@@ -110,6 +111,89 @@ def command(scenario: dict, text: str, player: str = "") -> tuple[str, str] | No
     if ooc:
         return "/" + ooc.group(1) + (f"\nThe player adds: {more}" if more else ""), typed
     return prompt + (f"\n{more}" if more else ""), typed
+
+
+def answered(scenario: dict, text: str) -> tuple[dict, str] | None:
+    """(the command, what was typed) when it is one the app answers by itself, without the AI."""
+    typed = (text or "").strip()
+    head = typed.partition(" ")[0].lower()
+    found = next((c for c in normalize_commands(scenario.get("commands")) if c["name"] == head and c.get("answer")), None)
+    return (found, typed) if found else None
+
+
+def answer_text(scenario: dict, state: dict, command_: dict, filled: dict[str, str]) -> str:
+    """The card's own answer, with the sheet's conditions resolved and {sheet}, {date}… filled by the app."""
+    text = branch(command_["answer"], state)
+    for key, value in filled.items():
+        text = text.replace("{" + key + "}", value)
+    return text.replace("{{user}}", (state.get("player") or {}).get("name") or "you").strip()
+
+
+# ------------------------------------------------------------------ the card's text for this sheet
+_MARKED = re.compile(r"^\s*\[(?:if |one of\])", re.I | re.M)
+
+
+def for_sheet(card: dict, state: dict) -> dict:
+    """The card as this sheet reads it: "[if FIELD: word] … [end]" blocks in the lorebook and the card's
+    instructions are resolved by code, so the model only gets what applies now (app/routes.py)."""
+    info, book = card.get("information") or {}, card.get("lorebook") or {}
+    entries = book.get("entries") or []
+    texts = [str(info.get("system_prompt") or ""), *(str(e.get("content") or "") for e in entries)]
+    if not any(_MARKED.search(t) for t in texts):
+        return card
+    kept = []
+    for e in entries:
+        content = str(e.get("content") or "")
+        if _MARKED.search(content):
+            e = {**e, "content": branch(content, state)}
+        if e.get("content"):
+            kept.append(e)
+    system = str(info.get("system_prompt") or "")
+    if _MARKED.search(system):
+        info = {**info, "system_prompt": branch(system, state)}
+    return {**card, "information": info, "lorebook": {**book, "entries": kept}}
+
+
+# ------------------------------------------------------------------ fields that change once
+def normalize_field_rules(raw) -> list[dict]:
+    """{"field", "start", "cues": [...], "min": {other field: number}}: a field that leaves `start` once."""
+    out = []
+    for r in raw if isinstance(raw, list) else []:
+        if not isinstance(r, dict) or not str(r.get("field") or "").strip() or not str(r.get("start") or "").strip():
+            continue
+        least = r.get("min") if isinstance(r.get("min"), dict) else {}
+        out.append({"field": _text(r["field"], 60), "start": _text(r["start"], 60), "cues": _cues(r.get("cues")),
+                    "min": {_text(k, 60): as_int(v) for k, v in list(least.items())[:12]}})
+        if len(out) == 8:
+            break
+    return out
+
+
+def settled(rule: dict, sheet: dict) -> bool:
+    value = str(sheet.get(rule["field"]) or "").strip().lower()
+    return bool(value) and value != rule["start"].lower()
+
+
+def floors(scenario: dict, state: dict) -> None:
+    """Once a field has changed, the numbers the card says come with it are at least that much."""
+    sheet = state.get("card_status")
+    if not sheet:
+        return
+    for rule in normalize_field_rules(scenario.get("field_rules")):
+        if not settled(rule, sheet):
+            continue
+        for name, least in rule["min"].items():
+            number = re.match(r"\s*(-?\d+)\s*$", str(sheet.get(name) or ""))
+            if number and int(number[1]) < least:
+                sheet[name] = str(least)
+
+
+def not_asked(scenario: dict, state: dict, exchanges: list[tuple[str, str]]) -> set[str]:
+    """Fields with a rule that the second call must not be asked about now: already changed, or no word of it."""
+    text = "\n".join(f"{u}\n{r}" for u, r in exchanges).lower()
+    sheet = state.get("card_status") or {}
+    return {r["field"] for r in normalize_field_rules(scenario.get("field_rules"))
+            if settled(r, sheet) or (r["cues"] and not any(re.search(rf"(?<!\w){re.escape(c)}", text) for c in r["cues"]))}
 
 
 # ------------------------------------------------------------------ the start's own values
