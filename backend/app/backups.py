@@ -118,6 +118,10 @@ def pack_card(data: dict, name: str, roots: dict[str, Path], cache_dir: Path) ->
                 m["url"] = pack(m.get("url") or "")
         for place in data.get("places") or []:
             place["picture"] = pack(place.get("picture") or "")
+        for ending in data.get("endings") or []:
+            ending["picture"] = pack(ending.get("picture") or "")
+        if data.get("cover"):
+            data["cover"] = pack(data["cover"])
         z.writestr("card.json", json.dumps({"caliope": CALIOPE_VERSION, "name": name, "data": data}, ensure_ascii=False, indent=1))
     return buf.getvalue()
 
@@ -169,7 +173,10 @@ def unpack_card(raw: bytes, dest: Path, url_base: str) -> tuple[str, dict]:
             for m in pt.get("moods") or []:
                 if isinstance(m, dict):
                     m["url"] = unpack(m.get("url") or "")
-        for place in data.get("places") if isinstance(data.get("places"), list) else []:
-            if isinstance(place, dict):
-                place["picture"] = unpack(place.get("picture") or "")
+        for key in ("places", "endings"):
+            for item in data.get(key) if isinstance(data.get(key), list) else []:
+                if isinstance(item, dict):
+                    item["picture"] = unpack(item.get("picture") or "")
+        if data.get("cover"):
+            data["cover"] = unpack(str(data["cover"]))
         return str(meta.get("name") or data.get("name") or "Imported card"), data

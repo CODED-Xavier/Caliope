@@ -260,7 +260,7 @@ what fits your character. In a scene, each mark on its own line:
 A ready example is `card/cenas_lumencia.txt`.
 
 ### What a card file may add
-These come from the card's own data (a card exported by Calíope keeps them; the editor does not edit them yet):
+These come from the card's own data and are edited in the card editor under **Commands, endings and cover** and, for each start, under **Scenes and routes**:
 - **`/` commands** (`commands`): type `/` in the chat to see them. A prompt written as `[OOC: …]` is answered outside the story.
 - **Endings** (`endings`): name, rarity, from which turn, condition, epilogue, hint, picture. Every 5th turn the app first checks by itself what it can (turn, sheet values `needs`, `affinity`, words in the story `cues`) and only then asks the AI whether it happened; a yes needs a quote from the story.
 - **Per start** (`guide`, `suggestions`, `values`): a Play Guide only you see, replies you can start from, and the sheet's starting values.
@@ -271,6 +271,7 @@ So that code does what is countable and the AI only interprets, a card file may 
 - A command with `answer` instead of `prompt`: the app replies by itself, without the AI (`{sheet}`, `{levels}`, `{relationships}`, `{date}`, `{commands}`).
 - `field_rules`: a sheet field that changes once (`start`): the AI is asked about it only while it has not changed and one of the `cues` appears; `min` sets floors for other values once it has.
 - `features.dice: false`: the Aedo is not told to ask for dice rolls.
+- With the calendar on, `[if date: Monday]` or `[if date: morning]` works too (a weekly timetable). `field_rules` and `features.dice` are only in the card file.
 
 ### Facts, secrets and the ending
 In the card editor, **Facts, secrets and the ending** (all optional):

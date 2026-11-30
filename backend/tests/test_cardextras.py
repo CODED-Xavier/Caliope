@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from app import cardextras, cardpics, cardstats, levels, statusbook
+from app import backups, cardextras, cardpics, cardstats, levels, statusbook
 from app.scenarios import normalize_scenario
 from tests.test_core import FakeLLM, make_services
 
@@ -167,6 +167,18 @@ class Stats(unittest.TestCase):
         self.assertEqual(asked("I go sparring."), ["Strength (STR)"])
         self.assertEqual(asked("A dragon is my equal."), ["Bond"])
         self.assertEqual(asked("I drink tea.", "Recruits are sparring and dueling dragons."), [])
+
+
+class Package(unittest.TestCase):
+    def test_the_card_file_takes_its_cover_and_ending_pictures_along(self):
+        png = bytes([137]) + b"PNG" + bytes([13, 10, 26, 10]) + b"0" * 32
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "a.png").write_bytes(png)
+            data = {"cover": "/api/uploads/a.png", "endings": [{"name": "E", "picture": "/api/uploads/a.png"}]}
+            raw = backups.pack_card(data, "C", {"/api/uploads/": Path(tmp)}, Path(tmp))
+            _, got = backups.unpack_card(raw, Path(tmp) / "out", "/api/cardpics/1/imported")
+        self.assertTrue(got["cover"].startswith("/api/cardpics/1/imported/"))
+        self.assertEqual(got["endings"][0]["picture"], got["cover"])
 
 
 class Pictures(unittest.TestCase):

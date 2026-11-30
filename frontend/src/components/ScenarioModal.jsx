@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ask } from "../dialogs.jsx";
+import CardPlayEditor from "./CardPlayEditor.jsx";
 import { CharacterPreview, FillCharacters, PicturesFolder, PlacesEditor, StartsEditor } from "./CardExtras.jsx";
 import Modal from "./Modal.jsx";
 import SheetPicker from "./SheetPicker.jsx";
@@ -459,6 +460,11 @@ function Editor({ initial, id, onCancel, onSaved, dirtyRef }) {
         <summary>Scenes and routes</summary>
         <StartsEditor starts={d.starts} npcs={d.npcs} onChange={(v) => set("starts", v)}
           defaultStart={d.default_start} onDefault={(v) => set("default_start", v)} />
+      </details>
+
+      <details className="card-section">
+        <summary>Commands, endings and cover</summary>
+        <CardPlayEditor card={d} set={set} />
       </details>
 
       <details className="card-section">

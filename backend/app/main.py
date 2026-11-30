@@ -320,6 +320,9 @@ async def try_systems(scenario_id: int, body: dict[str, Any] = Body(default={}))
 @app.put("/api/scenarios/{scenario_id}")
 async def update_scenario(scenario_id: int, data: dict[str, Any] = Body(...)):
     before = svc().scenarios.get(scenario_id)
+    # the app names the card's picture folder by itself: an editor opened before that must not blank it
+    if before and not str(data.get("pictures_folder") or "").strip():
+        data = {**data, "pictures_folder": before["data"].get("pictures_folder", "")}
     scenario = svc().scenarios.update(scenario_id, data)
     if not scenario:
         raise NotFound(f"Scenario {scenario_id} not found")

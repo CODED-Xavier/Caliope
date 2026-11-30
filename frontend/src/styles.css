@@ -877,3 +877,4 @@ span.pill { display: inline-flex; align-items: center; }
 .ending-text { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 6px; }
 .rarity { font-size: 11px; font-weight: 700; border: 1px solid currentColor; border-radius: 6px; padding: 0 6px; }
 .rarity-N { color: #7aa2d6; } .rarity-R { color: #d0a24a; } .rarity-SR { color: #3fb59a; } .rarity-SSR { color: #a98ee8; }
+.pick-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }

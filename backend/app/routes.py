@@ -122,6 +122,7 @@ def sheet_fields(state: dict) -> dict[str, str]:
     out["skills"] = ", ".join(str(x) for x in player.get("skills") or [])
     out.update(state.get("card_status") or {})
     out.update((state.get("systems") or {}).get("values") or {})
+    out["date"] = state.get("date_label")  # "[if date: Monday]", "[if date: morning]" with the app's calendar
     return {str(k).strip().lower(): str(v) for k, v in out.items() if v not in (None, "")}
 
 

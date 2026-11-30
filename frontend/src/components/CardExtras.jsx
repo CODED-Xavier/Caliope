@@ -82,6 +82,13 @@ const namesText = (list) => (list || []).join(", ");
 const parseNames = (t) => trimmed(t.split(","));
 const scenesText = (list) => (list || []).join("\n\n---\n\n");
 const parseScenes = (t) => trimmed(t.split(SCENE_SPLIT));
+const linesText = (list) => (list || []).join("\n");
+const parseLines = (t) => trimmed(t.split("\n"));
+const valuesText = (map) => Object.entries(map || {}).map(([k, v]) => `${k}: ${v}`).join("\n");
+const parseValues = (t) => Object.fromEntries(t.split("\n").map((line) => {
+  const at = line.indexOf(":");
+  return at > 0 ? [line.slice(0, at).trim(), line.slice(at + 1).trim()] : null;
+}).filter((x) => x && x[0] && x[1]));
 
 /** The parts a start can have besides its name and opening: framing, characters known from the beginning, fixed scenes. */
 function StartFields({ s, names, set, listId }) {
@@ -98,6 +105,12 @@ function StartFields({ s, names, set, listId }) {
       <DraftField multiline className="field" rows={5} value={s.scenes || []} format={scenesText} parse={parseScenes}
         onChange={(v) => set("scenes", v)}
         placeholder={"The welcoming ceremony: …\n\n---\n\nThe first night in the dormitory: …"} />
+      <label className="lbl">Play Guide <span className="muted tiny">(only you see it, under the opening)</span></label>
+      <textarea className="field" rows={3} value={s.guide || ""} onChange={(e) => set("guide", e.target.value)} />
+      <label className="lbl">Suggested first replies <span className="muted tiny">(one per line, up to 4)</span></label>
+      <DraftField multiline className="field" rows={3} value={s.suggestions || []} format={linesText} parse={parseLines} onChange={(v) => set("suggestions", v)} />
+      <label className="lbl">Sheet values at the start <span className="muted tiny">(one per line: Field: value)</span></label>
+      <DraftField multiline className="field" rows={4} value={s.values || {}} format={valuesText} parse={parseValues} onChange={(v) => set("values", v)} />
     </>
   );
 }

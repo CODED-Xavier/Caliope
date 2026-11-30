@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import re
 
+from .appearance import appearance_line
 from . import canon, reputation, worldtime
 from .places import GOING, destination, find_place
 from .util import as_int, estimate_tokens, truncate
@@ -381,6 +382,9 @@ def apply_schedule(present: dict, due: list[str], at: list[str]) -> dict:
 
 
 # ------------------------------------------------------------------ the prompt
+LOOKS_CHARS = 170
+
+
 def block(here: list[dict], rep_log: list[dict], lore: list[dict]) -> str:
     """"## In the scene": attitude by level, the last thing between you, and a short profile for those the model has
     not been told about (not in the fixed part, and no lorebook entry of theirs this turn)."""
@@ -395,6 +399,9 @@ def block(here: list[dict], rep_log: list[dict], lore: list[dict]) -> str:
         last = next((e for e in reversed(rep_log or []) if str(e.get("npc", "")).lower() == npc["name"].lower()), None)
         if last:
             line += f" Last between you: {reputation.event_label(last.get('event', ''))}."
+        looks = appearance_line(npc.get("appearance") or {})
+        if looks:  # short and never cut: a small model invents the clothes it is not told
+            line += f" Looks (keep exactly): {truncate(looks, LOOKS_CHARS)}."
         if npc.get("stranger"):  # brought by the schedule, never met
             line += " You do not know each other yet."
         if npc.get("goal"):
