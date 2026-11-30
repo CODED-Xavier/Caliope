@@ -54,7 +54,7 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
     async def test_signal_runs_at_once(self):
         llm = FakeLLM()
         s = make_services(llm)
-        s.settings.update({"tracker_skip": True})
+        s.settings.update({"tracker_skip": True, "tracker_by_code": False})
         cid = new_game(s)
         llm.reply = "The merchant takes your gold and hands you the map."
         calls = len(llm.chat_calls)

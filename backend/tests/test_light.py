@@ -43,7 +43,7 @@ class InTheGame(unittest.IsolatedAsyncioTestCase):
     def game(self, **settings):
         s = make_services()
         s.settings.update({"tracker_skip": True, "auto_summary": False, **settings})
-        data = {"name": "Light", "mode": "gm_world", "features": {"tracker": "lite"},
+        data = {"name": "Light", "mode": "gm_world", "features": {"tracker": "full"},
                 "npcs": [{"name": "Lyra"}, {"name": "Wren"}], "opening_message": "Lyra smiles."}
         return s, s.conversations.create(s.scenarios.create(data))["id"]
 

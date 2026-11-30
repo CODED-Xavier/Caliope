@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.11.0** | With *Track by code*, the second AI call runs only when its answer can change something: nothing the app would throw away, and wounds, study and sheet values only when the words are about you ("students study" no longer counts). The status block the model gets no longer repeats the time and relationships, nor unknown values (about 150 to 70 tokens on one saved game) |
 | **3.10.0** | Lighter turns: the story is read ahead once per reply (it was twice); when the window is tight the summary folds two rounds at a time instead of one every reply; with *Track by code* (new, on) the app reads attitudes and promises and keeps each exchange as a memory, and the second AI call runs only for the rest. It reads free text less well than the AI |
 | **3.9.0** | Smaller prompt (M9): with the scene director on, lore about a character is sent only while they are there or you name them, and no looks are invented for a newcomer while someone is there; when the recent story would not fit, this turn's extras give way first (extra lore, older memories, notes, rulebook passages). Measured on one saved game: history 6, 4, 3, 3 messages (was 4, 1, 1, 1) and 75 to 88 s of prompt reading per turn (was 105 to 108) |
 | **3.8.0** | Reply guard (M8): a warning under the reply when someone you took out of the scene speaks, or when the story says you cast a power that is not on your sheet (besides wrong day, wrong amounts, hidden characters and family ties). Nothing is cut |

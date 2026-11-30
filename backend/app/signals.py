@@ -30,8 +30,10 @@ ASK = {
         r"desculp\w*|concord\w*|discord\w*|recus\w*|insult\w*|zomb\w*|ment[ei]\w*|amea[çc]\w*|atac\w*|roub\w*|tra[ií]\w*|ignor\w*"),
     "character_notes": _words(r"promis\w*|swear\w*|vow\w*|owe[sd]?|debt|secret\w*|deal|grudge|never forgive|"
                               r"promet\w*|juro|jura\w*|devo|deve[ms]?|d[íi]vida|segredo\w*|acordo|rancor"),
-    "exp_events": _words(r"stud\w*|read\w*|lesson\w*|lecture\w*|research\w*|train\w*|practi[cs]\w*|drill\w*|meditat\w*|"
-                         r"breakthrough|estud\w*|li[çc][ãa]o|aula\w*|pesquis\w*|trein\w*|pratic\w*|medit\w*|avan[çc]o"),
+    # "students" and "ready" are not study
+    "exp_events": _words(r"study|studies|studied|studying|read|reads|reading|lesson\w*|lecture\w*|research\w*|train\w*|"
+                         r"practi[cs]\w*|drill\w*|meditat\w*|breakthrough|estud(?:o|a|ei|ar|ando|ou)|li[çc][ãa]o|aula\w*|"
+                         r"pesquis\w*|trein\w*|pratic\w*|medit\w*|avan[çc]o"),
     "status_changes": _words(r"rank\w*|tier|grade\w*|promot\w*|title|affiliation|join(?:s|ed)?|exp|points?|"
                              r"posto|n[íi]vel|grau|promov\w*|t[íi]tulo|filia[çc][ãa]o|pontos?"),
     "resource_changes": _words(r"cast\w*|spell\w*|power\w*|channel\w*|conjur\w*|feiti[çc]\w*|magia|poder\w*"),
@@ -50,10 +52,25 @@ COMMON = STOPWORDS | {"not", "yes", "now", "then", "still", "just", "even", "onl
                       "ainda", "depois", "antes", "aqui", "ali", "talvez", "senhor", "senhora", "deus"}
 
 
+# these change the player's sheet: only what the player did, or what the story says about them
+SHEET = {"hp_change", "exp_events", "status_changes", "system_changes", "resource_changes"}
+
+
+def _about_you(exchanges: list[tuple[str, str]], player: str) -> str:
+    names = [w for w in player.split() if len(w) > 2]
+    who = re.compile(r"\b(?:you|your|yours|você|seu|sua" + "".join("|" + re.escape(n) for n in names) + r")\b", re.I)
+    parts = []
+    for user, reply in exchanges:
+        parts.append(user)
+        parts += [s for s in re.split(r"(?<=[.!?])\s+|\n+", reply) if who.search(s)]
+    return "\n".join(parts)
+
+
 def questions(exchanges: list[tuple[str, str]], known: list[str], resources: list[str] | None = None,
-              fields: list[str] | None = None) -> set[str]:
+              fields: list[str] | None = None, player: str | None = None) -> set[str]:
     """The tracker questions these exchanges raise ({} = nothing to ask: skip the call).
-    `known`: character names; `resources` and `fields`: pools and sheet fields whose mention matters."""
+    `known`: character names; `resources` and `fields`: pools and sheet fields whose mention matters.
+    `player` (given: stricter): sheet questions only count what the player did or what is said about them."""
     text = "\n".join(f"{u}\n{r}" for u, r in exchanges)
     low = text.lower()
     out = {key for key, words in ASK.items() if words.search(text)}
@@ -61,6 +78,14 @@ def questions(exchanges: list[tuple[str, str]], known: list[str], resources: lis
         out.add("resource_changes")
     if fields and any(re.search(rf"\b{re.escape(f.lower())}\b", low) for f in fields):
         out |= {"status_changes", "system_changes"}
+    if player is not None:
+        mine = _about_you(exchanges, player)
+        sure = {key for key in SHEET if key in ASK and ASK[key].search(mine)}
+        if resources and any(re.search(rf"\b{re.escape(r.lower())}\b", mine.lower()) for r in resources):
+            sure.add("resource_changes")
+        if fields and any(re.search(rf"\b{re.escape(f.lower())}\b", mine.lower()) for f in fields):
+            sure |= {"status_changes", "system_changes"}
+        out = (out - SHEET) | sure
     here = any(re.search(rf"\b{re.escape(w)}\b", low) for n in known for w in n.lower().split() if len(w) > 2)
     if not here:  # nobody the player knows is in the scene: no one to change their mind
         out.discard("relationship_changes")

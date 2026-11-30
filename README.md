@@ -499,7 +499,7 @@ Run **`build-exe.bat`** (after Play.bat ran once). It builds the folder `Caliope
 | Rounds kept word for word | How many recent exchanges stay complete |
 | Track the sheet automatically | The tracker after each reply (turn off for speed) |
 | Skip tracking on quiet turns | Faster talk scenes |
-| Track by code (lighter) | The app reads attitudes and promises and keeps the memories; the second AI call only for wounds, quests, sheet values… Off: the AI does them, slower |
+| Track by code (lighter) | The app reads attitudes and promises and keeps the memories; the second AI call only for wounds, quests or sheet values, when the words are about you and the game can use the answer. Off: the AI does them, slower |
 | Summarize old messages | The rolling summary |
 | Scene pictures / Painted by | Pictures for new scenes; Pollinations or PixAI |
 | Narration voice | Piper voice, speed, read every reply |

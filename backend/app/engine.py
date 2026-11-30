@@ -1292,9 +1292,10 @@ class ChatEngine:
             if skip_ok:
                 tpl_fields = statusbook.custom_fields(tpl) if tpl else []
                 sheet = [x.get("key", "") for x in (scenario.get("systems") or {}).get("stats", [])]
-                only = questions(exchanges, [n["name"] for n in npcs], list(st.get("resources") or {}), tpl_fields + sheet)
+                only = questions(exchanges, [n["name"] for n in npcs], list(st.get("resources") or {}), tpl_fields + sheet,
+                                 player=(st.get("player") or {}).get("name", "") if by_code else None)
                 if by_code:
-                    only -= {"memories", "character_notes", "relationship_changes"}
+                    only -= {"memories", "character_notes", "relationship_changes"} | self._never_used(scenario, st, tpl, tracker)
                     run = bool(only)
                 else:
                     run = bool(only) or pending >= CATCH_UP
@@ -1568,6 +1569,28 @@ class ChatEngine:
         if found:
             self.repo.save_state(conv_id, state)  # the reputation log (repeats count less)
         return changes
+
+    def _never_used(self, scenario: dict, state: dict, tpl: str | None, tracker: str) -> set:
+        """Questions whose answer _analyze would throw away for this game: never worth a call."""
+        out: set = set()
+        if tracker != "full" or scenario.get("mode") == "character":
+            out |= {"hp_change", "quests", "new_locations"}
+        cal = scenario.get("calendar") or {}
+        if cal.get("enabled") and cal.get("months"):
+            out.add("time")
+            if cal.get("climate", "temperate") != "none":
+                out.add("weather")
+        if scenario.get("places"):
+            out.add("location")
+        if not (tpl and statusbook.custom_fields(tpl)):
+            out.add("status_changes")
+        if not state.get("systems"):
+            out.add("system_changes")
+        if not state.get("resources"):
+            out.add("resource_changes")
+        if not (self._fight_rules(scenario) or {}).get("events"):
+            out.add("exp_events")
+        return out
 
     async def _track_by_code(self, conv_id: int, scenario: dict, user_text: str, reply: str, message_id: int) -> dict | None:
         """What code keeps instead of the second call: attitudes, promises, and the exchange as a memory."""

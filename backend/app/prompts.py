@@ -292,6 +292,21 @@ def lore_for_scene(entries: list[dict], names: list[str], here: set, said: str) 
     return [e for e in entries if wanted(e)]
 
 
+def compact_status(text: str, relationships: bool, clock: bool) -> str:
+    """The status block as the model gets it: nothing another block already says, and no unknown values.
+    `relationships`: the "In the scene" block carries them; `clock`: the date block does."""
+    out = []
+    for line in (text or "").splitlines():
+        if relationships and line.startswith("Relationships:"):
+            continue
+        if clock and line.startswith("Location:") and "Time:" in line:
+            continue
+        parts = [p for p in line.split(" | ") if not re.search(r":\s*(?:\?|unknown)\s*$|^\s*\?", p)]
+        if parts or not line:
+            out.append(" | ".join(parts))
+    return "\n".join(out)
+
+
 def fit_lore(entries: list[dict], token_budget: int) -> list[dict]:
     """Keep the lorebook entries that came up, in the order given, while they fit the token budget.
     A first entry bigger than the whole budget is shortened from its end (a copy: the card is not changed)."""
@@ -456,6 +471,9 @@ class PromptBuilder:
                 appearance_hint = ""
         # This turn's notes, by name. VOLATILE_ORDER decides where each goes: what rarely changes first, so the
         # engine keeps what it read ahead (engine.warm) and only reads from the first thing that changed.
+        if app_status:
+            app_status = compact_status(app_status, relationships=present is not None,
+                                        clock=bool((scenario.get("calendar") or {}).get("enabled")))
         notes: dict[str, str] = self._card_volatile(scenario, fit_lore(lore[1], int(ctx * 0.10)), status_due, macro, app_status)
         res_notes = resource_notes(state, state.get("abilities") or [])
         if res_notes:
