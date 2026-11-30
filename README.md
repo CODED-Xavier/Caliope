@@ -8,7 +8,7 @@ Inside Calíope:
 - the chapters of a story are **Cantos**
 - the AI that helps you write stories and cards is **the Muse**
 
-Current version: **3.15.2**. What each version brought: [CHANGELOG.md](CHANGELOG.md).
+Current version: **3.16.0**. What each version brought: [CHANGELOG.md](CHANGELOG.md).
 
 **Beta testers:** start with [BETA-TESTERS.md](BETA-TESTERS.md): install, update, play and report bugs.
 
@@ -405,6 +405,11 @@ levels (a prompt and what they unlock), the value assumed for a character who on
 it. **Zero rules** describe rare exceptions ("if Martial is 0, Magic becomes 20 and these stats are locked").
 Importing a card reads what its text spells out clearly. **🔍 Read from the card** does the same for a card you already
 have, and **✨ Fill the gaps with AI** writes only empty boxes. Nothing is kept until you save the card. Up to 30 stats.
+
+**Stats that change in play.** Tick **Changes in play by these steps** on a stat (off by default). When an exchange names it
+about you, the second AI call says only which stat, up or down, and small, medium or big; the app adds that step: to a
+number inside its limits, or as EXP on a ladder's `Grade [EXP/100]` bar (a loss never drops a grade). Once per stat and
+direction per story day. Stats paid by Fight EXP rules and stats locked by a zero rule are left alone.
 
 **The sheet is picked from these lists**, on the start screen and in the Sheet tab. A sheet field with a stat's name
 becomes a list, and ladders without a field of their own go into the field named like their group (`Tier` for group

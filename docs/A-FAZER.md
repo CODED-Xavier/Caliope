@@ -24,7 +24,8 @@ que não agem no jogo.
 - [x] Corrigir o topo de `docs/M6-DESIGN.md`. Feito (3.15.2).
 
 ### M6: o que o desenho prevê e o jogo não usa
-- [ ] Passos pequeno / médio / grande de cada atributo: guardados no cartão, nenhum código os usa. A ideia era a IA
+- [x] Passos pequeno / médio / grande de cada atributo: guardados no cartão, nenhum código os usa. A ideia era a IA
+      Feito (3.16.0): marque **Muda no jogo** no atributo; a IA diz só o tamanho, o app soma.
   dizer só o tamanho e o código somar. Precisa de desenho: a peça 3 deixou "regras novas de EXP" de fora.
 - [ ] "O que o nível libera" (*unlocks*) de cada nível: guardado, nunca usado no jogo.
 - [ ] Fora de luta, o código ainda não decide se uma ação dá certo (por exemplo, lançar uma magia acima do seu

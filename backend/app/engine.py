@@ -19,7 +19,7 @@ from typing import AsyncIterator
 
 from .appearance import appearance_line, appearance_seed
 from .checks import find_checks
-from . import arsenal, canon, cardstats, combat, fights, guard, loot, npcfill, aedo_desk, reputation, resources, routes, runtime, sheetchat, systems
+from . import arsenal, canon, cardstats, combat, fights, guard, levels, loot, npcfill, aedo_desk, reputation, resources, routes, runtime, sheetchat, systems
 from .places import destination, find_place, place_picture
 from .shop import find_offers, is_trade
 from . import statusbook
@@ -1145,6 +1145,7 @@ class ChatEngine:
                 skip = set(fight_rules["stats"]) | {v for v in fight_rules["log"].values() if v}
             if events:
                 skip |= counted_bars(fight_rules, st)
+            skip |= {s["field"] for s in levels.growing(scenario, st, fight_rules)}  # these move by steps only
             statusbook.harvest(st, tpl, extra.pop("status"), skip)
             cardstats.enforce(scenario, st)  # a zero the story only now wrote
             self.repo.save_state(conv_id, st)
@@ -1320,6 +1321,9 @@ class ChatEngine:
                 sheet = [x.get("key", "") for x in (scenario.get("systems") or {}).get("stats", [])]
                 only = questions(exchanges, [n["name"] for n in npcs], list(st.get("resources") or {}), tpl_fields + sheet,
                                  player=(st.get("player") or {}).get("name", "") if by_code else None)
+                growing = levels.growing(scenario, st, self._fight_rules(scenario))
+                if growing and levels.mentioned(growing, exchanges, (st.get("player") or {}).get("name", "")):
+                    only.add("stat_changes")
                 if by_code:
                     only -= {"memories", "character_notes", "relationship_changes"} | answered
                     only -= self._never_used(scenario, st, tpl, tracker)
@@ -1716,12 +1720,13 @@ class ChatEngine:
         sys_line = systems.tracker_line(sys_def, state.get("systems") or {}) if state.get("systems") else ""
         if sys_line:
             res_line = (res_line + "\n" + sys_line).strip()
-        prompt = self.prompts.analysis_messages(scenario=scenario, state=state, npcs=npcs, exchanges=exchanges, tracker=tracker,
+        grow = levels.growing(scenario, state, fight_rules) if only is None or "stat_changes" in only else []
+        prompt = self.prompts.analysis_messages(grow_line=levels.question(grow) if grow else "", scenario=scenario, state=state, npcs=npcs, exchanges=exchanges, tracker=tracker,
                                                 calendar=cal if cal_on else None, status_fields=status_lines, resource_line=res_line, exp_stats=exp_stats,
                                                 language=scenario.get("language") or settings.get("response_language", "en"))
         try:
             schema = analysis_schema(tracker, cal_on, bool(status_lines), bool(resources.tracker_line(state)), bool(sys_line),
-                                     exp_stats=exp_stats, places=bool(scenario.get("places")), only=only)
+                                     exp_stats=exp_stats, places=bool(scenario.get("places")), only=only, grow_stats=grow)
             raw = await self.llm.chat(prompt, json_schema=schema, temperature=0.2,
                                       max_tokens=900 if tracker == "full" else 700)  # a cut JSON would lose the whole update
         except LLMError as exc:
@@ -1759,6 +1764,8 @@ class ChatEngine:
             if events:
                 counted = counted_bars(fight_rules, new_state)
                 reported = [c for c in reported if c["field"].strip() not in counted]
+            stepped = {s["field"] for s in levels.growing(scenario, new_state, fight_rules)}
+            reported = [c for c in reported if c["field"].strip() not in stepped]
             changes += statusbook.apply_changes(new_state, tpl, reported)
             cardstats.enforce(scenario, new_state)
         if res_line and not any(resources.is_ability(u) for u, _ in exchanges):
@@ -1768,6 +1775,9 @@ class ChatEngine:
             changes += systems.apply_changes(sys_def, new_state["systems"],
                                              [{**c, "day": day} if c.get("step") else c for c in updates.get("system_changes", [])])
         fought = new_state.pop("fight_seen", False) or (new_state.get("fight") or {}).get("active")
+        if grow:
+            day = self._day(scenario, new_state) if cal_on else None
+            changes += levels.apply(scenario, new_state, data.get("stat_changes"), fight_rules, day)
         if events and not fought:
             day = self._day(scenario, new_state) if cal_on else None
             changes += fights.pay_events(fight_rules, new_state, updates["exp_events"], day)

@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.16.0** | A stat ticked *Changes in play* now moves by the card's small, medium or big step: the second call only names the stat, direction and size, and the app adds it |
 | **3.15.2** | Docs: the top of docs/M6-DESIGN.md says piece 3 is built |
 | **3.15.1** | Docs: the M7 design is back in docs/M7-DESIGN.md, marked as built; the owner's to-do list is in docs/A-FAZER.md |
 | **3.15.0** | Audit 3.14 (docs/AUDITORIA-3.14.md). Fixed: re-sending a message pays a named skill again; undo no longer leaves a removed reply in the story summary; settings keep sane numbers; a repeated character name is explained; fewer wrong “speaks” warnings; two small web and skill-link guards. With *Track by code*: study and training of a named stat, damage and costs given in numbers, nightfall and rain are read by code; a complete sheet in lines and chapter titles need no AI call |

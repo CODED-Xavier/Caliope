@@ -59,7 +59,8 @@ def _stat(raw: dict) -> dict:
                  "icon": raw.get("icon") if raw.get("icon") in ICONS else "",
                  "color": str(raw.get("color")) if re.fullmatch(r"#[0-9a-fA-F]{6}", str(raw.get("color"))) else "",
                  "description": truncate(str(raw.get("description") or "").strip(), 1000),
-                 "group": _s(raw.get("group"), 20)}
+                 "group": _s(raw.get("group"), 20),
+                 "grows": bool(raw.get("grows"))}  # moves in play by its steps (app/levels.py)
     change = raw.get("change") if isinstance(raw.get("change"), dict) else {}
     out["change"] = {k: max(0, min(LIMIT, _int(change.get(k), d))) for k, d in SIZES.items()}
     if kind == "number":

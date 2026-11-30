@@ -7,7 +7,7 @@ import { patchStats } from "./cardStatsValue.js";
 // the same fixed set as app/cardstats.py: nothing is downloaded
 const ICONS = ["❤", "★", "⚔", "🛡", "✨", "🔥", "💧", "⚡", "🍃", "☀", "🌙", "👁", "🧠", "💪", "🏃", "🤝", "👑", "🐉", "💰", "📖"];
 const NEW_STAT = { name: "", kind: "number", icon: "", color: "", description: "", group: "", min: 0, max: 100, default: 0, unit: "",
-  rungs: [], change: { small: 2, medium: 5, big: 10 }, levels: [], per_tier: {}, starts: [] };
+  rungs: [], change: { small: 2, medium: 5, big: 10 }, grows: false, levels: [], per_tier: {}, starts: [] };
 
 // lists are typed as comma lines and kept as text until the card is saved (the server splits them)
 const line = (v) => (Array.isArray(v) ? v.join(", ") : v || "");
@@ -62,6 +62,10 @@ function Stat({ stat, starts, onChange, onRemove }) {
             <Box label="Unit" value={stat.unit} onChange={(v) => set("unit", v)} placeholder="%" maxLength={10} />
           </div>
         )}
+        <label className="row gap center small">
+          <input type="checkbox" checked={!!stat.grows} onChange={(e) => set("grows", e.target.checked)} />
+          Changes in play by these steps
+        </label>
         <div className="row gap wrap">
           {[["small", "Small change"], ["medium", "Medium change"], ["big", "Big change"]].map(([k, label]) => (
             <Box key={k} label={label} type="number" value={stat.change?.[k]} onChange={(v) => set("change", { ...stat.change, [k]: v })} />

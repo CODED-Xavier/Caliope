@@ -775,7 +775,8 @@ class PromptBuilder:
     # ----------------------------------------------------- analysis / summarizing
     def analysis_messages(self, *, scenario: dict, state: dict, npcs: list[dict], exchanges: list[tuple[str, str]],
                           tracker: str = "full", calendar: dict | None = None, status_fields: str = "",
-                          resource_line: str = "", language: str = "en", exp_stats: list | None = None) -> list[dict]:
+                          resource_line: str = "", language: str = "en", exp_stats: list | None = None,
+                          grow_line: str = "") -> list[dict]:
         """Ask the model what changed in the latest exchange(s). `lite` skips HP, gold, items and quests.
 
         The instructions are short and the same every turn of a game (the engine reuses them); what changes goes in
@@ -817,7 +818,7 @@ class PromptBuilder:
         heard = " ".join(f"{u} {r}" for u, r in exchanges).lower()
         named = [n["name"] for n in npcs if any(w in heard for w in n["name"].lower().split() if len(w) > 2)]
         now.append("Known characters here: " + (", ".join(named[:12]) or "none") + ".")
-        now += [x for x in (status_fields, resource_line) if x]
+        now += [x for x in (status_fields, resource_line, grow_line) if x]
         speaker = "CHARACTER" if mode == "character" else "GAME MASTER"
         parts = []
         for i, (user_text, reply) in enumerate(exchanges, 1):
@@ -878,14 +879,15 @@ def _bounded(schema: dict, key: str = "") -> dict:
         out["properties"] = {k: _bounded(v, k) for k, v in out.get("properties", {}).items()}
     elif out.get("type") == "array":
         out["items"] = _bounded(out["items"], key)
-        out["maxItems"] = _MAX_ITEMS.get(key, 4)
+        out["maxItems"] = _MAX_ITEMS.get(key, out.get("maxItems", 4))
     elif out.get("type") == "string" and "enum" not in out:
         out["maxLength"] = _MAX_CHARS.get(key, 40)
     return out
 
 
 def analysis_schema(tracker: str, calendar: bool = False, status: bool = False, resources: bool = False,
-                    systems: bool = False, exp_stats: list | None = None, places: bool = False, only: set | None = None) -> dict:
+                    systems: bool = False, exp_stats: list | None = None, places: bool = False, only: set | None = None,
+                    grow_stats: list | None = None) -> dict:
     """`only`: the questions to ask this time (None = all). What code keeps is never asked."""
     shape = _analysis_shape(tracker, calendar, status, resources, systems)
     if exp_stats:  # EXP outside fights (app/fights.py): the model picks from lists, never a number
@@ -894,6 +896,10 @@ def analysis_schema(tracker: str, calendar: bool = False, status: bool = False, 
                 "required": ["event", "stat"]}
         shape = {**shape, "properties": {**shape["properties"], "exp_events": {"type": "array", "items": item}},
                  "required": [*shape["required"], "exp_events"]}
+    if grow_stats:  # app/levels.py: stat, direction and size from lists; the app adds the step
+        from .levels import schema as stat_schema
+        shape = {**shape, "properties": {**shape["properties"], "stat_changes": stat_schema(grow_stats)},
+                 "required": [*shape["required"], "stat_changes"]}
     gone = {"scene_mood", "gold_change", "inventory_add", "inventory_remove", "new_npcs"} | ({"location"} if places else set())
     if only is not None:
         gone |= set(shape["properties"]) - only
