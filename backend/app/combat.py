@@ -443,19 +443,9 @@ OVERALL = {"equal": "Blows are traded and contested.",
 
 def level_text(stat: dict, value: str) -> str:
     """The prompt of the level this value is in ('' when the card wrote none)."""
-    def at(x) -> int | None:
-        if stat["kind"] == "number":
-            m = re.search(r"-?\d+", str(x))
-            return int(m.group(0)) if m else None
-        return next((i for i, r in enumerate(stat["rungs"]) if r.lower() == str(x).lower()), None)
-
-    here = at(value)
-    for lv in stat.get("levels", []):
-        low = at(lv["from"] or lv["name"])
-        high = at(lv["to"]) if lv["to"] else low
-        if here is not None and low is not None and high is not None and low <= here <= high:
-            return lv["prompt"]
-    return ""
+    from .levels import level_of  # levels reads this module's player_values
+    _, lv = level_of(stat, value)
+    return lv["prompt"] if lv else ""
 
 
 def _level_lines(by_name: dict, rows: dict, key: str, values: dict, who: str) -> list[str]:

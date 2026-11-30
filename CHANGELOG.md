@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.17.0** | What a level unlocks is used: told to the AI when your message is about that stat, and shown under the reply when you reach it |
 | **3.16.0** | A stat ticked *Changes in play* now moves by the card's small, medium or big step: the second call only names the stat, direction and size, and the app adds it |
 | **3.15.2** | Docs: the top of docs/M6-DESIGN.md says piece 3 is built |
 | **3.15.1** | Docs: the M7 design is back in docs/M7-DESIGN.md, marked as built; the owner's to-do list is in docs/A-FAZER.md |

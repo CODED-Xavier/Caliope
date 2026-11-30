@@ -27,7 +27,8 @@ que não agem no jogo.
 - [x] Passos pequeno / médio / grande de cada atributo: guardados no cartão, nenhum código os usa. A ideia era a IA
       Feito (3.16.0): marque **Muda no jogo** no atributo; a IA diz só o tamanho, o app soma.
   dizer só o tamanho e o código somar. Precisa de desenho: a peça 3 deixou "regras novas de EXP" de fora.
-- [ ] "O que o nível libera" (*unlocks*) de cada nível: guardado, nunca usado no jogo.
+- [x] "O que o nível libera" (*unlocks*) de cada nível: guardado, nunca usado no jogo.
+      Feito (3.17.0): vai para a IA quando a mensagem fala do atributo, e aparece ao subir de nível.
 - [ ] Fora de luta, o código ainda não decide se uma ação dá certo (por exemplo, lançar uma magia acima do seu
   círculo). Só as lutas são resolvidas. Precisa de desenho.
 

@@ -1183,6 +1183,7 @@ class ChatEngine:
         conv = self.repo.get(conv_id)
         scenario = conv["scenario"]
         state = self.repo.get_state(conv_id)
+        sheet_before = {"card_status": dict(state.get("card_status") or {})}  # to show what this turn unlocks
         npcs = self.repo.list_npcs(conv_id)
         history = aedo_desk.without_ooc(self.repo.list_messages(conv_id, after_id=conv["summary_upto"]))
         previous_assistant = next((m for m in reversed(history[:-1]) if m["role"] == "assistant"), None)
@@ -1383,6 +1384,12 @@ class ChatEngine:
                             self.repo.update_message_meta(assistant_msg["id"], {"kept_picture": kept["id"]})
                     yield {"type": "scene_picture", "message_id": assistant_msg["id"], "picture": pic}
                     yield {"type": "message_updated", "message": self.repo.get_message(assistant_msg["id"])}
+
+        opened = levels.unlocked(scenario, sheet_before, self.repo.get_state(conv_id))  # a level reached this turn
+        if opened:
+            self._add_changes(assistant_msg["id"], opened)
+            yield {"type": "state", "state": self.repo.get_state(conv_id), "npcs": self.repo.list_npcs(conv_id), "changes": opened}
+            yield {"type": "message_updated", "message": self.repo.get_message(assistant_msg["id"])}
 
         if tpl:  # the status block for this reply, filled by the app after the tracker ran
             block = statusbook.render(tpl, self.repo.get_state(conv_id), self.repo.list_npcs(conv_id))

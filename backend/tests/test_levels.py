@@ -67,6 +67,32 @@ class Growing(unittest.TestCase):
         self.assertEqual(shape["properties"]["stat_changes"]["items"]["properties"]["stat"]["enum"], ["Renown", "Body"])
 
 
+def ranked():
+    stats = [{"name": "Magic tier", "group": "tier", "kind": "ladder", "rungs": ["1-Circle", "2-Circle", "3-Circle"],
+              "levels": [{"name": "1-Circle", "unlocks": "sparks and light"}, {"name": "2-Circle", "unlocks": "fire bolts"}]},
+             {"name": "Body", "kind": "ladder", "rungs": ["D-", "D", "D+"],
+              "levels": [{"name": "Weak", "from": "D-", "to": "D", "unlocks": "a long run"},
+                         {"name": "Fit", "from": "D+", "unlocks": "a wall climb"}]}]
+    return {"card_stats": {"stats": stats}}
+
+
+class Unlocks(unittest.TestCase):
+    state = {"card_status": {"Magic tier": "2-Circle", "Body": "D [10/100]"}}
+
+    def test_told_only_when_the_message_is_about_the_stat(self):
+        self.assertEqual(levels.unlocks_block(ranked(), self.state, "I wave"), "")
+        self.assertIn("Magic tier 2-Circle: fire bolts", levels.unlocks_block(ranked(), self.state, "I cast at the door"))
+        block = levels.unlocks_block(ranked(), self.state, "I test my body")
+        self.assertIn("Body D: a long run", block)
+        self.assertNotIn("fire bolts", block)
+
+    def test_a_new_level_is_shown_once(self):
+        after = {"card_status": {"Magic tier": "2-Circle", "Body": "D+ [0/100]"}}
+        self.assertEqual(levels.unlocked(ranked(), self.state, after), ["Unlocked (Body D+): a wall climb"])
+        self.assertEqual(levels.unlocked(ranked(), after, after), [])
+        self.assertEqual(levels.unlocked(ranked(), {"card_status": {}}, after), [])  # a sheet just filled unlocks nothing
+
+
 class InPlay(unittest.IsolatedAsyncioTestCase):
     async def test_a_step_the_model_names_is_added_by_the_app(self):
         s = make_services()
