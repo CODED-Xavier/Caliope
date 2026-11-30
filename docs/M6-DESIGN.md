@@ -1,7 +1,7 @@
 # M6: levels decide what you can do (design)
 
 Status: approved. Piece 1 is built; its stats live in their own field, `card_stats` (app/cardstats.py), instead of the
-`systems` list named in the build plan. Piece 2 is built (a game's sheet is picked from them). Piece 3 is not built.
+`systems` list named in the build plan. Piece 2 is built (a game's sheet is picked from them). Piece 3 is designed and approved (last section), not built.
 
 ## Why
 Today the AI decides whether an action works and how big a gap in power is. On cards that have levels, code should
@@ -196,3 +196,127 @@ and `Unholy` ladders: they would appear under `Tier`; remove them if Divinity sh
 ### Done when
 - Lumencia's start screen picks attributes, grades and tiers from lists; a card without stats looks as before.
 - With a zero rule, the zero side stays locked through creation, tracker turns and fights.
+
+## Piece 3: code measures the fight (approved by the owner, not built)
+
+**Goal:** before the AI narrates, code compares the two fighters, applies the Combat Spectrums and states the result.
+Fights are harder to win, take more turns and hits are harder to land, while the player still chooses every action.
+
+**Not wanted:** code deciding the whole fight; play that hangs on dice; a mana bar to manage; numbers or boxes in the
+story text; anything about one card in the code; any change for a card without stats.
+
+### Approaches
+| What code decides | Trade-off |
+|---|---|
+| Every blow | the AI cannot cheat, but the player loses control mid-fight |
+| **The gap, and whether the player's hit can land (chosen)** | the rules hold and the player keeps choosing |
+| The whole fight at the start | predictable; ideas during the fight barely count |
+
+| How a hit is made hard | Trade-off |
+|---|---|
+| Only tell the AI | free, but the 8B model lets hits through |
+| Dice on every attack (kept as a second style) | firm, but luck can spoil the roleplay |
+| **An opening to build, no dice (chosen)** | firm and rewards tactics; code only sees marks and words, and it can feel predictable |
+| Opening plus one die on the decisive hit | some suspense, but a built-up hit can still fizzle |
+
+Mana: **by the player's words, with strain** (chosen), rather than a mana bar or leaving mana out.
+Screen: **side panel only** (chosen), rather than lines in the chat or nothing shown.
+
+### Combat styles (owner)
+The card editor sets the style a new game starts with; a switch in the game's side panel changes it at any time, from
+the next turn on (a game keeps its own copy of the card, so the switch lives in the game).
+
+| Style | What code does |
+|---|---|
+| Free (default) | nothing new: today's behaviour |
+| Challenging | gap, minimum exchanges, opening, strain |
+| Dice | gap, minimum exchanges, strain; each attack is rolled instead of building an opening |
+
+### Who fights
+- With a style other than Free, a message that attacks and names a character starts the fight, before the reply.
+  It needs no Fight EXP rules. The Aedo's `[[fight: …]]` tag still works. One opponent at a time (the first named).
+- The panel can change the opponent, correct their values, or end the fight (for a wrong detection).
+- The opponent's values: read from their description (a rung name of the card's tier ladders, e.g. "Expert (Mid)",
+  "4-Circle"); missing grades come from the stat's `per_tier`, which is used for nothing else. Nothing found: that
+  part counts as equal, and the panel says "unknown". The game remembers the values.
+
+### The comparison (formula)
+Three axes: **Strength, Speed, Durability**. The card's Combat area lists each axis's sources; a source is a grade
+stat, plus optionally a tier stat and a talent stat (for Strength: Body with Sword and Martial; Mana with Magic tier
+and Magic). Each fighter uses their best source for the axis; a magic attack uses the player's magic source for
+Strength.
+
+`gap = grade steps of difference + half the tier steps of difference`, plus 1 for a talent difference of 4 or more
+(each part signed in favour of the fighter who has more).
+
+| gap | Level | Opening needed | Minimum exchanges |
+|---|---|---|---|
+| under 1 | Equal | 1 | 3 |
+| 1 to under 3 | Advantage | 3 | 3 |
+| 3 to under 6 | Far above (only a technique or trick counts) | 5 | 5 |
+| 6 or more | Absolute | never opens | none |
+
+On Lumencia's `per_tier`: one Circle is Advantage; a sword realm or three Circles is Far above; two realms is
+Absolute. A well-trained lower tier can outdo a higher one, since the trained grade weighs most.
+The **largest** gap against the player sets the opening and the minimum. A gap in the player's favour counts as Equal
+for those, and the AI is told the player has the edge.
+
+### A turn
+| The player's message | Opening | Strain |
+|---|---|---|
+| a direct attack | +1 (nothing when Far above) | |
+| a technique in [brackets] or a trick (feint, distract, terrain; words listed on the card) | +2 | |
+| "all out" words added to a counting attack | +1 more | +1 |
+| "holding back" words | as above, but the hit is lighter | -1 |
+| no attack (defend, talk, move) | unchanged | |
+
+- Opening reached: this hit lands, and the opening goes back to 0. Not reached: the opponent blocks or dodges.
+- 3 strain: tiredness (the card's word for it, e.g. Ether Burn). All of the player's grades drop one step for the rest
+  of the fight, once. Strain ends with the fight.
+- **The opponent's** blows: code does not decide whether they hit. It tells the AI how bad they would be, from
+  Durability.
+- The fight cannot end before the minimum: the Aedo's end tag is ignored, unless the player stops, flees or yields, or
+  ends it in the panel. Fights that go quiet still fade out as today.
+- **Absolute:** the player endures, flees, changes the situation or uses Override.
+- **Override:** a `[Override: …]` that asks for the hit makes this turn's attack land, whatever the gap. An evolution
+  by Override changes the sheet as today and counts from the next turn. A merely narrated awakening does not move the
+  opening.
+- **Dice style:** chance to land by gap: Equal 65%, Advantage 40%, Far above 15%, Absolute 0%. A technique or trick
+  adds 10 and "all out" adds 10 (Far above still needs a technique or trick).
+- Undo, rewind and re-send restore the opening, strain and roll, like other changes made before a message.
+
+### What the AI gets
+- A short block in the GM notes: the three levels in words, "exchange 2 of at least 5", and this turn's verdict
+  ("blocked", "lands, but barely hurts", "lands: severe"). No numbers to calculate and no formula.
+- The level prompts of the stats being compared, **only the current level of each, only during a fight**, for both
+  fighters. `per_tier` is never sent.
+- The card's Combat area names the rule sets the app now applies itself; their text is not sent while the style is not
+  Free. Fight EXP counting is unchanged. Measure the effect with the `Prompt budget` lines.
+
+### On screen
+Side panel only: style switch, opponent (changeable), the three levels in words, difficulty, exchange count, opening
+and strain as dots, and the last verdict. Nothing is added to the story text.
+
+### In the card editor
+A **Combat** area, shown when the card has stats: default style; sources of each axis; the words for all out, holding
+back and tricks (English and Portuguese defaults); the name of the tiredness; an optional sentence per axis and level;
+rule sets to hold back. Filled with a first guess from the stats' names and groups, for the owner to correct.
+
+### Builder's choices
+Code layout, how attacks and stop / flee / yield are recognised (a mere mention such as "I admire her sword" must not
+start a fight), the wording of verdicts, and the order of the work. Suggested sessions: (1) comparison, Challenging
+style and prompt block; (2) panel and card editor; (3) Dice style.
+
+### Out of scope
+Groups and character against character, code choosing the winner, a mana pool, healing and injuries, new EXP rules.
+
+### Done when
+- Tests: the gap examples above; opening, strain and minimum exchanges; Override; undo; a card without stats and the
+  Free style send the same prompt as today.
+- In Lumencia, on a copy of the data: attacking a far stronger character is blocked until the opening builds, the
+  panel shows why, and switching the style mid-fight takes effect on the next turn.
+
+### Owner, in the card editor (card data, not code)
+Lumencia's stats have no level texts yet ("Fill the gaps with AI", then check them). Check the Combat area's guess and
+tick the "Combat Spectrums" rule set as applied by the app. Its five or six bands per scale become the four levels
+above; to keep finer wording, write it in the per-level sentences.
