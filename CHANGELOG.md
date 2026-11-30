@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.8.0** | Reply guard (M8): a warning under the reply when someone you took out of the scene speaks, or when the story says you cast a power that is not on your sheet (besides wrong day, wrong amounts, hidden characters and family ties). Nothing is cut |
 | **3.7.0** | Scene director (M7 stage 2): each character can have a goal and a schedule (days and parts of the day → place, from day N) in the card editor; the schedule brings them in when you arrive, time skips or the part of the day changes, one a turn; the model is told their goal and when you do not know each other |
 | **3.6.0** | Scene director (M7 stage 1): the app keeps who is in the scene, from the story and your corrections (the "In the scene" line); the model is told only about them and their attitude; your movement counts before the reply is written; switch in Settings. Card schedules and goals are stage 2, not built yet |
 | **3.5.0** | Combat (M6 piece 3, part 3): the Dice style. Same gap, fewest exchanges and strain as Challenging, but each attack is rolled (65/40/15/0%, +10 for a technique or trick, +10 all out; Override needs no roll); the Fight box shows the roll |

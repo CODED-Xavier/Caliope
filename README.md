@@ -391,7 +391,7 @@ The model can only read a limited amount of text at once (the **context window**
 
 A short second call (the **tracker**) asks only about what the exchange raises (wounds, quests, travel, relationships, promises, study...). With nothing raised it is skipped, and those replies are read together a few turns later.
 
-A warning shows under a reply that names the wrong week day or the wrong amount of money or Mana, or where a character you hid from the scene speaks. Nothing is cut.
+A warning shows under a reply that names the wrong week day or the wrong amount of money or Mana, where a character you hid or took out of the scene speaks, or where you are told you cast a power that is not on your sheet. Nothing is cut.
 
 ---
 

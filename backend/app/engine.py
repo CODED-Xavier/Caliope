@@ -1077,10 +1077,23 @@ class ChatEngine:
         wrong = guard.warnings(
             reply, today=cal["weekdays"][worldtime.now(cal, worldtime.clock_of(st))["weekday"]] if day_known else "",
             weekdays=cal.get("weekdays") if day_known else None, amounts=amounts,
-            hidden=[n["name"] for n in self.repo.list_npcs(conv_id) if not n.get("active", True)])
+            hidden=[n["name"] for n in self.repo.list_npcs(conv_id) if not n.get("active", True)],
+            taken_out=(st.get("present") or {}).get("out") if self._scene_on(conv_id) else None,
+            powers=self._owned_powers(st))
         if wrong:
             out["guard_warnings"] = wrong
         return out
+
+    @staticmethod
+    def _owned_powers(state: dict) -> list[str]:
+        """What the player can cast: sheet abilities, their named techniques and what they carry. Empty without a sheet."""
+        player = (state.get("player") or {}).get("name") or "Player"
+        known = [a.get("name", "") for a in state.get("abilities") or []]
+        known += [m.get("name", "") for m in (state.get("arsenal") or {}).get(player) or []]
+        if not known:
+            return []
+        carried = state.get("inventory") or []
+        return known + [str(i.get("name", "") if isinstance(i, dict) else i) for i in carried]
 
     def _settle_reply(self, conv_id: int, reply: str, scenario: dict, npcs: list[dict], player: str,
                       tpl: str | None) -> tuple[str, dict]:
