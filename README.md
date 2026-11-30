@@ -159,7 +159,7 @@ The model is told only about the people there: how each one treats you, the last
 - Bigger tabs, buttons and text, in both themes (dark with violet, light with orange).
 
 ### At the top of the chat
-- **📜 Recap**: "Previously, in…", written only when you ask and never added to the story.
+- **📜 Recap**: "Previously, in…", the latest rounds as they were written, only when you ask and never added to the story.
 - **↺ Restart** (also ↺ next to the game in the left list): the same card from its opening, with the same character at full HP; the story, items, gold, fights and scenes start over. Keep the old run (renamed *… (old run)*) or delete it.
 - **⟳ Update from the card** (⟳ next to the game in the left list): after you edit a card, a game already running takes its new version: new characters join (not met yet), lore, rules, calendar and the card's sheet arrive. The story, relationships, notes, gold and your sheet's values stay, and characters the story has changed keep their changes. A character the card moved to another route is put aside if you haven't met them.
 - **🎵 Music**, **🔍 search** (Ctrl+F), **⤓ export** to Markdown.
@@ -195,7 +195,7 @@ panel, giving the story the whole window.
 - **Notes**: the pinned memory box (*Remember this*), story facts you fixed, your private notes.
 
 ### Cantos (chapters)
-Journal → **Close this Canto** at a natural break. The Aedo writes a short chronicle, a divider marks the new Canto in the
+Journal → **Close this Canto** at a natural break. The app writes a short chronicle from what was said (one line per round; the AI only names the chapter), a divider marks the new Canto in the
 chat, and the chronicles of past Cantos stay in what the Aedo always knows. Rewinding into a closed Canto opens it again.
 
 ### Time and the calendar

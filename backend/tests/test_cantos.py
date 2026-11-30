@@ -11,12 +11,8 @@ class ChronicleLLM(FakeLLM):
         q = messages[-1]["content"]
         if json_schema:
             return "{}"
-        if "chronicler" in q:
-            return "The hero reached the academy and made a rival of Kael."
         if "Give a title" in q:
             return '"The Gates of Asterion"'
-        if "Previously, in" in q:
-            return "Previously, you crossed the gates..."
         return "Summary."
 
 
@@ -38,7 +34,8 @@ class CantoTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([c["label"] for c in out["cantos"]], ["Canto I", "Canto II"])
         await collect(s.engine.send(cid, "Next morning, I train."))
         system = self.llm.stream_calls[-1][0]["content"]
-        self.assertIn("Canto I, The Gates of Asterion: The hero reached the academy", system)
+        self.assertIn("Canto I, The Gates of Asterion: - You: I walk to the gates. → The innkeeper", system)
+        self.assertEqual(sum(1 for m, schema in self.llm.chat_calls if not schema), 1)  # only the title is asked
         cantos = s.cantos.list(cid)
         self.assertEqual(cantos[1]["messages"], 2)
         # rewinding into Canto I reopens it and drops Canto II
@@ -53,8 +50,13 @@ class CantoTests(unittest.IsolatedAsyncioTestCase):
         s, cid = self.s, self.cid
         await collect(s.engine.send(cid, "I look around."))
         n = len(s.conversations.list_messages(cid))
-        text = await s.cantos.recap(cid, "My game", "", "en")
-        self.assertTrue(text.startswith("Previously"))
+        calls = len(self.llm.chat_calls)
+        text = await s.cantos.recap(cid, "My game", "en")
+        self.assertTrue(text.startswith("Previously, in My game..."), text)
+        self.assertIn("- You: I look around.", text)
+        self.assertIn("Where things stand: ", text)
+        self.assertTrue((await s.cantos.recap(cid, "Meu jogo", "pt-BR")).startswith("Anteriormente, em Meu jogo..."))
+        self.assertEqual(len(self.llm.chat_calls), calls)
         self.assertEqual(len(s.conversations.list_messages(cid)), n)
 
     async def test_map_bag(self):

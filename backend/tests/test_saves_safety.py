@@ -40,7 +40,7 @@ class SavePointTests(unittest.IsolatedAsyncioTestCase):
         cantos = self.s.cantos.list(new)
         self.assertEqual([c["label"] for c in cantos], ["Canto I", "Canto II"])
         self.assertEqual(cantos[0]["title"], "The Gates of Asterion")
-        self.assertIn("rival of Kael", cantos[0]["chronicle"])
+        self.assertIn("I talk to Kael", cantos[0]["chronicle"])
         self.assertEqual([c["messages"] for c in cantos], [c["messages"] for c in self.s.cantos.list(self.cid)][:1] + [2])
         pictures = self.s.cantos.gallery(new)
         self.assertEqual([p["url"] for p in pictures], ["gates.png"])

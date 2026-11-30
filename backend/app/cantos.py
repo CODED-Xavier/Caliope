@@ -1,23 +1,23 @@
 """Cantos (chapters), the recap, and the map bag (scene pictures you keep).
 
-A game is told in Cantos. Closing one asks the model for a short chronicle of it; the chronicles of closed Cantos
+A game is told in Cantos. Closing one writes a short chronicle of it by code (app/codetrack.py: the model continued
+the story instead of telling it, and invented chapters stayed in the prompt); the chronicles of closed Cantos
 go into the stable part of the prompt, so the Aedo remembers whole chapters even after the messages scroll away.
-Rewinding or undoing into a closed Canto reopens it. The recap is only written when the player asks for it, and
-is never added to the story. Kept pictures are listed with their place, in-game date and Canto.
+Rewinding or undoing into a closed Canto reopens it. The recap is also code's, written only when the player asks
+for it, and never added to the story. Kept pictures are listed with their place, in-game date and Canto.
 """
 from __future__ import annotations
 
+import json
+import re
+
+from . import aedo_desk, codetrack
 from .conversations import NotFound
 from .db import Database
 from .util import now, truncate
 
-CHRONICLE_PROMPT = """You are the chronicler of a roleplay story. Write the chronicle of the chapter below for the
-game master's memory: 120 to 220 words, past tense, third person. Keep names, places, decisions, promises,
-discoveries, fights and how relationships changed. No commentary, no title.
-
-{previous}Chapter:
-{text}"""
-
+CHRONICLE_CHARS = 1400
+RECAP_CHARS = 900
 TITLE_PROMPT = """Give a title of 2 to 5 words to this chapter of a story, like a chapter in a novel. Only the title.
 
 {chronicle}"""
@@ -27,12 +27,6 @@ EPILOGUE_PROMPT = """The story "{title}" has ended. Write its epilogue in {langu
 1. Two to four paragraphs: what became of {player} and of each important character afterwards, true to their choices.
 2. Then a heading "The story in brief" and 3 to 6 short bullet points with the key moments, in order.
 No new adventures, no questions to the player.
-
-{facts}"""
-
-RECAP_PROMPT = """Write a "Previously, in {title}..." recap for the player who is coming back to this story:
-90 to 170 words, second person ("you"), vivid but clear, ending with where things stand right now and what is
-at stake. Use only the facts below. Write in {language}.
 
 {facts}"""
 
@@ -58,6 +52,16 @@ class CantoBook:
     def __init__(self, db: Database, llm):
         self.db = db
         self.llm = llm
+
+    def _told(self, conv_id: int, first: int = 0) -> list[dict]:
+        """The story's messages from `first` on, without what was said to the Aedo outside it."""
+        rows = self.db.query("SELECT id, role, content, meta FROM messages WHERE conversation_id = ? AND id >= ? ORDER BY id",
+                             (conv_id, first))
+        return aedo_desk.without_ooc([{**r, "meta": json.loads(r["meta"] or "{}")} for r in rows])
+
+    def _lines(self, conv_id: int, rows: list[dict], max_chars: int) -> str:
+        names = [r["name"] for r in self.db.query("SELECT name FROM npcs WHERE conversation_id = ?", (conv_id,))]
+        return codetrack.summary(rows, names, max_chars)
 
     # ------------------------------------------------------------------ cantos
     def current(self, conv_id: int) -> dict:
@@ -96,12 +100,9 @@ class CantoBook:
                              (conv_id, canto["first_message_id"]))
         if sum(1 for m in msgs if m["role"] == "user") < 2:
             raise ValueError("This Canto is too short to close: play a little more first.")
-        prev = self.db.query_one("SELECT chronicle FROM cantos WHERE conversation_id = ? AND number = ?", (conv_id, canto["number"] - 1))
-        previous = f"Previous chapter (for context only):\n{truncate(prev['chronicle'], 800)}\n\n" if prev and prev["chronicle"] else ""
-        chronicle = (await self.llm.chat([{"role": "user", "content": CHRONICLE_PROMPT.format(
-            previous=previous, text=_transcript(msgs, 14000))}], max_tokens=420, temperature=0.4)).strip()
+        chronicle = self._lines(conv_id, self._told(conv_id, canto["first_message_id"]), CHRONICLE_CHARS)
         if not chronicle:
-            raise ValueError("The model did not write the chronicle. Is the model running?")
+            raise ValueError("This Canto is too short to close: play a little more first.")
         if not title.strip():
             title = (await self.llm.chat([{"role": "user", "content": TITLE_PROMPT.format(chronicle=chronicle)}],
                                          max_tokens=20, temperature=0.6)).strip().split("\n")[0].strip('"*# ')
@@ -138,15 +139,16 @@ class CantoBook:
                 break
         return "## The story so far, Canto by Canto (chronicles)\n" + "\n\n".join(reversed(parts))
 
-    async def recap(self, conv_id: int, title: str, summary: str, language: str) -> str:
-        chron = self.prompt_section(conv_id, 3000)
-        recent = self.db.query("SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 6", (conv_id,))
-        facts = "\n\n".join(x for x in (chron, f"Summary:\n{summary}" if summary else "",
-                                        "Latest moments:\n" + _transcript(list(reversed(recent)), 5000)) if x)
-        lang = {"pt-BR": "Brazilian Portuguese"}.get(language, "English")
-        text = await self.llm.chat([{"role": "user", "content": RECAP_PROMPT.format(title=title, facts=facts, language=lang)}],
-                                   max_tokens=320, temperature=0.7)
-        return (text or "").strip()
+    async def recap(self, conv_id: int, title: str, language: str) -> str:
+        """"Previously, in…": the latest rounds, as they were written, and how the last reply ended."""
+        rows = self._told(conv_id)[-12:]
+        lines = self._lines(conv_id, rows, RECAP_CHARS)
+        last = next((r["content"] for r in reversed(rows) if r["role"] == "assistant"), "")
+        plain = " ".join(re.sub(r"\[\[[^\]]*\]\]|!\[[^\]]*\]\([^)]*\)", " ", last).replace("*", "").split())
+        ending = " ".join(re.split(r"(?<=[.!?…])\s+", plain)[-2:])
+        head, now_ = (("Anteriormente, em", "Onde as coisas estão:") if language == "pt-BR"
+                      else ("Previously, in", "Where things stand:"))
+        return "\n\n".join(x for x in (f"{head} {title}...", lines, f"{now_} {truncate(ending, 400)}" if ending else "") if x)
 
     async def epilogue(self, conv_id: int, title: str, summary: str, language: str, player: str) -> str:
         """After THE END: what became of everyone, and the story in brief."""

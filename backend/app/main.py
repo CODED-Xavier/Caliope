@@ -687,7 +687,7 @@ async def recap(conv_id: int):
     """"Previously, in…": written only when asked, never added to the story."""
     conv = svc().conversations.get(conv_id)
     language = conv["scenario"].get("language") or svc().settings.get("response_language")
-    return {"text": await svc().cantos.recap(conv_id, conv["title"], conv["summary"], language)}
+    return {"text": await svc().cantos.recap(conv_id, conv["title"], language)}
 
 
 
