@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.22.2** | To-do list: the chapter title stays by code until you decide |
 | **3.22.1** | To-do list: what the saved card is still missing |
 | **3.22.0** | Challenging and Dice combat tried on the real model (docs/MEDICOES.md); `tools/measure.py fight` repeats it |
 | **3.21.2** | To-do list: note on the In the scene line |

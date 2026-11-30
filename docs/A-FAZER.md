@@ -1,6 +1,7 @@
 # Calíope: a fazer
 
 Lista juntada em 30/11/2026 (versão 3.15.0). Uma tarefa por conversa; marque o que for feito.
+Atualizada em 30/11/2026 (versão 3.22.2): o que está desmarcado é o que depende de você.
 
 ## Situação das etapas M
 
@@ -59,6 +60,7 @@ que não agem no jogo.
       Sem textos de nível, o que a 3.16.0 e a 3.17.0 fazem fica desligado neste cartão até você preencher.
   combate (M6). Pelo desenho faltavam no Lumencia; o cartão salvo não foi conferido para esta lista.
 - [ ] Decidir: o título do Canto continua feito pelo código ou volta a ser escrito pela IA?
+      Continua com você; nada mudou (segue como está). Sugestão: deixar pelo código, que é instantâneo e não inventa.
 
 ## Decidido deixar com a IA (não é pendência)
 Narrar, `/pergunta` ao Aedo, epílogo, descrição da imagem da cena, Musa, gerar cartão, preencher personagem,
