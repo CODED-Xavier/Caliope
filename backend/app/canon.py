@@ -128,6 +128,17 @@ def invented_ties(reply: str, table: str, names: list[str]) -> list[str]:
     return found
 
 
+# the private notes of the prompt ("[GM notes - private, never quote them]") copied into a reply
+_WHOLE_NOTES = re.compile(r"\[{1,2}GM notes\b.*?\[End of GM notes\]{1,2}", re.I | re.S)
+_NOTES_ON = re.compile(r"(?:\[{1,2}|\*\*)\s*(?:End of )?GM notes\b.*", re.I | re.S)
+
+
+def cut_notes(reply: str) -> str:
+    """A reply without the app's notes: a copied block is taken out, and from an unclosed marker on, all is cut."""
+    text = _NOTES_ON.sub("", _WHOLE_NOTES.sub("", reply or ""))
+    return re.sub(r"\n[ \t]*\[{1,2}[ \t]*$", "", text.rstrip()).strip()
+
+
 def cut_player_speech(reply: str, player: str) -> str:
     """Drop the lines where the narrator speaks as the player ("Aria: …", "Aria says, “…”")."""
     player = (player or "").strip()

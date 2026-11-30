@@ -112,8 +112,8 @@ HALF_TAG = re.compile(r"\[\[[^\]\n]*\]?$")  # "[[fig" left by a reply that was c
 
 
 def stop_words(player_name: str) -> list[str]:
-    """Where the model must stop: it never writes the player's turn."""
-    return [f"\n{player_name or 'Player'}:", "\nPlayer:", "\nUser:"]
+    """Where the model must stop: it never writes the player's turn, nor copies the app's notes."""
+    return [f"\n{player_name or 'Player'}:", "\nPlayer:", "\nUser:", "\n[GM notes", "\n[[GM notes"]
 
 
 def with_latest_status(history: list[dict]) -> list[dict]:
@@ -642,7 +642,7 @@ class ChatEngine:
                 if added:
                     joined = last["content"].rstrip() + ("\n\n" if added[:1].isupper() or added[:1] in "\"*[" else " ") + added
                     # cut from the whole reply: a Continue that is only your own line disappears too
-                    joined = canon.cut_player_speech(joined, player)
+                    joined = canon.cut_player_speech(canon.cut_notes(joined), player)
                     text, extra, met = process_reply(joined, npcs)
                     for npc_id in met:
                         self.repo.update_npc(npc_id, met=True)
@@ -1245,7 +1245,7 @@ class ChatEngine:
             error = str(exc)
         finally:
             if not completed:
-                text = canon.cut_player_speech(HALF_TAG.sub("", "".join(partial).strip()).strip(), player)
+                text = canon.cut_player_speech(canon.cut_notes(HALF_TAG.sub("", "".join(partial).strip())), player)
                 if text:  # keep what was already written (error or the player pressed Stop)
                     text, meta = self._settle_reply(conv_id, text, scenario, npcs, player, tpl)
                     self.repo.add_message(conv_id, "assistant", text, {**meta, "interrupted": True})
@@ -1256,7 +1256,7 @@ class ChatEngine:
         t_end = time.perf_counter()
 
         # never speak for the player: a line the narrator wrote in their name is dropped (app/canon.py)
-        reply = canon.cut_player_speech(trim_incomplete("".join(partial)), state["player"].get("name") or "")
+        reply = canon.cut_player_speech(trim_incomplete(canon.cut_notes("".join(partial))), state["player"].get("name") or "")
         if not reply:
             yield {"type": "error", "message": "The model returned an empty reply. Try again or check the model."}
             return
