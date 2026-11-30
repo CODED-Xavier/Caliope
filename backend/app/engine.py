@@ -284,10 +284,10 @@ class ChatEngine:
         self._warm_later(conv_id)  # the new reply joins the story's memory while the player reads it
 
     def _combat_turn(self, conv_id: int, scenario: dict, text: str, meta: dict | None) -> dict | None:
-        """The Challenging style's part of a turn: the message's meta, with the undo copy when the game changed."""
+        """The measured styles' part of a turn: the message's meta, with the undo copy when the game changed."""
         before = (meta or {}).get("snapshot") or self.repo.capture_snapshot(conv_id)
         state = self.repo.get_state(conv_id)
-        changed, faded = combat.turn(scenario, state, self.repo.list_npcs(conv_id), text)
+        changed, faded = combat.turn(scenario, state, self.repo.list_npcs(conv_id), text, self.rng)
         if not changed:
             return meta
         self.repo.save_state(conv_id, state)

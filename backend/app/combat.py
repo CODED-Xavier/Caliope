@@ -2,19 +2,22 @@
 happens. The player still chooses every action.
 
 A card's stats may carry a Combat area (`card_stats["combat"]`, app/cardstats.py); what it leaves empty is guessed
-from the stats' names. A game's style is `state["fight_style"]`, else the card's: only "challenging" changes anything
-here ("dice" is not built yet and plays like "free").
+from the stats' names. A game's style is `state["fight_style"]`, else the card's: "free" changes nothing here.
+"challenging" and "dice" share the gap, the fewest exchanges and the strain; in "dice" each attack is rolled
+(CHANCE, plus BONUS for a technique or trick and for going all out) instead of building an opening.
 
 Three axes (strength, speed, durability), each with sources: a grade ladder, maybe a tier ladder and a talent number.
     gap = grade steps + half the tier steps, plus 1 for a talent difference of 4 or more
 The largest gap against the player sets the **opening** their attacks must build before one lands, and the fewest
 exchanges the fight lasts. All-out attacks add **strain**; at 3 the player is tired for the rest of the fight.
 
-The fight lives in `state["fight"]` (app/fights.py) with opening, need, minimum, strain, tired, released, verdict.
-It changes before the reply, so the engine's snapshot on the player's message undoes it.
+The fight lives in `state["fight"]` (app/fights.py) with opening, need, minimum, strain, tired, released, verdict
+(in "dice" the verdict also keeps the roll and the chance). It changes before the reply, so the engine's snapshot on
+the player's message undoes it; regenerate writes the reply again and keeps the same die.
 """
 from __future__ import annotations
 
+import random
 import re
 
 from . import arsenal, cardstats, fights
@@ -25,6 +28,8 @@ from .writing import is_gm_message, strip_thoughts
 NEED = {"equal": 1, "advantage": 3, "far": 5, "absolute": 0}  # absolute: never opens
 MINIMUM = {"equal": 3, "advantage": 3, "far": 5, "absolute": 0}
 STRAIN_LIMIT = 3
+CHANCE = {"equal": 65, "advantage": 40, "far": 15, "absolute": 0}  # dice: percent for an attack to land
+BONUS = 10
 
 WORDS = {
     "all_out": ["all out", "all-out", "with everything", "everything i have", "everything i've got", "full power",
@@ -51,7 +56,8 @@ def style(scenario: dict, state: dict) -> str:
 
 
 def active(scenario: dict, state: dict) -> bool:
-    return style(scenario, state) == "challenging"
+    """The app measures the fight (any style but Free)."""
+    return style(scenario, state) != "free"
 
 
 def held_rules(scenario: dict, state: dict) -> set[str]:
@@ -348,9 +354,10 @@ def _rows(stats: dict, state: dict, theirs: dict, magic: bool = False) -> dict:
     return compare(stats, player_values(stats, state, tired), fill_grades(stats, theirs), magic)
 
 
-def turn(scenario: dict, state: dict, npcs: list[dict], text: str) -> tuple[bool, str]:
-    """One of the player's messages in the Challenging style, before the reply. Changes `state`; returns
-    (changed, the line of a fight that went quiet and faded out)."""
+def turn(scenario: dict, state: dict, npcs: list[dict], text: str,
+         rng: random.Random | None = None) -> tuple[bool, str]:
+    """One of the player's messages in a measured style, before the reply. Changes `state`; returns
+    (changed, the line of a fight that went quiet and faded out). `rng` throws the die of the Dice style."""
     if not active(scenario, state) or is_gm_message(text):
         return False, ""
     stats = _stats(scenario)
@@ -379,22 +386,29 @@ def turn(scenario: dict, state: dict, npcs: list[dict], text: str) -> tuple[bool
             if f["quiet"] >= fights.QUIET_LIMIT:
                 return True, fights.drop(state)
 
-    gain = 0
-    if need:
-        if got["technique"] or got["trick"]:
-            gain = 2
-        elif got["attack"] and level != "far":
-            gain = 1
-    all_out = got["all_out"] and gain > 0
-    gain += 1 if all_out else 0
-    opening = int(f.get("opening", 0)) + gain
-    hit = ""
-    if got["override"]:
-        hit = "lands"  # whatever the gap; the opening stays as it was
-    elif gain and opening >= need:
-        hit, opening = "lands", 0
-    elif acted:
-        hit = "blocked"
+    cunning = got["technique"] or got["trick"]
+    counts = bool(need) and (cunning or (got["attack"] and level != "far"))  # an attack that can get somewhere
+    all_out = got["all_out"] and counts
+    opening = int(f.get("opening", 0))
+    hit, die = "", {}
+    if style(scenario, state) == "dice":  # the opening is left as it is
+        if got["override"]:
+            hit = "lands"
+        elif got["attack"] or cunning:
+            chance = CHANCE[level] + BONUS * (bool(cunning) + all_out) if counts else 0
+            die = {"chance": chance}
+            if chance:
+                die["roll"] = (rng or random).randint(1, 100)
+            hit = "lands" if die.get("roll", 101) <= chance else "blocked"
+    else:
+        gain = (2 if cunning else 1) + (1 if all_out else 0) if counts else 0
+        opening += gain
+        if got["override"]:
+            hit = "lands"  # whatever the gap; the opening stays as it was
+        elif gain and opening >= need:
+            hit, opening = "lands", 0
+        elif acted:
+            hit = "blocked"
 
     strain = int(f.get("strain", 0)) + (1 if all_out else 0) - (1 if got["holding_back"] else 0)
     strain = max(0, min(STRAIN_LIMIT, strain))
@@ -406,7 +420,7 @@ def turn(scenario: dict, state: dict, npcs: list[dict], text: str) -> tuple[bool
     f.update(opening=opening, need=need, minimum=MINIMUM[level], strain=strain,
              tired=bool(f.get("tired")) or strain >= STRAIN_LIMIT,
              released=got["quit"] or (bool(f.get("released")) and not acted),
-             magic=got["magic"], verdict={"hit": hit, "severity": SEVERITY[sev], "light": got["holding_back"]})
+             magic=got["magic"], verdict={"hit": hit, "severity": SEVERITY[sev], "light": got["holding_back"], **die})
     return True, ""
 
 
@@ -525,7 +539,7 @@ def view(scenario: dict, state: dict, npcs: list[dict]) -> dict:
     if not stats:
         return {}
     chosen = style(scenario, state)
-    out = {"style": chosen, "styles": ["free", "challenging"] + (["dice"] if chosen == "dice" else []), "fight": None}
+    out = {"style": chosen, "styles": list(cardstats.STYLES), "fight": None}
     f = (state or {}).get("fight") or {}
     if not f.get("active"):
         return out

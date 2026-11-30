@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import HelpTip from "./HelpTip.jsx";
 
-const STYLES = { free: "Free", challenging: "Challenging", dice: "Dice (not built yet)" };
+const STYLES = { free: "Free", challenging: "Challenging", dice: "Dice" };
 const AXES = { strength: "Strength", speed: "Speed", durability: "Durability" };
 const LEVELS = { equal: "Equal", advantage: "Advantage", far: "Far above", absolute: "Absolute" };
 const LANDS = { "barely hurts": "Lands, but barely hurts", hurts: "Lands: it hurts", severe: "Lands: severe", critical: "Lands: critical" };
@@ -28,6 +28,8 @@ export default function FightBox({ convId, state, turns, busy, onState }) {
   };
   const f = view.fight;
   const verdict = f?.verdict?.hit === "blocked" ? "Blocked or dodged" : f?.verdict?.hit === "lands" ? LANDS[f.verdict.severity] || LANDS.hurts : "";
+  const rolled = f?.verdict?.roll ? `${f.verdict.roll} (hits on ${f.verdict.chance} or less)`
+    : f?.verdict?.chance === 0 ? "no chance to land" : "no roll this turn";
   return (
     <div className="tab-body fight-box">
       <div className="section-title">Fight <HelpTip id="fight_panel" /></div>
@@ -37,7 +39,7 @@ export default function FightBox({ convId, state, turns, busy, onState }) {
         </select>
       </label>
       {error && <div className="error-text small">{error}</div>}
-      {!f && view.style === "challenging" && <div className="muted tiny">No fight. Attacking a character by name starts one.</div>}
+      {!f && view.style !== "free" && <div className="muted tiny">No fight. Attacking a character by name starts one.</div>}
       {f && !f.measured && (
         <>
           <Row name="Opponent"><span className="no-tr">{f.opponent}</span></Row>
@@ -59,9 +61,11 @@ export default function FightBox({ convId, state, turns, busy, onState }) {
           ))}
           <Row name="Difficulty"><span>{LEVELS[f.difficulty]}</span></Row>
           <Row name="Exchange"><span>{f.minimum ? `${f.exchanges} of at least ${f.minimum}` : String(f.exchanges)}</span></Row>
-          <Row name="Opening">
-            {f.need ? <span title={`${Math.min(f.opening, f.need)}/${f.need}`}>{dots(f.opening, f.need)}</span> : <span>never opens</span>}
-          </Row>
+          {view.style === "dice" ? <Row name="Die roll"><span>{rolled}</span></Row> : (
+            <Row name="Opening">
+              {f.need ? <span title={`${Math.min(f.opening, f.need)}/${f.need}`}>{dots(f.opening, f.need)}</span> : <span>never opens</span>}
+            </Row>
+          )}
           <Row name="Strain">
             <span title={`${f.strain}/${f.strain_limit}`}>{dots(f.strain, f.strain_limit)}</span>
             {f.tired && <span className={f.strain_name ? "no-tr" : undefined}>{f.strain_name || "worn out"}</span>}

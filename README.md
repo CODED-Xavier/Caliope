@@ -391,12 +391,17 @@ it. **Zero rules** describe rare exceptions ("if Martial is 0, Magic becomes 20 
 Importing a card reads what its text spells out clearly. **🔍 Read from the card** does the same for a card you already
 have, and **✨ Fill the gaps with AI** writes only empty boxes. Nothing is kept until you save the card. Up to 30 stats.
 
-**Combat (cards with stats).** A game fights in one of two styles: **Free** (the default: the AI narrates as always) or
-**Challenging**. In Challenging, attacking a character by name starts a fight and, before each reply, the app compares
-the two on strength, speed and durability, decides whether your hit lands (an opening has to be built against a better
-opponent; a [technique] or a trick builds it faster), counts the strain of going all out and a fewest number of
-exchanges, and tells the Aedo the result. The **Fight** box at the top of the Sheet tab switches the style, shows the
-opponent, the three levels, the difficulty, the exchange, the opening and strain dots and the last result, and lets you
+**Combat (cards with stats).** A game fights in one of three styles: **Free** (the default: the AI narrates as always),
+**Challenging** or **Dice**. In Challenging, attacking a character by name starts a fight and, before each reply, the
+app compares the two on strength, speed and durability, decides whether your hit lands (an opening has to be built
+against a better opponent; a [technique] or a trick builds it faster), counts the strain of going all out and a fewest
+number of exchanges, and tells the Aedo the result. **Dice** is the same, except that each attack is rolled instead of
+building an opening: it lands 65% of the time against an equal, 40% against a better opponent, 15% against one far
+above (only with a technique or a trick) and never against one beyond reach; a technique or trick adds 10, going all
+out adds 10, and [Override: …] lands without a roll. The AI is told only "blocked" or "lands", never the numbers.
+Writing the reply again keeps the roll; undo and rewind take it back, and sending your message again (even edited)
+rolls anew. The **Fight** box at the top of the Sheet tab switches the style, shows the opponent, the three levels, the
+difficulty, the exchange, the opening dots (in Dice, the roll), the strain dots and the last result, and lets you
 change or correct the opponent or end the fight (no EXP). Nothing is added to the story text. The card editor's
 **Combat** area (under Stats and levels) sets the starting style, what each side is measured by, the words the app
 listens for, the name of the tiredness, optional sentences and the rule sets the app applies itself; empty parts use
