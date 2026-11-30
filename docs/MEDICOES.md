@@ -23,3 +23,22 @@ temperatura 0. É um jogo de teste curto, não um jogo seu: serve de ordem de gr
 **Leitura:** neste teste a chamada custou muito e entregou uma única mudança útil. Cortá-la quase inteira é uma
 decisão sua (não foi feita aqui): o que se perderia é o lugar escrito em texto livre e os raros valores de ficha
 que a história muda sem número. Cadastrar os lugares no cartão já tira a pergunta de lugar.
+
+## Etiquetas escritas pelo Aedo (30/11/2026)
+
+`measure.py tags --card "Lumencia Academy RPG" --turns 2`: dez situações, duas vezes cada, com o pedido de etiqueta no
+fim das notas do turno (o melhor lugar para o modelo lembrar), temperatura 0,8.
+
+| O que pedia etiqueta | Veio certa |
+|---|---|
+| Missão | 2 de 4 |
+| Lugar novo | 2 de 4 |
+| Ferimento | 0 de 4 |
+| Gasto de energia | 0 de 4 |
+| **Total** | **4 de 16**, mais 8 etiquetas fora de hora |
+
+Em duas respostas o modelo copiou o próprio pedido ("[[quest: short title | new]]"), o que o código leria como
+missão, ferimento e gasto de verdade.
+
+**Decisão:** não usar etiquetas para isso. Missões, lugares novos e dano ou gasto sem número continuam com a IA (a
+segunda chamada, no rastreio completo). No Lumencia, que usa o rastreio lite, missões e dano nem são perguntados.

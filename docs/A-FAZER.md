@@ -37,7 +37,8 @@ que não agem no jogo.
 - [x] **Medir primeiro:** quantas vezes a segunda chamada à IA roda e o que ela realmente muda (com a Calíope
       Feito (3.19.0): 11 de 12 turnos rodaram, 3 mudaram algo, cerca de 10 s por turno. Ver docs/MEDICOES.md.
   fechada, numa cópia de `backend/data/backups`).
-- [ ] Missões, lugares novos e dano ou gasto **sem número** ainda dependem da IA. Etiquetas escritas pelo Aedo
+- [x] Missões, lugares novos e dano ou gasto **sem número** ainda dependem da IA. Etiquetas escritas pelo Aedo
+      Medido (3.20.0): o modelo acertou 4 de 16 etiquetas e pôs 8 fora de hora. Fica com a IA; nada mudou no jogo.
   precisam ser medidas antes: um modelo 8B esquece etiquetas.
 - [ ] Encolher a parte fixa do prompt (arsenal e lembretes só quando importam). No último registro: fixa 4.290
   tokens, variável 2.081, história recente só 771 (5 mensagens). Medir antes e depois.

@@ -4,6 +4,8 @@
     .venv\\Scripts\\python.exe tools\\measure.py canon --card "Name of the card" [--set temperature=0.5]
     .venv\\Scripts\\python.exe tools\\measure.py second --card "Name of the card" [--turns 12]
         (how often the second call runs, what it was asked, what it changed, and the Prompt budget of each turn)
+    .venv\\Scripts\\python.exe tools\\measure.py tags --card "Name of the card" [--turns 2]
+        (whether the model writes tags when asked: ten cases, repeated --turns times)
 
 Close Calíope first (the model must fit the video card once). Your saves are only read: data/rpg.db is copied to a
 temporary folder and everything happens in the copy. The engine runs on its own port and is stopped at the end.
@@ -143,6 +145,50 @@ def watch_second_call(s: Services) -> list[dict]:
     return calls
 
 
+TAG_ASK = ("[Tags the app reads. At the END of your reply, only for what happens in it, each on its own line:\n"
+           "[[quest: short title | new]] (new, done or failed) when the player is given a task or one ends\n"
+           "[[place: name]] when the player enters or hears of a place not named before\n"
+           "[[hurt: light]] or [[hurt: serious]] when the player is wounded\n"
+           "[[spent: energy name]] when the player uses up mana or another energy\n"
+           "Nothing happened: write no tag.]")
+TAG_CASES = [  # (what the player writes, the tag a good reply should carry; "" = none)
+    ("\"Professor, give me a task I can do for you.\" I wait for the assignment.", "quest"),
+    ("\"Yes, I accept the job. Tell me exactly what you need.\"", "quest"),
+    ("I push open a hidden door nobody told me about and step into the room behind it.", "place"),
+    ("\"Is there a secret spot around here? Take me there.\" I follow.", "place"),
+    ("I let the training golem's blow land on me without guarding at all.", "hurt"),
+    ("I jump from the second floor window and land badly on the stones.", "hurt"),
+    ("I pour all my mana into one huge spell until I have nothing left.", "spent"),
+    ("I keep the barrier up for as long as my energy lasts.", "spent"),
+    ("\"Nice weather today, isn't it?\"", ""),
+    ("I sit down and drink some tea.", ""),
+]
+
+
+async def tags(s: Services, conv: int, repeats: int) -> dict:
+    """How often the model writes a requested tag when its case calls for it, and when nothing does."""
+    import httpx
+    results = []
+    for i in range(repeats):
+        for text, wanted in TAG_CASES:
+            messages = await s.engine._story_prompt(conv, s.settings.all(), extra_user=text)
+            messages[-1] = {**messages[-1], "content": messages[-1]["content"] + "\n\n" + TAG_ASK}
+            r = httpx.post(f"http://127.0.0.1:{PORT}/v1/chat/completions", timeout=900, json={
+                "messages": messages, "max_tokens": 450, "temperature": 0.8, "seed": 100 + i, "id_slot": 0,
+                "cache_prompt": True})
+            reply = r.json()["choices"][0]["message"]["content"]
+            found = sorted(set(m.lower() for m in re.findall(r"\[\[\s*(quest|place|hurt|spent)\b", reply, re.I)))
+            results.append({"text": text, "wanted": wanted, "found": found, "reply": reply})
+            print(f"case {len(results)}: wanted {wanted or 'nothing'} | tags {found or 'none'}", flush=True)
+    asked = [r for r in results if r["wanted"]]
+    out = {"cases_with_something": len(asked), "right_tag": sum(r["wanted"] in r["found"] for r in asked),
+           "extra_tags": sum(len([t for t in r["found"] if t != r["wanted"]]) for r in results)}
+    for kind in ("quest", "place", "hurt", "spent"):
+        out[kind] = f"{sum(kind in r['found'] for r in asked if r['wanted'] == kind)} of {sum(r['wanted'] == kind for r in asked)}"
+    print("tags:", out)
+    return {"summary": out, "cases": results}
+
+
 async def play(s: Services, conv: int, text: str) -> str:
     reply = ""
     bars = 0
@@ -220,7 +266,9 @@ async def run(args) -> dict:
     out: dict = {"command": command, "turns": []}
     try:
         conv = new_game(s, args.card, args)
-        if args.mode == "second":
+        if args.mode == "tags":
+            out["tags"] = await tags(s, conv, args.turns)
+        elif args.mode == "second":
             calls = watch_second_call(s)
             await s.engine.warm(conv)
             for i in range(args.turns):
@@ -285,7 +333,7 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
     logging.getLogger("httpx").setLevel(logging.WARNING)
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("mode", choices=["turns", "canon", "bench", "second"])
+    p.add_argument("mode", choices=["turns", "canon", "bench", "second", "tags"])
     p.add_argument("--card", required=True)
     p.add_argument("--turns", type=int, default=6)
     p.add_argument("--name", default="Aria")

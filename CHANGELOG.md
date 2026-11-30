@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.20.0** | Measured whether the model writes tags for quests, places, wounds and spending: 4 right of 16 and 8 out of place, so they stay with the AI; `tools/measure.py tags` repeats it |
 | **3.19.0** | Measured the second call on the real model (docs/MEDICOES.md); `tools/measure.py second` repeats it |
 | **3.18.0** | Outside fights (Challenging and Dice styles), trying a tier above your own fails: the app decides it before the reply and says so |
 | **3.17.0** | What a level unlocks is used: told to the AI when your message is about that stat, and shown under the reply when you reach it |
