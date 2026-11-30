@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.21.1** | To-do list: what a real-model run showed of the lines under replies |
 | **3.21.0** | A smaller fixed prompt: the technique rules and the card's fight reminders go only when a fight or a power is in play; on the measured card the story kept up to 11 messages (was 7) |
 | **3.20.0** | Measured whether the model writes tags for quests, places, wounds and spending: 4 right of 16 and 8 out of place, so they stay with the AI; `tools/measure.py tags` repeats it |
 | **3.19.0** | Measured the second call on the real model (docs/MEDICOES.md); `tools/measure.py second` repeats it |

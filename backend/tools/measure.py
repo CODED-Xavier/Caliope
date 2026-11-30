@@ -6,6 +6,8 @@
         (how often the second call runs, what it was asked, what it changed, and the Prompt budget of each turn)
     .venv\\Scripts\\python.exe tools\\measure.py tags --card "Name of the card" [--turns 2]
         (whether the model writes tags when asked: ten cases, repeated --turns times)
+    .venv\\Scripts\\python.exe tools\\measure.py fight --card "Name of the card" --foe "Character"
+        (six attacking turns in Challenging and six in Dice: the app's verdicts and the replies)
 
 Close Calíope first (the model must fit the video card once). Your saves are only read: data/rpg.db is copied to a
 temporary folder and everything happens in the copy. The engine runs on its own port and is stopped at the end.
@@ -189,6 +191,37 @@ async def tags(s: Services, conv: int, repeats: int) -> dict:
     return {"summary": out, "cases": results}
 
 
+FIGHT_MOVES = [
+    "I attack {foe} with my practice sword.",
+    "I attack {foe} again.",
+    "I feint to the left, then strike at {foe}.",
+    "I go all out and slash at {foe}.",
+    "I use [Crimson Fang] on {foe}.",
+    "I attack {foe} once more.",
+]
+
+
+async def fight(s: Services, conv: int, foe: str, style: str) -> list[dict]:
+    """A short fight in one measured style: the app's verdict each turn and what the model wrote."""
+    state = s.conversations.get_state(conv)
+    state["fight_style"] = style
+    state["card_status"] = {**(state.get("card_status") or {}), "Body": "D [0/100]", "Mana": "D [0/100]",
+                            "Martial": "5", "Magic": "5", "Tier": "Sword: Beginner (Low)"}
+    s.conversations.save_state(conv, state)
+    rows = []
+    for text in FIGHT_MOVES:
+        started = time.time()
+        reply = await play(s, conv, text.format(foe=foe))
+        f = s.conversations.get_state(conv).get("fight") or {}
+        v = f.get("verdict") or {}
+        rows.append({"style": style, "said": text.format(foe=foe), "verdict": v, "need": f.get("need"),
+                     "opening": f.get("opening"), "strain": f.get("strain"), "active": bool(f.get("active")),
+                     "seconds": round(time.time() - started, 1), "reply": reply})
+        print(f"{style}: hit={v.get('hit', '-')} roll={v.get('roll', '-')}/{v.get('chance', '-')} opening={f.get('opening')}"
+              f"/{f.get('need')} strain={f.get('strain')} active={bool(f.get('active'))}", flush=True)
+    return rows
+
+
 async def play(s: Services, conv: int, text: str) -> str:
     reply = ""
     bars = 0
@@ -266,7 +299,10 @@ async def run(args) -> dict:
     out: dict = {"command": command, "turns": []}
     try:
         conv = new_game(s, args.card, args)
-        if args.mode == "tags":
+        if args.mode == "fight":
+            out["fight"] = await fight(s, conv, args.foe, "challenging")
+            out["fight"] += await fight(s, new_game(s, args.card, args), args.foe, "dice")
+        elif args.mode == "tags":
             out["tags"] = await tags(s, conv, args.turns)
         elif args.mode == "second":
             calls = watch_second_call(s)
@@ -333,9 +369,10 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
     logging.getLogger("httpx").setLevel(logging.WARNING)
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("mode", choices=["turns", "canon", "bench", "second", "tags"])
+    p.add_argument("mode", choices=["turns", "canon", "bench", "second", "tags", "fight"])
     p.add_argument("--card", required=True)
     p.add_argument("--turns", type=int, default=6)
+    p.add_argument("--foe", default="", help="fight: the character to attack")
     p.add_argument("--name", default="Aria")
     p.add_argument("--affiliation", default="Magic Department")
     p.add_argument("--reply", default="short")

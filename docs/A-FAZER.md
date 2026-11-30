@@ -46,6 +46,8 @@ que não agem no jogo.
 
 ### Para você fazer (jogando ou no editor de cartões)
 - [ ] Jogar alguns turnos e conferir as linhas embaixo das respostas (leituras por código da 3.15.0).
+      Continua com você. Num teste de 12 turnos no modelo real apareceram linhas de lugar e de posto; numa
+      primeira rodada interrompida apareceu "Gold -30 → 0" no turno do registro (veio da segunda chamada, a conferir).
 - [ ] Conferir a linha "Na cena" (M7).
 - [ ] Testar os estilos de combate Challenging e Dice com o modelo real, de preferência numa cópia do jogo.
 - [ ] No cartão: lugares, agendas e objetivos dos personagens (M7); regras de zero, textos dos níveis e área de
