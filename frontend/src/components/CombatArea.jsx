@@ -55,7 +55,7 @@ export default function CombatArea({ stats, value, rulebooks, onChange }) {
           <select className="field" value={style} onChange={(e) => set("style", e.target.value)}>
             <option value="free">Free</option>
             <option value="challenging">Challenging</option>
-            {style === "dice" && <option value="dice">Dice (not built yet)</option>}
+            <option value="dice">Dice</option>
           </select>
         </label>
         <span className="muted small">What each side of a fight is measured by. An empty part shows the app's guess: correct it. <HelpTip id="combat_sources" /></span>
@@ -97,7 +97,7 @@ export default function CombatArea({ stats, value, rulebooks, onChange }) {
             </div>
           ))}
         </details>
-        <span className="muted small">Rule sets the app applies by itself: their text is not sent in the Challenging style. <HelpTip id="combat_held" /></span>
+        <span className="muted small">Rule sets the app applies by itself: their text is not sent unless the style is Free. <HelpTip id="combat_held" /></span>
         {names.length === 0 && <span className="muted tiny">Attach a rule set to this card first (Advanced).</span>}
         {names.map((name) => (
           <label key={name} className="check small no-tr">

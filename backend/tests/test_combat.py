@@ -1,5 +1,6 @@
 """Code measures the fight (M6 piece 3, part 1): the gap, the Challenging style and its block in the GM notes."""
 import copy
+import random
 import unittest
 
 from app import cardstats, combat, fights
@@ -306,6 +307,98 @@ class BlockTests(unittest.TestCase):
         self.assertEqual(combat.held_rules(c, {"fight_style": "free"}), set())
 
 
+class Die(random.Random):
+    """A roller that gives the numbers it is told to, in order."""
+
+    def __init__(self, *rolls):
+        super().__init__(1)
+        self.rolls = list(rolls)
+
+    def randint(self, a, b):
+        return self.rolls.pop(0)
+
+
+class DiceTests(unittest.TestCase):
+    def setUp(self):
+        self.card, self.state = card("dice"), sheet()
+
+    def say(self, text, die=None, npcs=EDGE):
+        combat.turn(self.card, self.state, npcs, text, die if die is not None else Die())
+        return fight_of(self.state)
+
+    def chance(self, text, npcs, started="I attack Lilia."):
+        self.state = sheet()
+        self.say(started, Die(100), npcs)
+        return self.say(text, Die(100), npcs)["verdict"].get("chance")
+
+    def test_the_chance_by_gap_and_the_bonuses(self):
+        advantage = [npc("Lilia Valenheart", "Beginner. Body: D+")]
+        for npcs, level, plain, trick, hard in ((PEERS, "equal", 65, 75, 75), (advantage, "advantage", 40, 50, 50)):
+            self.assertEqual(combat.view(self.card, self._started(npcs), npcs)["fight"]["difficulty"], level)
+            self.assertEqual(self.chance("I slash.", npcs), plain)
+            self.assertEqual(self.chance("I feint.", npcs), trick)
+            self.assertEqual(self.chance("[Moon Cut] at Lilia.", npcs), trick)
+            self.assertEqual(self.chance("I feint and [Moon Cut].", npcs), trick)  # once
+            self.assertEqual(self.chance("I slash with everything.", npcs), hard)
+            self.assertEqual(self.chance("I feint with everything.", npcs), hard + 10)
+
+    def _started(self, npcs):
+        self.state = sheet()
+        self.say("I attack Lilia.", Die(100), npcs)
+        return self.state
+
+    def test_far_above_still_needs_a_technique_or_a_trick(self):
+        self.assertEqual(self.chance("I slash.", ABOVE, "Lilia, I attack you with a feint."), 0)
+        self.assertEqual(self.chance("I slash with everything.", ABOVE, "I attack Lilia."), 0)
+        self.assertEqual(self.state["fight"]["strain"], 0)  # nothing to strain for
+        self.assertEqual(self.chance("I feint.", ABOVE), 25)
+        self.assertEqual(self.chance("[Moon Cut] with everything.", ABOVE), 35)
+
+    def test_absolute_has_no_chance(self):
+        f = self.say("[Moon Cut] at Carne with everything.", Die(), GOD)  # no die is thrown
+        self.assertEqual((f["verdict"]["hit"], f["verdict"]["chance"], f["strain"]), ("blocked", 0, 0))
+        self.assertNotIn("roll", f["verdict"])
+
+    def test_the_roll_decides_and_no_opening_builds(self):
+        f = self.say("I attack Lilia.", Die(65), PEERS)
+        self.assertEqual((f["verdict"]["hit"], f["verdict"]["roll"], f["verdict"]["chance"], f["opening"]),
+                         ("lands", 65, 65, 0))
+        f = self.say("I slash.", Die(66), PEERS)
+        self.assertEqual((f["verdict"]["hit"], f["verdict"]["roll"], f["opening"]), ("blocked", 66, 0))
+
+    def test_no_attack_no_die(self):
+        self.say("I attack Lilia.", Die(1), PEERS)
+        f = self.say("I raise my guard and defend.", Die(), PEERS)
+        self.assertNotIn("roll", f["verdict"])
+        self.assertNotIn("chance", f["verdict"])
+
+    def test_override_lands_without_a_die(self):
+        f = self.say("I attack Carne. [Override: my blade lands]", Die(), GOD)
+        self.assertEqual(f["verdict"]["hit"], "lands")
+        self.assertNotIn("roll", f["verdict"])
+
+    def test_strain_minimum_and_the_block_work_as_in_challenging(self):
+        for _ in range(3):
+            f = self.say("I attack Lilia with everything.", Die(100), PEERS)
+        self.assertEqual((f["strain"], f["tired"], f["minimum"], f["exchanges"]), (3, True, 3, 3))
+        text = combat.prompt_text(self.card, self.state, PEERS)
+        self.assertIn("BLOCKED", text)
+        self.assertNotIn("100", text)  # the AI gets the verdict, not the numbers
+
+    def test_a_seeded_roller_gives_the_same_fight(self):
+        def play():
+            self.state, die = sheet(), random.Random(7)
+            return [self.say("I attack Lilia.", die, PEERS)["verdict"]["roll"] for _ in range(5)]
+
+        self.assertEqual(play(), play())
+
+    def test_challenging_never_rolls(self):
+        self.card = card()
+        f = self.say("I attack Lilia.", Die(), EDGE)
+        self.assertEqual((f["opening"], f["verdict"]["hit"]), (1, "blocked"))
+        self.assertNotIn("roll", f["verdict"])
+
+
 class GameTests(unittest.IsolatedAsyncioTestCase):
     def _game(self, style="challenging", rules=(), fight_exp=None, **area):
         llm = FakeLLM()
@@ -389,6 +482,30 @@ class GameTests(unittest.IsolatedAsyncioTestCase):
         f = await self.say(s, cid, "I thrust.")
         self.assertFalse(f["active"])
         self.assertNotEqual(s.conversations.get_state(cid)["card_status"]["Body"], "D [0/100]")
+
+    async def test_dice_undo_regenerate_and_resend(self):
+        s, llm, cid = self._game(style="dice", held_rules=["Combat Spectrums"])
+        s.engine.rng = Die(100, 1, 2)
+
+        def verdict():
+            return fight_of(s.conversations.get_state(cid))["verdict"]
+
+        await self.say(s, cid, "I attack Lilia.")
+        self.assertEqual((verdict()["roll"], verdict()["hit"]), (100, "blocked"))
+        self.assertIn("BLOCKED", self.sent(llm))
+        await self.say(s, cid, "I slash.")
+        self.assertEqual(verdict()["roll"], 1)
+        await collect(s.engine.regenerate(cid))  # the same die: only the words are written again
+        self.assertEqual(verdict()["roll"], 1)
+        self.assertEqual(s.engine.rng.rolls, [2])
+        mine = [m for m in s.conversations.list_messages(cid) if m["role"] == "user"][-1]
+        await collect(s.engine.resend(cid, mine["id"], "I thrust."))  # sent again: a new die
+        self.assertEqual((verdict()["roll"], fight_of(s.conversations.get_state(cid))["exchanges"]), (2, 2))
+        s.engine.undo(cid)
+        self.assertEqual((verdict()["roll"], fight_of(s.conversations.get_state(cid))["exchanges"]), (100, 1))
+        first = [m for m in s.conversations.list_messages(cid) if m["role"] == "user"][-1]
+        s.engine.rewind(cid, first["id"], inclusive=True)
+        self.assertFalse(fight_of(s.conversations.get_state(cid)).get("active"))
 
     async def test_held_rules_are_not_sent_while_challenging(self):
         rules = [("Combat Spectrums", "Judge the gap on three scales.")]

@@ -197,7 +197,7 @@ and `Unholy` ladders: they would appear under `Tier`; remove them if Divinity sh
 - Lumencia's start screen picks attributes, grades and tiers from lists; a card without stats looks as before.
 - With a zero rule, the zero side stays locked through creation, tracker turns and fights.
 
-## Piece 3: code measures the fight (approved by the owner, not built)
+## Piece 3: code measures the fight (built; Dice and Challenging not yet tried by the owner with the real model)
 
 **Goal:** before the AI narrates, code compares the two fighters, applies the Combat Spectrums and states the result.
 Fights are harder to win, take more turns and hits are harder to land, while the player still chooses every action.

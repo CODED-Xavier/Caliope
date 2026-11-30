@@ -21,10 +21,15 @@ class ViewTests(unittest.TestCase):
 
     def test_out_of_a_fight_only_the_style_is_shown(self):
         got = combat.view(card("free"), sheet(), EDGE)
-        self.assertEqual((got["style"], got["styles"], got["fight"]), ("free", ["free", "challenging"], None))
+        self.assertEqual((got["style"], got["styles"], got["fight"]), ("free", ["free", "challenging", "dice"], None))
 
-    def test_a_dice_card_keeps_dice_in_the_list(self):
-        self.assertIn("dice", combat.view(card("dice"), sheet(), [])["styles"])
+    def test_a_dice_fight_shows_the_roll(self):
+        c, state = fighting(style="dice")
+        got = combat.view(c, state, EDGE)
+        self.assertEqual(got["style"], "dice")
+        self.assertTrue(got["fight"]["measured"])
+        self.assertEqual(got["fight"]["verdict"], state["fight"]["verdict"])
+        self.assertIn("chance", got["fight"]["verdict"])
 
     def test_the_fight_in_words_and_counts(self):
         c, state = fighting()

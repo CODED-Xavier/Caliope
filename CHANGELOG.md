@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| **3.5.0** | Combat (M6 piece 3, part 3): the Dice style. Same gap, fewest exchanges and strain as Challenging, but each attack is rolled (65/40/15/0%, +10 for a technique or trick, +10 all out; Override needs no roll); the Fight box shows the roll |
 | **3.4.0** | Combat (M6 piece 3, parts 1 and 2): in the Challenging style the app compares the two fighters, makes a hit build an opening, counts strain and the fewest exchanges, and tells the Aedo the verdict. Free (today's behaviour) stays the default. A Fight box in the Sheet tab (style switch, opponent and their values, levels, opening and strain, end the fight) and a Combat area in the card editor; the style switch and your corrections survive regenerate and undo. The Dice style is not built yet |
 | **3.3.0** | The sheet is picked from the card's stats (start screen and Sheet tab); zero rules set and lock stats, and locked stats earn no EXP |
 | **3.2.0** | Personas also keep the card's sheet and your skills. Cards hold their stats and levels (editor, read from the text on import, AI fills only empty boxes); stored only, not yet used in play |
