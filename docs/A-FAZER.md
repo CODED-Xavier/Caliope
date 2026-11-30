@@ -29,7 +29,8 @@ que não agem no jogo.
   dizer só o tamanho e o código somar. Precisa de desenho: a peça 3 deixou "regras novas de EXP" de fora.
 - [x] "O que o nível libera" (*unlocks*) de cada nível: guardado, nunca usado no jogo.
       Feito (3.17.0): vai para a IA quando a mensagem fala do atributo, e aparece ao subir de nível.
-- [ ] Fora de luta, o código ainda não decide se uma ação dá certo (por exemplo, lançar uma magia acima do seu
+- [x] Fora de luta, o código ainda não decide se uma ação dá certo (por exemplo, lançar uma magia acima do seu
+      Feito (3.18.0): tentar algo acima do seu patamar falha (estilos Challenging e Dice). Só patamares; outras ações seguem com a IA.
   círculo). Só as lutas são resolvidas. Precisa de desenho.
 
 ### Deixado de fora na 3.15.0

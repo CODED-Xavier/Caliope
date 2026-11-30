@@ -8,7 +8,7 @@ Inside Calíope:
 - the chapters of a story are **Cantos**
 - the AI that helps you write stories and cards is **the Muse**
 
-Current version: **3.17.0**. What each version brought: [CHANGELOG.md](CHANGELOG.md).
+Current version: **3.18.0**. What each version brought: [CHANGELOG.md](CHANGELOG.md).
 
 **Beta testers:** start with [BETA-TESTERS.md](BETA-TESTERS.md): install, update, play and report bugs.
 
@@ -414,6 +414,11 @@ direction per story day. Stats paid by Fight EXP rules and stats locked by a zer
 **What a level unlocks.** When your message is about a stat (its name, or magic for a magic stat), the AI is told what
 your current level of it allows (up to three). When a turn takes a stat to a higher level, the line under the reply
 says what it unlocked.
+
+**Out of reach.** With the Challenging or Dice style, outside a fight, trying something of a tier above yours (*"I cast a
+3rd circle spell"* as a 1-Circle) fails: the app decides it before the reply, tells the AI to narrate the failure and
+says so under the reply. A numbered step counts by itself; a named one (*Expert*) only with the stat named.
+[Override: …] is never refused, and the Free style changes nothing.
 
 **The sheet is picked from these lists**, on the start screen and in the Sheet tab. A sheet field with a stat's name
 becomes a list, and ladders without a field of their own go into the field named like their group (`Tier` for group

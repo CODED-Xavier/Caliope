@@ -93,6 +93,36 @@ class Unlocks(unittest.TestCase):
         self.assertEqual(levels.unlocked(ranked(), {"card_status": {}}, after), [])  # a sheet just filled unlocks nothing
 
 
+class OutOfReach(unittest.TestCase):
+    card = {"card_stats": {**ranked()["card_stats"], "combat": {"style": "challenging"}}}
+    state = {"card_status": {"Magic tier": "1-Circle"}}
+
+    def hit(self, text, card=None, state=None):
+        return levels.out_of_reach(card or self.card, state or self.state, text)
+
+    def test_casting_above_your_circle_fails(self):
+        for text in ("I cast a 3-Circle spell.", "I try to cast a 3rd circle storm at the wall.",
+                     "*casts a Circle 3 flame*", "Eu conjuro uma magia de 3º círculo."):
+            self.assertEqual(self.hit(text), {"stat": "Magic tier", "wanted": "3-Circle", "have": "1-Circle"}, text)
+
+    def test_what_is_not_an_attempt(self):
+        for text in ("I cast a 1-Circle light.", "I watch her cast a 3rd circle spell.", "Can I cast a 3rd circle spell?",
+                     "I do not cast a 3-Circle spell.", 'I say "I cast a 3-Circle spell"', "/ask do I use 3-Circle spells",
+                     "I cast it. [Override: 3-Circle works]", "I read about the 3-Circle."):
+            self.assertIsNone(self.hit(text), text)
+
+    def test_free_style_fights_and_unknown_sheets_change_nothing(self):
+        text = "I cast a 3-Circle spell."
+        self.assertIsNone(self.hit(text, card=ranked()))
+        self.assertIsNone(self.hit(text, state={**self.state, "fight": {"active": True}}))
+        self.assertIsNone(self.hit(text, state={"card_status": {}}))
+        self.assertEqual(self.hit(text, state={"card_status": {"Magic tier": "None"}})["have"], "none")
+
+    def test_the_ai_is_told_it_fails(self):
+        self.assertIn("does NOT", levels.reach_block(self.card, self.state, "I cast a 2-Circle bolt"))
+        self.assertEqual(levels.reach_block(self.card, self.state, "I wave"), "")
+
+
 class InPlay(unittest.IsolatedAsyncioTestCase):
     async def test_a_step_the_model_names_is_added_by_the_app(self):
         s = make_services()

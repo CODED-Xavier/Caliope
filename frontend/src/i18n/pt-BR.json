@@ -2181,6 +2181,8 @@
 "About 80 tokens per turn.": "Cerca de 80 tokens por turno."
 },
 "patterns": [
+["⛔ Out of reach: {0} (your {1}: {2})", "⛔ Fora do seu alcance: {0} (seu {1}: {2})"],
+["Unlocked ({0} {1}): {2}", "Liberado ({0} {1}): {2}"],
 ["{0} of at least {1}", "{0} de no mínimo {1}"],
 ["{0} (from their tier)", "{0} (pelo nível)"],
 ["{0} (hits on {1} or less)", "{0} (acerta com {1} ou menos)"],

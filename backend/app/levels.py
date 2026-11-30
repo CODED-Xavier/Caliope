@@ -5,6 +5,9 @@ the direction and the size, from lists; the amount is added here (never a number
 
 Unlocks: what the player's current level of a stat allows, as the card wrote it. The model is told only when the
 message is about that stat; reaching a new level shows it under the reply.
+
+Out of reach (outside fights, in the Challenging and Dice styles): attempting something of a tier above your own
+fails. Code decides it before the reply; the AI only narrates the failure.
 """
 from __future__ import annotations
 
@@ -12,6 +15,7 @@ import re
 
 from . import cardstats, combat, signals, statusbook
 from .util import as_int, truncate
+from .writing import is_gm_message, strip_thoughts
 
 SIZES = tuple(cardstats.SIZES)
 DIRECTIONS = ("up", "down")
@@ -74,6 +78,78 @@ def unlocked(scenario: dict, before: dict, after: dict) -> list[str]:
     values = combat.player_values(cardstats.normalize(scenario.get("card_stats")), before)
     return [f"Unlocked ({stat['name']} {value}): {lv['unlocks']}" for stat, value, i, lv in _reached(scenario, after)
             if stat["name"] in values and i > old.get(stat["name"], -1)]
+
+
+# ------------------------------------------------------------------ out of reach
+_VERBS = (r"cast|use|perform|unleash|invoke|conjure|channel|attempt|try|execute",
+          r"conjuro|lan[çc]o|uso|invoco|executo|libero|tento")
+# "I cast…", "I try to cast…", "*casts…*" at the start of a sentence; "Eu conjuro…"
+_DO = re.compile(rf"(?:^|[,;:*]\s*|\b(?:i|and|then)\s+)(?:\w+ly\s+)?(?:{_VERBS[0]})(?:s|es)?(?![\w-])|"
+                 rf"(?<![\w-])(?:{_VERBS[1]})(?![\w-])", re.I)
+_NOT_NOW = re.compile(r"n't\b|\b(?:not|never|if|would|could|might|may|should|can|não|nunca|nem|se eu|posso|poderia)\b", re.I)
+_NUMBERED = re.compile(r"(\d{1,2})[\s-]*(?:st|nd|rd|th)?[\s-]*([^\W\d_]{3,})")
+_OTHER_WORDS = {"circle": r"circle|c[íi]rculo"}  # the same step said in Portuguese
+
+
+def _says(rung: str, sentence: str, named: bool) -> bool:
+    """The sentence names this step. A numbered one ("4-Circle", "4th circle") stands by itself; a plain word
+    ("Expert") only counts when the sentence also names the stat."""
+    m = _NUMBERED.fullmatch(rung.strip())
+    if m:
+        number, word = m[1], _OTHER_WORDS.get(m[2].lower(), re.escape(m[2]))
+        return bool(re.search(rf"(?<![\w-]){number}(?:st|nd|rd|th|º|°|o)?[\s-]*(?:{word})(?!\w)|"
+                              rf"(?<!\w)(?:{word})\s+{number}(?![\w-])", sentence, re.I))
+    return named and bool(combat._rung_in([rung], sentence))
+
+
+def _own_step(stat: dict, state: dict, values: dict) -> int | None:
+    """Where the player is on this ladder: -1 for none, None when the sheet does not say."""
+    value = values.get(stat["name"])
+    if value:
+        return stat["rungs"].index(value)
+    sheet = {str(k).lower(): str(v).strip() for k, v in (state.get("card_status") or {}).items()}
+    dropped = any(stat["name"] in d.get("names", []) for d in (state.get("sheet_drops") or {}).values())
+    return -1 if dropped or sheet.get(stat["name"].lower()) or sheet.get(stat["group"].lower()) else None
+
+
+def out_of_reach(scenario: dict, state: dict, text: str) -> dict | None:
+    """{stat, wanted, have} when this message attempts a tier above the player's own; None otherwise. Only with a
+    measured combat style, outside a fight, and never against an [Override: …]."""
+    stats = cardstats.normalize(scenario.get("card_stats"))
+    if (not stats or not combat.active(scenario, state) or (state.get("fight") or {}).get("active")
+            or is_gm_message(text) or combat._OVERRIDE.search(text or "")):
+        return None
+    ladders = [s for s in cardstats._used(stats, cardstats.start_name(scenario)).values()
+               if s["kind"] == "ladder" and s["rungs"] and not combat._is_grades(s)]
+    values = combat.player_values(stats, state)
+    spoken = re.sub(r"\"[^\"\n]*\"|“[^”\n]*”", " ", strip_thoughts(text or ""))
+    for sentence in re.findall(r"[^.!?\n]+[.!?]*", spoken):
+        sentence = sentence.replace("*", " ").strip()
+        if sentence.endswith("?") or _NOT_NOW.search(sentence) or not _DO.search(sentence):
+            continue
+        for stat in ladders:
+            have = _own_step(stat, state, values)
+            if have is None:
+                continue
+            named = any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", sentence, re.I)
+                        for w in (stat["name"], stat["group"]) if w and w.lower() != "tier")
+            asked = [i for i, rung in enumerate(stat["rungs"]) if _says(rung, sentence, named)]
+            if asked and min(asked) > have:
+                return {"stat": stat["name"], "wanted": stat["rungs"][max(asked)],
+                        "have": stat["rungs"][have] if have >= 0 else "none"}
+    return None
+
+
+def reach_block(scenario: dict, state: dict, text: str) -> str:
+    hit = out_of_reach(scenario, state, text)
+    return ("## Out of reach (decided by the app: follow it, never quote it)\n"
+            f"The player attempts {hit['wanted']} ({hit['stat']}), but their {hit['stat']} is {hit['have']}. It does NOT "
+            "work, in any form: narrate the attempt failing.") if hit else ""
+
+
+def reach_lines(scenario: dict, state: dict, text: str) -> list[str]:
+    hit = out_of_reach(scenario, state, text)
+    return [f"⛔ Out of reach: {hit['wanted']} (your {hit['stat']}: {hit['have']})"] if hit else []
 
 
 def growing(scenario: dict, state: dict, fight_rules: dict | None = None) -> list[dict]:

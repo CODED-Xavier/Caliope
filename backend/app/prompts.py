@@ -366,7 +366,7 @@ def history_target(ctx: int) -> int:
 # This turn's notes, top to bottom: steadiest first, what changes every turn last.
 VOLATILE_ORDER = ["resources", "sheet", "own_skills", "creation", "corrections", "wishes", "fights", "moves", "rules_ref",
                   "rules_now", "player_lore", "lore", "bonds", "character_notes", "relationships", "state",
-                  "status", "date", "scene", "memories", "unlocks", "fight_now", "new_characters", "used", "sheet_used", "redo", "status_due"]
+                  "status", "date", "scene", "memories", "unlocks", "reach", "fight_now", "new_characters", "used", "sheet_used", "redo", "status_due"]
 
 SECTION_ORDER = [
     "intro", "rules", "writing", "card_system", "world", "card_description", "card_personality", "card_scenario", "known_at_start", "fixed_facts", "secrets", "ending", "route", "places",
@@ -514,8 +514,9 @@ class PromptBuilder:
             if fight_rules:  # app/fights.py: the Aedo marks fights, the app counts them and pays the EXP
                 from .fights import prompt_text as fight_text
                 notes["fights"] = "## Fights (counted by the app)\n" + fight_text(fight_rules, state)
-        from .levels import unlocks_block  # app/levels.py: only when the message is about that stat
+        from .levels import reach_block, unlocks_block  # app/levels.py: only when the message is about that stat
         notes["unlocks"] = unlocks_block(scenario, state, (last_user_msg or {}).get("content", ""))
+        notes["reach"] = reach_block(scenario, state, (last_user_msg or {}).get("content", ""))
         notes["fight_now"] = fight_now  # app/combat.py: the levels and this turn's verdict, only during a fight
         notes["character_notes"] = notes_section(npcs, [h["content"] for h in history[-4:]])
         lore_hits = triggered(player_lore or [], [h["content"] for h in reversed(history)], int(ctx * 0.06))
