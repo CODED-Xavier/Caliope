@@ -500,7 +500,8 @@ class ChatEngine:
             yield {"type": "assistant_message", "message": self.repo.get_message(msg["id"])}
             return
         messages = aedo_desk.build_messages(
-            scenario=compiled_card(scenario), state=self.repo.get_state(conv_id), npcs=self.repo.list_npcs(conv_id),
+            scenario=cardextras.for_sheet(compiled_card(scenario), self.repo.get_state(conv_id), self.repo.list_npcs(conv_id)),
+            state=self.repo.get_state(conv_id), npcs=self.repo.list_npcs(conv_id),
             summary=conv["summary"], history=self.repo.list_messages(conv_id, after_id=conv["summary_upto"])[:-1],
             question=user_msg["content"], language=language, player_lore=conv.get("player_lore"),
             instruction=bool(user_msg["meta"].get("command")))
@@ -715,7 +716,7 @@ class ChatEngine:
         if extra_user is not None:
             history = [*history, {"role": "user", "content": extra_user, "meta": {}}]
         recent = [m["content"] for m in reversed(history)]
-        card = cardextras.for_sheet(compiled_card(scenario), state)  # short description, lore for this sheet
+        card = cardextras.for_sheet(compiled_card(scenario), state, npcs)  # short description, lore for this sheet
         lore = select_entries(card.get("lorebook"), recent, int(int(settings["context_window"]) * 0.1))
         said = next((m["content"] for m in reversed(history) if m["role"] == "assistant"), "")[-300:]
         rules, house, rules_now = await self._rules_for(scenario, said, settings,
@@ -1244,7 +1245,7 @@ class ChatEngine:
             hint = appearance_seed(self.rng, scenario.get("species") or [])
 
         recent = [m["content"] for m in reversed(history)]  # newest first, for the lorebook keyword scan
-        card = cardextras.for_sheet(compiled_card(scenario), state)
+        card = cardextras.for_sheet(compiled_card(scenario), state, npcs)
         lore = select_entries(card.get("lorebook"), recent, int(int(settings["context_window"]) * 0.1))
         rules, house, rules_now = await self._rules_for(scenario, query, settings, fighting=bool((state.get("fight") or {}).get("active")),
                                                         held=combat.held_rules(scenario, state))

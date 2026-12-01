@@ -155,6 +155,49 @@ class CodeNotModel(unittest.TestCase):
         self.assertEqual(cardextras.not_asked(card, state, [("I wait.", "A mark glows.")]), {"Dragon"})
 
 
+class SecretsByRelationship(unittest.TestCase):
+    CARD = {"lorebook": {"entries": [{"keys": ["odile"], "content": """Odile Vale keeps to herself.
+[if rel Odile: >=50]
+She lost a ship.
+[end]
+[if rel Odile Vale: >=80]
+She sank it.
+[end]"""}]}}
+
+    def seen(self, value):
+        npcs = [{"name": "Odile Vale", "relationship": value}]
+        return cardextras.for_sheet(self.CARD, {}, npcs)["lorebook"]["entries"][0]["content"]
+
+    def test_a_secret_waits_for_its_level(self):
+        self.assertEqual(self.seen(49), "Odile Vale keeps to herself.")
+        self.assertEqual(self.seen(-60), "Odile Vale keeps to herself.")
+        self.assertEqual(self.seen(50).splitlines(), ["Odile Vale keeps to herself.", "She lost a ship."])
+        self.assertIn("She sank it.", self.seen(80))
+
+    def test_without_the_characters_nothing_opens(self):
+        content = cardextras.for_sheet(self.CARD, {})["lorebook"]["entries"][0]["content"]
+        self.assertEqual(content, "Odile Vale keeps to herself.")
+
+
+class SecretsInAGame(unittest.TestCase):
+    CARD = {"name": "Harbour", "mode": "gm_cast", "kind": "roleplay", "npcs": [{"name": "Odile Vale"}],
+            "lorebook": {"entries": [{"keys": ["odile"], "constant": True, "content": """Odile keeps to herself.
+[if rel Odile: >=50]
+She lost a ship.
+[end]"""}]}}
+
+    def test_the_story_gets_the_secret_only_at_its_level(self):
+        llm = FakeLLM()
+        s = make_services(llm)
+        conv = s.conversations.create(s.scenarios.create(dict(self.CARD)), player_name="Ada", setup="app")["id"]
+        sent = lambda: " ".join(m["content"] for m in llm.stream_calls[-1])
+        play(s, conv, "I greet Odile.")
+        self.assertNotIn("lost a ship", sent())
+        s.conversations.update_npc(s.conversations.list_npcs(conv)[0]["id"], relationship=60)
+        play(s, conv, "I sit with Odile.")
+        self.assertIn("lost a ship", sent())
+
+
 class Audit(unittest.TestCase):
     CARD = {**CodeNotModel.CARD, "commands": [{"name": "/sheet", "answer": "{sheet}"},
                                               {"name": "/board", "prompt": "[OOC: Present the missions.]"}]}

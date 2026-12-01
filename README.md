@@ -257,6 +257,8 @@ A character in the card's list can be set to **Appears in: <a start> only**: the
 what fits your character. In a scene, each mark on its own line:
 - `[if Affiliation: Magic | Mage]` … `[else]` … `[end]` — the field is any field of your sheet (`class`, `Origin`…),
   several split by commas, or `any`. `[if not …]` also works.
+- `[if rel Odile: >=50]` … `[end]` in a lorebook entry — opens only when that character's relationship with you reaches
+  the number, so a secret is not sent to the Aedo before then.
 - `[one of]` … `[end]` — one option per line, each may start with its own `[if …]`; the app picks one and keeps it.
 - `---` — ends a step here.
 

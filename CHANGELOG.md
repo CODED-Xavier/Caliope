@@ -4,7 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
-| (next) | Personal cards and internal notes are no longer in the repository; examples and tests use invented names; the Fight EXP preset is now **Academy numbers** |
+| (next) | Personal cards and internal notes are no longer in the repository; examples and tests use invented names; the Fight EXP preset is now **Academy numbers**; `[if rel Name: >=50]` in card text opens a part only at that relationship |
 | **3.30.0** | `/places` and a list in the World tab with **Go** buttons; places can be hidden from the player until the story names them |
 | **3.29.1** | Cards with places: when you leave without naming a listed place, the AI says where you are again, so the location no longer stays on the old one |
 | **3.29.0** | Card editor: characters open and close (with expand all / collapse all) and are split into parts; each has its own attributes from the card's stats, which the AI can fill; not sent in the story |

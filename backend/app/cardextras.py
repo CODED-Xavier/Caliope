@@ -133,9 +133,10 @@ def answer_text(scenario: dict, state: dict, command_: dict, filled: dict[str, s
 _MARKED = re.compile(r"^\s*\[(?:if |one of\])", re.I | re.M)
 
 
-def for_sheet(card: dict, state: dict) -> dict:
+def for_sheet(card: dict, state: dict, npcs: list[dict] = ()) -> dict:
     """The card as this sheet reads it: "[if FIELD: word] … [end]" blocks in the lorebook and the card's
-    instructions are resolved by code, so the model only gets what applies now (app/routes.py)."""
+    instructions are resolved by code, so the model only gets what applies now (app/routes.py).
+    `npcs`: this game's characters, for "[if rel Name: >=50]"; without them no such block opens."""
     info, book = card.get("information") or {}, card.get("lorebook") or {}
     entries = book.get("entries") or []
     texts = [str(info.get("system_prompt") or ""), *(str(e.get("content") or "") for e in entries)]
@@ -145,12 +146,12 @@ def for_sheet(card: dict, state: dict) -> dict:
     for e in entries:
         content = str(e.get("content") or "")
         if _MARKED.search(content):
-            e = {**e, "content": branch(content, state)}
+            e = {**e, "content": branch(content, state, npcs)}
         if e.get("content"):
             kept.append(e)
     system = str(info.get("system_prompt") or "")
     if _MARKED.search(system):
-        info = {**info, "system_prompt": branch(system, state)}
+        info = {**info, "system_prompt": branch(system, state, npcs)}
     return {**card, "information": info, "lorebook": {**book, "entries": kept}}
 
 

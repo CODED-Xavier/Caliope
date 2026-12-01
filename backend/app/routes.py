@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import re
 
+from . import canon
 from .util import estimate_tokens, truncate
 
 MAX_STARTS = 8
@@ -110,6 +111,7 @@ def route_section(route: dict | None) -> str:
 #   [one of]  one option per line, each may start with its own [if ...]  [end]
 #   ---  a beat ends here
 # FIELD is a field of the player's sheet ("Affiliation", "class", "Origin"...), several split by commas, or "any".
+# "rel NAME" is how that character feels about the player (-100..+100): "[if rel Odile: >=50]".
 _IF = r"\[if( not)? ([^:\]\n]+):([^\]\n]+)\]"
 _BLOCK = re.compile(rf"^(?:{_IF}|\[(else|one of|end)\])$", re.I)
 _INLINE = re.compile(rf"^{_IF}\s*(.+)$", re.I)
@@ -158,9 +160,13 @@ def _choose(options: list[str], fields: dict) -> str:
     return pool[int.from_bytes(seed[:4], "big") % len(pool)]
 
 
-def branch(text: str, state: dict) -> str:
+def branch(text: str, state: dict, npcs: list[dict] = ()) -> str:
     """The scene as this player gets it: conditions resolved against the sheet, one option of each list."""
     fields = sheet_fields(state)
+    by = {n["name"]: n for n in npcs}
+    for name, forms in canon.name_forms(list(by)).items():
+        for form in forms:
+            fields[f"rel {form}".lower()] = str(int(by[name].get("relationship") or 0))
     out: list[str] = []
     stack: list[list[bool]] = []  # [this part is shown, some part of this block was shown]
     options: list[str] | None = None
