@@ -373,7 +373,7 @@ def main() -> None:
     p.add_argument("--card", required=True)
     p.add_argument("--turns", type=int, default=6)
     p.add_argument("--foe", default="", help="fight: the character to attack")
-    p.add_argument("--name", default="Aria")
+    p.add_argument("--name", default="Ilse")
     p.add_argument("--affiliation", default="Magic Department")
     p.add_argument("--reply", default="short")
     p.add_argument("--server", default="", help="extra llama-server options, e.g. '-fa on'")

@@ -12,13 +12,13 @@ def turn(i, role, content):
 
 class ByCode(unittest.TestCase):
     ROWS = [turn(1, "user", '"Where is the dual path stand?" \'I hope nobody laughs\''),
-            turn(2, "assistant", '[[show: Emily | Happy]]\n*Emily turns around.* "Welcome." *She points at the table.*'),
+            turn(2, "assistant", '[[show: Agnes | Happy]]\n*Agnes turns around.* "Welcome." *She points at the table.*'),
             turn(3, "user", "I sign the paper."),
             turn(4, "assistant", "The ink dries at once. Wren watches from the door.")]
 
     def test_what_you_said_how_it_began_and_who_was_there(self):
-        self.assertEqual(codetrack.summary(self.ROWS, ["Emily", "Wren"], 1500),
-                         '- You: "Where is the dual path stand?" → Emily turns around. (with Emily)\n'
+        self.assertEqual(codetrack.summary(self.ROWS, ["Agnes", "Wren"], 1500),
+                         '- You: "Where is the dual path stand?" → Agnes turns around. (with Agnes)\n'
                          "- You: I sign the paper. → The ink dries at once. (with Wren)")
 
     def test_the_oldest_rounds_go_first_when_it_is_full(self):

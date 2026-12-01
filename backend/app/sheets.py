@@ -70,7 +70,7 @@ Cyberware: [Cyberware]
 Inventory: [Items] | Eurobucks: [Eddies]
 Jobs: [Quests]
 Relationships: [People]"""},
-    {"id": "academy", "name": "Magic academy", "system": "Academy stories (Lumencia style)",
+    {"id": "academy", "name": "Magic academy", "system": "Academy stories",
      "text": """Location: [Location] | Time: [Time]
 Year: [Year] | House: [House] | Rank: [Rank]
 Mana: [Grade] | Body: [Grade] | Knowledge: [Grade]

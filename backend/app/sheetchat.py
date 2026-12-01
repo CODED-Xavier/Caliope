@@ -1,4 +1,4 @@
-"""Cards that create your character in the story (Lumencia asks for name, origin, department, attributes...):
+"""Cards that create your character in the story (some ask for name, origin, department, attributes...):
 when you answer with your sheet in the chat, the app reads it once and fills the Sheet tab.
 """
 from __future__ import annotations

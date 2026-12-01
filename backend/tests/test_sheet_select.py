@@ -154,10 +154,10 @@ Stats (D- to SSS+ | 100 EXP/Sub-Grade):
 
     def test_a_locked_bar_earns_no_exp(self):
         _, _, st = locked_state()
-        cfg = fights.normalize({**fights.LUMENCIA, "events": {"study": 10}})
+        cfg = fights.normalize({**fights.ACADEMY, "events": {"study": 10}})
         lines = fights.pay_events(cfg, st, [{"event": "study", "stat": "Mana"}, {"event": "study", "stat": "Body"}], 0)
         self.assertEqual([x.split()[0] for x in lines], ["Body"])
-        fights.start(st, "Lilia", "spar")
+        fights.start(st, "Nadia", "spar")
         lines = fights.finish(cfg, st, "won", ["Mana", "Body"], day=0)
         self.assertFalse([x for x in lines if x.startswith("Mana")])
         self.assertEqual(st["card_status"]["Mana"], "D- [0/100]")

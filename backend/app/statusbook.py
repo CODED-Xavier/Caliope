@@ -1,6 +1,6 @@
 """The card's INFO status block, written by the app instead of the AI.
 
-Cards like Lumencia ask the AI to end replies with a status block (place, time, stats, items, relationships).
+Some cards ask the AI to end replies with a status block (place, time, stats, items, relationships).
 Writing it costs the model 100-300 tokens of output each time, and it often gets the numbers wrong.
 Now the app fills it from the template:
 
@@ -212,7 +212,7 @@ def harvest(state: dict, template: str, block: str | None, skip: set | None = No
             state["card_status"] = {**(state.get("card_status") or {}), **found}
 
 
-# Grades from the weakest to the strongest (Lumencia's D- to SSS+; F and E for cards that go lower)
+# Grades from the weakest to the strongest (D- to SSS+; F and E for cards that go lower)
 GRADES = [g + s for g in ("F", "E", "D", "C", "B", "A", "S", "SS", "SSS") for s in ("-", "", "+")]
 PROGRESS = re.compile(r"^(?P<grade>[A-Z]{1,3}[+-]?|-)\s*\[\s*(?P<x>-?\d+)\s*/\s*(?P<max>\d+)\s*\]\s*$")
 RULE_TEXT = re.compile(r"^\s*(?:[<>]=?|=<|=>|≥|≤)\s*\d")  # ">=8": the card's rule, not a value

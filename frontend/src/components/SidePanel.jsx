@@ -37,7 +37,7 @@ function GameSheet({ convId, current, onReload, onDone }) {
   );
 }
 
-// Lines that live elsewhere (top bar, People, Bag, Journal): the card's own values are what's left (Lumencia's tiers…)
+// Lines that live elsewhere (top bar, People, Bag, Journal): the card's own values are what's left (school tiers…)
 const GENERIC_STATUS = /^(location|place|time|date|weather|relationships?|inventory|items|gold|quests?|conditions?|hp|ac|class|level|xp|str|dex|con|int|wis|cha|spell slots|inspiration|hit dice)$/i;
 
 /** The card's tracker values, inside the role-play Sheet tab. */
@@ -310,7 +310,7 @@ function SheetTab({ state, onPatch, mode, kind, onPower, onRest, busy, convId, o
       <label className="lbl">Appearance</label>
       <TextField multiline rows={3} value={p.description} placeholder="Describe your character…" onCommit={(v) => onPatch({ player: { description: v } })} />
       <label className="lbl">✨ Wishes for the story <HelpTip id="wishes" /></label>
-      <TextField multiline rows={3} value={state.wishes || ""} placeholder="e.g. Kaida and I could go from rivals to lovers. I'd like a duel with Artemis someday."
+      <TextField multiline rows={3} value={state.wishes || ""} placeholder="e.g. Runa and I could go from rivals to lovers. I'd like a duel with Quennell someday."
         onCommit={(v) => onPatch({ wishes: v })} />
       </>}
     </div>

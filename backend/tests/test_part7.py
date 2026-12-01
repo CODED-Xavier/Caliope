@@ -27,7 +27,7 @@ class SheetLibraryTests(unittest.TestCase):
 
     def test_a_lone_attribute_like_label_stays_the_cards_own_field(self):
         tpl = "INFO\n- Body: [Grade] [[X]/100]\n- INT: [Grade] [[X]/100]"
-        self.assertEqual(statusbook.custom_fields(tpl), ["Body", "INT"])      # Lumencia's INT is a grade, not the stat
+        self.assertEqual(statusbook.custom_fields(tpl), ["Body", "INT"])      # Vellmar's INT is a grade, not the stat
 
     def test_card_info_block_wins_over_a_picked_sheet(self):
         own = {"information": {"post_history": "Rules.\n\nINFO\nTier: [Tier]"}, "sheet_template": "HP: [HP]"}
@@ -156,15 +156,15 @@ class ReputationTests(unittest.IsolatedAsyncioTestCase):
     def test_events_have_fixed_values_and_repeats_count_less(self):
         from app import reputation as R
         log = []
-        self.assertEqual(R.delta_for("defended", "Lilia", log), 12)
+        self.assertEqual(R.delta_for("defended", "Nadia", log), 12)
         values = []
         for _ in range(4):
-            d = R.delta_for("kind_words", "Lilia", log)
+            d = R.delta_for("kind_words", "Nadia", log)
             values.append(d)
-            R.remember({"rep_log": log}, "Lilia", "kind_words", d, "praised her")
+            R.remember({"rep_log": log}, "Nadia", "kind_words", d, "praised her")
         self.assertEqual(values, [4, 2, 1, 0])                              # compliments can't be farmed
-        self.assertEqual(R.delta_for("kind_words", "Sera", log), 4)         # someone else: full value
-        self.assertEqual(R.delta_for("nonsense", "Lilia", log), 0)
+        self.assertEqual(R.delta_for("kind_words", "Tova", log), 4)         # someone else: full value
+        self.assertEqual(R.delta_for("nonsense", "Nadia", log), 0)
         self.assertEqual(R.level(-90)[0], "mortal enemy")
         self.assertEqual(R.level(55)[0], "close")
         self.assertIn("secrets", R.level(55)[1])

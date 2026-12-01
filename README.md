@@ -103,12 +103,12 @@ Calíope opens on the **🏠 Main menu** (Settings › *Continue from the last p
 and **⤒ Import a card**. The 🏠 button at the top of the left column brings you back to it from a game.
 
 1. **▶ Play** on a card (or **＋ New game** → pick a card). 👥 shows its characters with picture, name and role.
-2. If the card has several starts, choose one in **Choose your start** (for example, Lumencia's default start or another route).
+2. If the card has several starts, choose one in **Choose your start** (for example, the default start or another route).
 3. **Who are you?**
-   - Cards with their own sheet (like Lumencia) show it right on this screen: Tier, Affiliation, Attributes 1–10, and each Stat as a grade plus its EXP bar (*0 / 100 EXP*). When the card has [stats and levels](#stats-and-levels), you pick these from lists instead of typing. **What the card asks for** shows the card's creation rules. The story starts with your sheet ready and does not ask again. A tier you leave on *—* is saved as **none** (the Aedo reads that you don't have it), and so is a field whose hint allows it (a title written as *Title, or none*); what is *none* changes only when the story gives it. The card's fight counters (battles today, total…) are not asked here: they show in the Sheet tab once you fight. As you play, the EXP the card gives (after a spar, a battle…) fills each bar, and a full bar raises that stat's grade one step (C- → C → C+…). Everything lives in the **Sheet** tab, where **✎ Edit the values** opens the same form.
-   - **Cards with their own sheet** (like Black Sheep's mech): the start screen shows the card's stats (Pilot Level, XP, Credits, Tier, Integrity…) and its **loadout**: one dropdown per slot with the parts from the card's catalogue (cost, weight, modifiers, 🔒 level lock). The app refuses a part that breaks the point budget or the level lock and says why, and works out the totals: points used/budget, the net modifiers (Handling, Melee…), speed from the number of Heavy parts, and derived maximums (Integrity = 20 + 2 × Endurance). A choice can offer something only one start has (Lumencia's *Specialty*: *Cultist* on the dark route), and a number can be left off this screen so everyone begins at its starting value (the Academy year). In play the same sheet is in the **Sheet** tab, the Aedo sees its real numbers every turn, and XP, damage and credits the story gives are applied by the app (XP raises the level by itself).
+   - Cards with their own sheet show it right on this screen: Tier, Affiliation, Attributes 1–10, and each Stat as a grade plus its EXP bar (*0 / 100 EXP*). When the card has [stats and levels](#stats-and-levels), you pick these from lists instead of typing. **What the card asks for** shows the card's creation rules. The story starts with your sheet ready and does not ask again. A tier you leave on *—* is saved as **none** (the Aedo reads that you don't have it), and so is a field whose hint allows it (a title written as *Title, or none*); what is *none* changes only when the story gives it. The card's fight counters (battles today, total…) are not asked here: they show in the Sheet tab once you fight. As you play, the EXP the card gives (after a spar, a battle…) fills each bar, and a full bar raises that stat's grade one step (C- → C → C+…). Everything lives in the **Sheet** tab, where **✎ Edit the values** opens the same form.
+   - **Cards with their own sheet** (like Black Sheep's mech): the start screen shows the card's stats (Pilot Level, XP, Credits, Tier, Integrity…) and its **loadout**: one dropdown per slot with the parts from the card's catalogue (cost, weight, modifiers, 🔒 level lock). The app refuses a part that breaks the point budget or the level lock and says why, and works out the totals: points used/budget, the net modifiers (Handling, Melee…), speed from the number of Heavy parts, and derived maximums (Integrity = 20 + 2 × Endurance). A choice can offer something only one start has (say, a *Specialty*: *Smuggler* on the night route), and a number can be left off this screen so everyone begins at its starting value (the Academy year). In play the same sheet is in the **Sheet** tab, the Aedo sees its real numbers every turn, and XP, damage and credits the story gives are applied by the app (XP raises the level by itself).
    - **Your picture** (optional, next to the name): **📁 From this PC** (or click the picture) or **🔗 Link**. It shows big at the top of your **Sheet** tab (and small beside your messages).
-   - **Your skills** (role-play cards): your special abilities, each with a name, what it does and its limits, and a cost if the card has resources (Mana…). The Aedo always sees them and follows what you wrote. In the story, just name one (*"I use my Soul Forge"*): the app pays its cost (or says you are too drained) and tells the Aedo it happens as described. They are in the Sheet tab under **Skills and powers**, with **Use** and **✎ Edit skills**. A card's *Skills* field (Lumencia's) lists them by itself.
+   - **Your skills** (role-play cards): your special abilities, each with a name, what it does and its limits, and a cost if the card has resources (Mana…). The Aedo always sees them and follows what you wrote. In the story, just name one (*"I use my Soul Forge"*): the app pays its cost (or says you are too drained) and tells the Aedo it happens as described. They are in the Sheet tab under **Skills and powers**, with **Use** and **✎ Edit skills**. A card's *Skills* field lists them by itself.
    - **The whole character is made here**, on every card: *Start the story* stays off until name, background, looks, personality and the card's sheet are filled (**Still to fill** names what is missing). What may stay open: a tier on *—*, a field that allows *none*, and your skills. A card writes a field's starting value as *[State=Healthy]*.
    - **✨ Fill the empty fields** suggests a background, looks and personality.
    - **Your world additions**: lore of your own (a great house, a home village, a secret order). It is canon in this game, even where the card says otherwise.
@@ -145,7 +145,7 @@ The message box checks your spelling as you type (red underline; right-click for
 The line **In the scene** above the message box shows who is there. The app keeps it itself, from the story (English and Portuguese):
 
 - **Enters:** you speak to the person (greet, ask, call by name), or they act or speak in the reply. Only being mentioned does not count.
-- **Leaves:** the story says they left or said goodbye. When you move to another of the card's places, everyone stays behind except who you take ("I go to the library with Lyra"); a time skip empties the scene.
+- **Leaves:** the story says they left or said goodbye. When you move to another of the card's places, everyone stays behind except who you take ("I go to the library with Vesna"); a time skip empties the scene.
 - **You decide:** ✕ takes someone out (they stay out until the place changes or time skips), **+** puts someone in. Undo, rewind and re-send restore the list.
 
 The model is told only about the people there: how each one treats you, the last thing between you, and a short profile for those it does not already know. Who you called answers; otherwise who spoke last. Free text can be read wrong, which is why the line is there to correct. Switch it off in Settings (**Scene director**); cards with a single character do not use it.
@@ -249,9 +249,9 @@ A card can be entered in different ways. In the card editor, under *Opening mess
 - **who the story starts with**: everyone else is met in the story
 - **fixed scenes**, played one per reply in order and adapted to what you do (separate them with a line of `---`)
 
-The **default start** (the card's own opening message) can have all of this too: open it at the top of the Starts list to give it a name for the start screen, its framing, its characters and its fixed scenes (Lumencia's *Light route: Enrolment Day* uses it).
+The **default start** (the card's own opening message) can have all of this too: open it at the top of the Starts list to give it a name for the start screen, its framing, its characters and its fixed scenes (say, a second route that begins on enrolment day).
 
-A character in the card's list can be set to **Appears in: <a start> only**: they exist only in games begun from that start (the cult's Seminary students never walk into the academy route).
+A character in the card's list can be set to **Appears in: <a start> only**: they exist only in games begun from that start (the night school's students never walk into the academy route).
 
 **Fixed scenes** reach the Aedo one short step at a time (about 120 tokens per reply). The app, not the model, chooses
 what fits your character. In a scene, each mark on its own line:
@@ -260,7 +260,6 @@ what fits your character. In a scene, each mark on its own line:
 - `[one of]` … `[end]` — one option per line, each may start with its own `[if …]`; the app picks one and keeps it.
 - `---` — ends a step here.
 
-A ready example is `card/cenas_lumencia.txt`.
 
 ### What a card file may add
 These come from the card's own data and are edited in the card editor under **Commands, endings and cover** and, for each start, under **Scenes and routes**:
@@ -283,7 +282,7 @@ In the card editor, **Facts, secrets and the ending** (all optional):
 - **Secrets:** discovered only through play. Characters refuse, lie or truly don't know; the Aedo never hands them out when asked outside the story, and doesn't invent sudden events to dodge the question.
 - **Story length** and **It ends when…:** the Aedo moves the story toward the ending and closes it with THE END. The chat then offers **📜 Write the epilogue** (what became of everyone, and the story in brief).
 
-On the **Sheet** tab, **✨ Wishes for the story** takes your soft hints ("Kaida and I could go from rivals to lovers"). The Aedo creates chances for them when the story allows, without forcing them or bending the plot.
+On the **Sheet** tab, **✨ Wishes for the story** takes your soft hints ("Runa and I could go from rivals to lovers"). The Aedo creates chances for them when the story allows, without forcing them or bending the plot.
 
 **Family and ties** (one per line, `Name + Other name: what they are to each other`): only the ties of whoever is in
 the scene are sent, anything not listed counts as false, people who share a surname without a line are declared
@@ -302,8 +301,8 @@ Mood pictures may also be named by the mood (`standard`, `happy`, `sad`, `angry`
 The layout:
 ```
 pictures\
-  Artemis\1.png 2.png 3.png 4.png 5.png 6.png
-  Lilia\1.png
+  Quennell\1.png 2.png 3.png 4.png 5.png 6.png
+  Nadia\1.png
   Bishop Corvin.png
 ```
 - `1` Standard, `2` Happy, `3` Sad, `4` Angry, `5` Disgusted, `6` Blushing (or the card's own mood names).
@@ -369,7 +368,7 @@ On role-play cards Calíope keeps every character's named techniques, shounen st
 technique rules reach the AI only when a fight is on or your last two messages attack, use magic, name a [technique]
 or awaken; so does any numbered or listed card reminder whose label is about fights or EXP ("3. EXP & OVERRIDE:").
 - **Yours:** write the technique's name in [brackets] in your message, e.g. `*I raise my katana to my chin.* [Chou no Mai - Manabiki] *I vanish into a single piercing thrust.*` The app keeps it with what your message showed (✴ under the message). Commands like `[Override: …]` and dice are not techniques.
-- **The characters':** when Lilia uses a move in a spar, the Aedo names it and the reply shows it as a call-out (**『Crimson Fang』**). Lilia keeps it: the next time she fights, it comes back with the same name and look. The Aedo may invent new moves on the spot; each one is remembered.
+- **The characters':** when Nadia uses a move in a spar, the Aedo names it and the reply shows it as a call-out (**『Crimson Fang』**). Nadia keeps it: the next time she fights, it comes back with the same name and look. The Aedo may invent new moves on the spot; each one is remembered.
 - **Power follows the user:** each technique keeps the tier it was first used at (Beginner, Expert (Mid), 4-Circle…), and its strength and flavour follow its user's current power (Circle for mages, aura tier for swordsmen, both for Dual-Pathers). The same move grows with its owner.
 - **✴ Arsenal tab:** everyone's techniques, how many times each was used; ✎ edit the name, power or description, ✕ forget, ＋ add one by hand. Undo takes back the techniques of that turn.
 
@@ -479,7 +478,7 @@ The original is used when the switch is off, when the description changed after 
 **📚 Rules** (on the home screen): rule sets and rulebooks, saved once and ticked on each card (card editor → *Rule sets & rulebooks*).
 - **＋ New rule set:** your own short rules (the Combat Spectrums, a magic system, house rules), with when they reach the Aedo: **Always**, **In fights and shows of power** (a fight is on, or the turn talks of attacking, duels, strikes, speed, power… in English or Portuguese; add your own words), or **When these words appear** (your trigger words). Rules that don't apply this turn stay out, so they never crowd a quiet scene.
 - A rulebook's own *Core rules* (the old house rules) can be set the same way.
-- **⚔ Count fights and give EXP** (v2.50, role-play cards): the Aedo only marks where a spar, duel, battle, drill or lethal trial starts and ends; Calíope counts the exchanges (each of your turns with an attack, a parry, a spell…) and pays the EXP into the sheet's *Grade [EXP/100]* bars. A short spar gets the low end of its range, a long one the top, and a spar that runs long counts as a battle. Then the Attribute bonus, the day's streak (1st, 2nd, 3rd+ fight) and the result (a loss keeps part of it) apply; the first stat named gets it all, a second one half. A full bar raises the grade. The lines show under the reply (*⚔ Spar with Lilia: won, 3 exchanges · Body +17 EXP → D+ [37/100]*), and undo takes them back. **Lumencia's numbers** fill the form in one click. A fight the Aedo forgets to close fades out after 4 quiet turns, with no EXP. **EXP outside fights** (empty = off): type an amount for study, training or a breakthrough, and the tracker only names which one happened and on which stat; Calíope adds your number (no bonus or streak, once each per stat per story day, or once per tracker run on a card without a calendar). While any amount is set, totals the model writes for filled bars are ignored, and no event EXP is added for exchanges with a fight. It can show up a reply or two late, because quiet turns are read later.
+- **⚔ Count fights and give EXP** (v2.50, role-play cards): the Aedo only marks where a spar, duel, battle, drill or lethal trial starts and ends; Calíope counts the exchanges (each of your turns with an attack, a parry, a spell…) and pays the EXP into the sheet's *Grade [EXP/100]* bars. A short spar gets the low end of its range, a long one the top, and a spar that runs long counts as a battle. Then the Attribute bonus, the day's streak (1st, 2nd, 3rd+ fight) and the result (a loss keeps part of it) apply; the first stat named gets it all, a second one half. A full bar raises the grade. The lines show under the reply (*⚔ Spar with Nadia: won, 3 exchanges · Body +17 EXP → D+ [37/100]*), and undo takes them back. **Academy numbers** fill the form in one click. A fight the Aedo forgets to close fades out after 4 quiet turns, with no EXP. **EXP outside fights** (empty = off): type an amount for study, training or a breakthrough, and the tracker only names which one happened and on which stat; Calíope adds your number (no bonus or streak, once each per stat per story day, or once per tracker run on a card without a calendar). While any amount is set, totals the model writes for filled bars are ignored, and no event EXP is added for exchanges with a fight. It can show up a reply or two late, because quiet turns are read later.
 
 **Rulebooks:** import a PDF or text rulebook, then tick it in a card's *Rulebooks*.
 - When a turn touches a rule (grappling, falling, frenzy…), the Aedo gets the matching section, and **📖 Rules used** shows which.

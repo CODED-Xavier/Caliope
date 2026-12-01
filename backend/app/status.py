@@ -20,7 +20,7 @@ def split_status(text: str) -> tuple[str, str | None]:
         return text or "", None
     m = matches[-1]
     block = _END_MARK.sub("", text[m.start():]).strip()
-    # Story text after the block ("How do you answer Professor Artemis?") goes back to the story: after a blank
+    # Story text after the block ("How do you answer Professor Quennell?") goes back to the story: after a blank
     # line, a paragraph without "Label:" lines is not part of the status.
     paras = re.split(r"\n\s*\n", block)
     keep, tail = [paras[0]], []

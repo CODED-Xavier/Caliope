@@ -11,9 +11,9 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 40
 
 
 def card(s, **extra):
-    data = {"name": "Lumencia", "mode": "gm_cast", "kind": "roleplay", "opening_message": "The academy gates open.",
+    data = {"name": "Vellmar", "mode": "gm_cast", "kind": "roleplay", "opening_message": "The academy gates open.",
             "alternate_openings": ["A storm over the chapel."],
-            "npcs": [{"name": "Artemis Valen", "met": False}, {"name": "Lilia", "met": False},
+            "npcs": [{"name": "Quennell Valen", "met": False}, {"name": "Nadia", "met": False},
                      {"name": "Bishop Corvin", "met": False}],
             **extra}
     return s.scenarios.create(data)
@@ -44,7 +44,7 @@ class StartTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(msgs[0]["content"], "Black candles burn.")
         met = {n["name"]: n["met"] for n in s.conversations.list_npcs(cid)}
         self.assertTrue(met["Bishop Corvin"])
-        self.assertFalse(met["Artemis Valen"])
+        self.assertFalse(met["Quennell Valen"])
         await collect(s.engine.send(cid, "I kneel."))
         prompt = llm.stream_calls[-1]
         text = "\n".join(m["content"] for m in prompt)
@@ -75,7 +75,7 @@ class FolderTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
         self.src = self.root / "pics"
-        for who, nums in {"ártemis": [1, 2, 4], "LILIA": [1], "Stranger": [1]}.items():
+        for who, nums in {"quénnell": [1, 2, 4], "NADIA": [1], "Stranger": [1]}.items():
             (self.src / who).mkdir(parents=True)
             for n in nums:
                 (self.src / who / f"{n}.png").write_bytes(PNG)
@@ -83,29 +83,29 @@ class FolderTests(unittest.TestCase):
         (self.src / "notes.txt").write_text("x")
 
     def test_match_names(self):
-        names = ["Artemis Valen", "Lilia", "Lilia's Mother", "Bishop Corvin"]
-        self.assertEqual(cardpics.match_name("ÁRTEMIS", names), "Artemis Valen")
-        self.assertEqual(cardpics.match_name("lilia", names), "Lilia")
+        names = ["Quennell Valen", "Nadia", "Nadia's Mother", "Bishop Corvin"]
+        self.assertEqual(cardpics.match_name("QUÉNNELL", names), "Quennell Valen")
+        self.assertEqual(cardpics.match_name("nadia", names), "Nadia")
         self.assertEqual(cardpics.match_name("corvin", names), "Bishop Corvin")
         self.assertIsNone(cardpics.match_name("Kael", names))
 
     def test_scan_and_apply(self):
-        names = ["Artemis Valen", "Lilia", "Bishop Corvin", "Nobody"]
+        names = ["Quennell Valen", "Nadia", "Bishop Corvin", "Nobody"]
         found = cardpics.scan(str(self.src), names)
         by = {c["character"]: c["moods"] for c in found["characters"]}
-        self.assertEqual(by, {"Artemis Valen": [1, 2, 4], "Lilia": [1], "Bishop Corvin": [1]})
+        self.assertEqual(by, {"Quennell Valen": [1, 2, 4], "Nadia": [1], "Bishop Corvin": [1]})
         self.assertEqual([u["folder"] for u in found["unmatched"]], ["Stranger"])
         self.assertEqual(found["missing"], ["Nobody"])
         pics = cardpics.apply(found, {}, self.root / "out", "/api/cardpics/1", {"Stranger": "Nobody"})
-        art = pics["Artemis Valen"]
-        self.assertEqual(art["default"], "/api/cardpics/1/artemis_valen/1.png")
+        art = pics["Quennell Valen"]
+        self.assertEqual(art["default"], "/api/cardpics/1/quennell_valen/1.png")
         moods = {m["n"]: m["url"] for m in art["moods"]}
-        self.assertEqual(moods[4], "/api/cardpics/1/artemis_valen/4.png")
+        self.assertEqual(moods[4], "/api/cardpics/1/quennell_valen/4.png")
         self.assertEqual(moods[5], moods[4])          # Disgusted falls back to Angry
         self.assertEqual(moods[6], moods[2])          # Blushing falls back to Happy
         self.assertEqual(moods[3], moods[1])          # Sad falls back to Standard
         self.assertIn("Nobody", pics)                 # picked by hand
-        self.assertTrue((self.root / "out" / "artemis_valen" / "4.png").is_file())
+        self.assertTrue((self.root / "out" / "quennell_valen" / "4.png").is_file())
 
 
 class R2Tests(unittest.TestCase):
@@ -119,8 +119,8 @@ class R2Tests(unittest.TestCase):
         with self.assertRaises(r2.R2Error):
             r2.download_link({}, "r2:cards/x/1.png")
         link = r2.download_link({"r2_account_id": "acc", "r2_bucket": "pics", "r2_access_key_id": "a",
-                                 "r2_secret_access_key": "b"}, "r2:cards/lumencia/artemis/1.png")
-        self.assertTrue(link.startswith("https://acc.r2.cloudflarestorage.com/pics/cards/lumencia/artemis/1.png?"))
+                                 "r2_secret_access_key": "b"}, "r2:cards/vellmar/quennell/1.png")
+        self.assertTrue(link.startswith("https://acc.r2.cloudflarestorage.com/pics/cards/vellmar/quennell/1.png?"))
 
 
 if __name__ == "__main__":

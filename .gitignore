@@ -26,3 +26,7 @@ Caliope/
 engine/
 engine.new/
 Pictures/
+
+# Personal cards and internal notes: kept on this PC only.
+/card/
+/docs/

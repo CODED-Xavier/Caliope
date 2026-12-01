@@ -40,7 +40,7 @@ def normalize_places(raw) -> list[dict]:
 
 
 def find_place(places: list[dict], location: str) -> dict | None:
-    """The card's place for the story's current location ("Grand Hall of Lumencia" finds "Grand Hall")."""
+    """The card's place for the story's current location ("Grand Hall of Vellmar" finds "Grand Hall")."""
     loc = _norm(location)
     if not loc:
         return None

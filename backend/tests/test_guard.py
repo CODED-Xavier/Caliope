@@ -5,16 +5,16 @@ from app import guard
 
 from tests.test_core import collect, make_services
 
-HERE = "Not here: Lyra speaks, but you took them out of the scene"
+HERE = "Not here: Vesna speaks, but you took them out of the scene"
 
 
 class TakenOut(unittest.TestCase):
     def test_someone_you_took_out_speaks(self):
-        for reply in ('Lyra: "Wait."', '"Wait," says Lyra.', "Lyra pergunta: o que foi?", "**Lyra:** Wait."):
-            self.assertIn(HERE, guard.warnings(reply, taken_out=["Lyra"]), reply)
+        for reply in ('Vesna: "Wait."', '"Wait," says Vesna.', "Vesna pergunta: o que foi?", "**Vesna:** Wait."):
+            self.assertIn(HERE, guard.warnings(reply, taken_out=["Vesna"]), reply)
 
     def test_being_mentioned_is_fine(self):
-        self.assertEqual(guard.warnings('"Lyra is gone," says Wren.', taken_out=["Lyra"]), [])
+        self.assertEqual(guard.warnings('"Vesna is gone," says Wren.', taken_out=["Vesna"]), [])
 
 
 class Powers(unittest.TestCase):
@@ -39,10 +39,10 @@ class InTheGame(unittest.IsolatedAsyncioTestCase):
     async def test_both_warnings_show_under_the_reply(self):
         s = make_services()
         data = {"name": "Guard test", "mode": "gm_world", "features": {"tracker": "off"},
-                "resources": [{"name": "Mana", "max": 10}], "abilities": [{"name": "Crimson Fang"}], "npcs": [{"name": "Lyra"}, {"name": "Wren"}]}
+                "resources": [{"name": "Mana", "max": 10}], "abilities": [{"name": "Crimson Fang"}], "npcs": [{"name": "Vesna"}, {"name": "Wren"}]}
         cid = s.conversations.create(s.scenarios.create(data))["id"]
-        s.engine.edit_scene(cid, remove="Lyra")
-        s.engine.llm.reply = 'You cast Frozen Nova. Lyra: "Stop!"'
+        s.engine.edit_scene(cid, remove="Vesna")
+        s.engine.llm.reply = 'You cast Frozen Nova. Vesna: "Stop!"'
         await collect(s.engine.send(cid, "I look around."))
         warnings = s.conversations.list_messages(cid)[-1]["meta"].get("guard_warnings")
         self.assertEqual(warnings, [HERE, "Not on your sheet: Frozen Nova"])

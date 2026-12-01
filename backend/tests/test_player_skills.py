@@ -1,9 +1,9 @@
-"""Your own skills (Lumencia: Soul Forge, Mana Sense Eyes...): made on the start screen, always in front of the Aedo,
+"""Your own skills (Vellmar: Soul Forge, Mana Sense Eyes...): made on the start screen, always in front of the Aedo,
 and used in the story just by naming them ("I use my soul forge")."""
 import unittest
 
 from app import resources
-from tests.test_card_sheet import LUMENCIA, OPENING
+from tests.test_card_sheet import ACADEMY, OPENING
 from tests.test_core import FakeLLM, collect, make_services, new_game
 
 FORGE = {"name": "Soul Forge", "description": "Forges a weapon of pure soul energy that lasts one scene.", "costs": {"Mana": 3}}
@@ -34,7 +34,7 @@ class FindTests(unittest.TestCase):
 
 class GameTests(unittest.IsolatedAsyncioTestCase):
     def _game(self, s, **extra):
-        base = s.conversations.get(new_game(s, information={"post_history": "Rules.\n\n" + LUMENCIA}, opening_message=OPENING,
+        base = s.conversations.get(new_game(s, information={"post_history": "Rules.\n\n" + ACADEMY}, opening_message=OPENING,
                                             resources=[{"name": "Mana", "max": 10}], **extra))
         card = s.scenarios.get(base["scenario_id"])
         return s.conversations.create(card, setup="app", abilities=[FORGE, EYES], card_status={"Tier": "3-Circle"})["id"]

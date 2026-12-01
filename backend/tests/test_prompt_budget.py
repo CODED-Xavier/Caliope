@@ -92,7 +92,7 @@ class HistoryRoomTests(unittest.TestCase):
     def test_entries_that_came_up_together_all_arrive(self):
         # three profiles of ~200-300 tokens, as when one line names several people and a place
         entries = [{"name": name, "keys": [name], "content": f"{name}. " + "Known to everyone at the academy. " * 25}
-                   for name in ("Celestials", "Prodigies", "Koga")]
+                   for name in ("Celestials", "Prodigies", "Zemira")]
         msgs, _ = self.build(paragraphs(3000), 21, lore=([], entries))
         for e in entries:
             self.assertIn(e["content"].strip(), msgs[-1]["content"])

@@ -56,7 +56,7 @@ def _surname(name: str) -> str:
 
 
 def _same(a: str, b: str) -> bool:
-    """"Anna" and "Anna Vale" are the same person; "Lucia Vale" and "Anna Vale" are not."""
+    """"Anna" and "Anna Vale" are the same person; "Odile Vale" and "Anna Vale" are not."""
     return a.lower() == b.lower() or _short(a).lower() == _short(b).lower()
 
 
@@ -165,7 +165,7 @@ def cut_takeover(reply: str, player: str) -> str:
 
 
 def cut_player_speech(reply: str, player: str) -> str:
-    """Drop the lines where the narrator speaks as the player ("Aria: …", "Aria says, “…”")."""
+    """Drop the lines where the narrator speaks as the player ("Ilse: …", "Ilse says, “…”")."""
     player = (player or "").strip()
     if not player:
         return reply

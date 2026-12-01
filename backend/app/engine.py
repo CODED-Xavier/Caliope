@@ -491,7 +491,7 @@ class ChatEngine:
         scenario = conv["scenario"]
         language = scenario.get("language") or settings.get("response_language", "en")
         fix = aedo_desk.FIX.match(user_msg["content"].strip())
-        if fix:  # "/fix Aria is the Saintess": kept as a story fact, no model needed
+        if fix:  # "/fix Ilse is the Oracle": kept as a story fact, no model needed
             st = self.repo.get_state(conv_id)
             fact = aedo_desk.save_fact(st, fix.group(1))
             self.repo.save_state(conv_id, st)
@@ -1169,7 +1169,7 @@ class ChatEngine:
         fight_rules = self._fight_rules(scenario)
         fight_marks: tuple = ([], [])
         measured = combat.active(scenario, self.repo.get_state(conv_id))
-        if fight_rules or measured:  # [[fight: Lilia | spar]] … [[fight end: won | Body, INT]]: counted by the app, not shown
+        if fight_rules or measured:  # [[fight: Nadia | spar]] … [[fight end: won | Body, INT]]: counted by the app, not shown
             reply, *fight_marks = fights.take_tags(reply)
         events = fight_rules.get("events") if fight_rules else None
         if events and (fight_marks[0] or fight_marks[1] or (self.repo.get_state(conv_id).get("fight") or {}).get("active")):
@@ -1191,7 +1191,7 @@ class ChatEngine:
         reply, got = loot.take_tags(reply)  # [[give: …]] [[gold: +5]]: money and items, done by the app
         bag_lines = self._apply_loot(conv_id, scenario, got)
         found_moves: list = []
-        if self._arsenal_on(conv_id):  # [[move: Lilia | Crimson Fang]] becomes a call-out, and Lilia keeps the move
+        if self._arsenal_on(conv_id):  # [[move: Nadia | Crimson Fang]] becomes a call-out, and Nadia keeps the move
             reply, found_moves = arsenal.take_from_reply(reply, npcs, player)
         meta = {"snapshot": snapshot, **extra}
         if bag_lines:

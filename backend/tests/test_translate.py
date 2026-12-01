@@ -26,7 +26,7 @@ class PiecesTests(unittest.TestCase):
 
 class TranslateTests(unittest.IsolatedAsyncioTestCase):
     async def test_every_piece_is_translated(self):
-        text = "The bells rang.\n\n[[show: Emily | Happy]]\n**[Emily]:** \"Welcome!\""
+        text = "The bells rang.\n\n[[show: Agnes | Happy]]\n**[Agnes]:** \"Welcome!\""
         out = await translate(EchoPT(), text, "pt-BR")
         self.assertTrue(out.startswith("PT: The bells rang."))
 
@@ -70,9 +70,9 @@ class CardTests(unittest.IsolatedAsyncioTestCase):
         s = make_services(EchoPT())
         sc = s.scenarios.create({
             "name": "Academy", "mode": "gm_cast", "opening_message": "The gates open at dawn, and the students arrive.",
-            "npcs": [{"name": "Lilia Valenheart", "description": "A proud knight of the red-haired house.",
-                      "portraits": {"default": "/api/cardpics/5/lilia/1.png", "moods": []}}],
-            "lorebook": {"entries": [{"name": "House Valenheart", "keys": ["Valenheart", "duchy"], "content": "A ducal house that serves the throne."}]},
+            "npcs": [{"name": "Nadia Ashcombe", "description": "A proud knight of the red-haired house.",
+                      "portraits": {"default": "/api/cardpics/5/nadia/1.png", "moods": []}}],
+            "lorebook": {"entries": [{"name": "House Ashcombe", "keys": ["Ashcombe", "duchy"], "content": "A ducal house that serves the throne."}]},
             "information": {"post_history": "INFO\\nTier: [Tier] | Gold: [N]"}})
         data = s.scenarios.get(sc["id"])["data"]
         paths = [p for p, _ in texts_of(data)]
@@ -87,7 +87,7 @@ class CardTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(new["data"]["language"], "pt-BR")
         self.assertTrue(new["data"]["opening_message"].startswith("PT: "))
         self.assertTrue(new["data"]["npcs"][0]["description"].startswith("PT: "))
-        self.assertEqual(new["data"]["npcs"][0]["name"], "Lilia Valenheart")
-        self.assertIn("Valenheart", new["data"]["lorebook"]["entries"][0]["keys"])
+        self.assertEqual(new["data"]["npcs"][0]["name"], "Nadia Ashcombe")
+        self.assertIn("Ashcombe", new["data"]["lorebook"]["entries"][0]["keys"])
         self.assertIn("INFO", new["data"]["information"]["post_history"])
         self.assertTrue(s.scenarios.get(sc["id"])["data"]["opening_message"].startswith("The gates"))  # the original stays

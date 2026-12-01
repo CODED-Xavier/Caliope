@@ -14,10 +14,10 @@ class AedoDeskTests(unittest.IsolatedAsyncioTestCase):
         sc = s.scenarios.create({"name": "Academy", "mode": "gm_world", "opening_message": "The gates open."})
         cid = s.conversations.create(s.scenarios.get(sc["id"]))["id"]
         st = s.conversations.get_state(cid)
-        st["player"].update(name="Aster", background="Born in the Sengo house, raised by a soul forge.")
+        st["player"].update(name="Aster", background="Born in the Brannoc house, raised by a soul forge.")
         s.conversations.save_state(cid, st)
 
-        llm.reply = "Your background: Born in the Sengo house, raised by a soul forge."
+        llm.reply = "Your background: Born in the Brannoc house, raised by a soul forge."
         events = await collect(s.engine.send(cid, "/give me the background I wrote"))
         answer = next(e["message"] for e in events if e["type"] == "assistant_message")
         self.assertTrue(answer["meta"]["ooc"])
@@ -212,20 +212,20 @@ class CardFolderTests(unittest.TestCase):
         from app import cardpics
         from tests.test_cards2 import PNG
         tmp = Path(tempfile.mkdtemp())
-        src = tmp / "Downloads" / "lumencia art"
-        (src / "Lyra Moonwhisper").mkdir(parents=True)
-        (src / "Lyra Moonwhisper" / "1.png").write_bytes(PNG)
-        (src / "Lyra Moonwhisper" / "notes.txt").write_text("not a picture")
-        (src / "Elara.png").write_bytes(PNG)
-        home = cardpics.card_folder(tmp / "Pictures", 'Lumencia: "Academy"')
-        self.assertEqual(home.name, "Lumencia Academy")
+        src = tmp / "Downloads" / "vellmar art"
+        (src / "Vesna Moonwhisper").mkdir(parents=True)
+        (src / "Vesna Moonwhisper" / "1.png").write_bytes(PNG)
+        (src / "Vesna Moonwhisper" / "notes.txt").write_text("not a picture")
+        (src / "Sabine.png").write_bytes(PNG)
+        home = cardpics.card_folder(tmp / "Pictures", 'Vellmar: "Academy"')
+        self.assertEqual(home.name, "Vellmar Academy")
         self.assertEqual(cardpics.card_folder(tmp / "Pictures", "Renamed", home.name), home)   # renaming keeps it
         got = cardpics.import_folder(str(src), home)
         self.assertEqual(got, {"characters": 2, "pictures": 2})
-        self.assertTrue((home / "Lyra Moonwhisper" / "1.png").is_file())
-        self.assertFalse((home / "Lyra Moonwhisper" / "notes.txt").exists())
-        found = cardpics.scan(str(home), ["Lyra Moonwhisper", "Elara"])
-        self.assertEqual(sorted(c["character"] for c in found["characters"]), ["Elara", "Lyra Moonwhisper"])
+        self.assertTrue((home / "Vesna Moonwhisper" / "1.png").is_file())
+        self.assertFalse((home / "Vesna Moonwhisper" / "notes.txt").exists())
+        found = cardpics.scan(str(home), ["Vesna Moonwhisper", "Sabine"])
+        self.assertEqual(sorted(c["character"] for c in found["characters"]), ["Sabine", "Vesna Moonwhisper"])
         self.assertEqual(cardpics.import_folder(str(home), home), {"characters": 0, "pictures": 0})  # itself
 
 

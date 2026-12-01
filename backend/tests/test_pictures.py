@@ -15,9 +15,9 @@ class FaceTests(unittest.TestCase):
         self.assertEqual(face_from_text('"Hello."'), "")
 
     def test_missing_mood_is_read_from_the_text(self):
-        npcs = [{"name": "Lilia Valenheart", "portraits": PICS}]
-        self.assertEqual(resolve_portraits("[[show: Lilia]]\nLilia blushes.", npcs)[1], {"Lilia Valenheart|Blushing": "/6.png"})
-        self.assertEqual(resolve_portraits("[[show: Lilia | Angry]]\nShe laughs.", npcs)[1], {"Lilia Valenheart|Angry": "/4.png"})
+        npcs = [{"name": "Nadia Ashcombe", "portraits": PICS}]
+        self.assertEqual(resolve_portraits("[[show: Nadia]]\nNadia blushes.", npcs)[1], {"Nadia Ashcombe|Blushing": "/6.png"})
+        self.assertEqual(resolve_portraits("[[show: Nadia | Angry]]\nShe laughs.", npcs)[1], {"Nadia Ashcombe|Angry": "/4.png"})
 
 
 class CardSyncTests(unittest.TestCase):

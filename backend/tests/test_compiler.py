@@ -10,7 +10,7 @@ LINES = ("[Role: Narrator of a quiet harbour town. Never decide what the player 
          "[Guild: Members of the Tide Guild wear green. Their leader is Oskar.]")
 
 HEADINGS = ("# Premise\nA town by the sea.\n\nIt rains often.\n\n"
-            "## Characters\n- Mirela Dunn: keeper of the light.\n- Rena: sells maps near the arena.\n")
+            "## Characters\n- Mirela Dunn: keeper of the light.\n- Dara: sells maps near the arena.\n")
 
 
 def filler(n: int) -> str:
@@ -30,7 +30,7 @@ class SplitTests(unittest.TestCase):
         self.assertEqual(len(blocks), 3)  # the premise section, then one block per character
         self.assertIn("It rains often.", blocks[0])
         self.assertIn("## Characters", blocks[1])
-        self.assertTrue(blocks[2].startswith("- Rena"))
+        self.assertTrue(blocks[2].startswith("- Dara"))
 
     def test_a_huge_paragraph_is_cut_at_sentence_ends(self):
         text = "The bell rings over the water. " * 300
@@ -42,11 +42,11 @@ class SplitTests(unittest.TestCase):
 class DraftTests(unittest.TestCase):
     def test_names_become_keywords_and_short_ones_match_whole_words(self):
         made = compiler.draft(HEADINGS)
-        mirela, rena = made["blocks"][1], made["blocks"][2]
+        mirela, dara = made["blocks"][1], made["blocks"][2]
         self.assertIn("Mirela Dunn", mirela["keys"])
-        entry = {"keys": rena["keys"], "enabled": True}
-        self.assertTrue(entry_triggered(entry, "I look for Rena."))
-        self.assertFalse(entry_triggered({"keys": [k for k in rena["keys"] if "Rena" in k]}, "We meet at the arena."))
+        entry = {"keys": dara["keys"], "enabled": True}
+        self.assertTrue(entry_triggered(entry, "I look for Dara."))
+        self.assertFalse(entry_triggered({"keys": [k for k in dara["keys"] if "Dara" in k]}, "We meet at the arena."))
 
     def test_the_description_stays_under_the_limit_and_rules_stay_in_it(self):
         made = compiler.draft(filler(15) + "\n[Rules: nobody dies without the player's consent.]")

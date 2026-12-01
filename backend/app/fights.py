@@ -1,9 +1,9 @@
 """Narrated fights counted by the app: exchanges, and EXP by difficulty (World Compendium, part 2).
 
-Cards like Lumencia fight in prose (no battle grid). A rule set in the Compendium can carry "Fight EXP" rules;
+Academy cards fight in prose (no battle grid). A rule set in the Compendium can carry "Fight EXP" rules;
 then the Aedo only marks where a fight starts and ends, and Calíope does the arithmetic the model kept getting wrong:
 
-    [[fight: Lilia | spar]]              a spar, duel, battle, drill or lethal trial begins
+    [[fight: Nadia | spar]]              a spar, duel, battle, drill or lethal trial begins
     [[fight end: won | Body, INT]]       it ended: won / lost / draw, and the stats it trained (main first)
 
 Each of the player's turns while a fight runs is one exchange. At the end the kind's EXP range is scaled by the
@@ -39,8 +39,8 @@ END_TAG = re.compile(r"\[\[\s*(?:fight|luta)\s*(?:end|over|fim)\s*(?::\s*([^\]|\
 FIGHTING = re.compile(r"(?<!\w)(attack|strike|blow|slash|parry|dodge|block|punch|kick|lunge|swing|cast|spell|blade|sword|"
                       r"clash|counter|feint|guard|ataque|ataca|golpe|esquiva|bloqueia|defende|chute|soco|espada|lâmina|feitiço)", re.I)
 
-# Lumencia's own numbers ("Base EXP Awards", "Daily Streak", "+5 if Attribute >= 7"): one click in the Compendium
-LUMENCIA = {
+# An academy card's usual numbers ("Base EXP Awards", "Daily Streak", "+5 if Attribute >= 7"): one click in the Compendium
+ACADEMY = {
     "kinds": {"drill": [5, 10], "spar": [10, 15], "battle": [20, 35], "lethal": [40, 60]},
     "long_after": 4,
     "stats": ["Body", "Mana", "INT", "Divinity"],

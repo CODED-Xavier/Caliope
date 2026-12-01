@@ -18,13 +18,13 @@ def row(place, days=(), parts=(), from_day=0):
 
 
 def due(schedule, location="Library", cal=CAL, minutes=0, places=PLACES):
-    card = [{"name": "Lyra", "schedule": schedule}]
-    return scene.scheduled(card, [{"name": "Lyra"}], places, location, cal, {"clock": {"minutes": minutes}}) == ["Lyra"]
+    card = [{"name": "Vesna", "schedule": schedule}]
+    return scene.scheduled(card, [{"name": "Vesna"}], places, location, cal, {"clock": {"minutes": minutes}}) == ["Vesna"]
 
 
 class CardFields(unittest.TestCase):
     def test_schedule_and_goal_are_kept_and_cleaned(self):
-        npc = normalize_scenario({"npcs": [{"name": "Lyra", "goal": "  find the key  ", "schedule": [
+        npc = normalize_scenario({"npcs": [{"name": "Vesna", "goal": "  find the key  ", "schedule": [
             {"place": "Library", "days": ["One"], "parts": ["morning", "teatime"], "from_day": "3"},
             {"place": ""}, "junk"]}]})["npcs"][0]
         self.assertEqual(npc["goal"], "find the key")
@@ -95,7 +95,7 @@ class ByTheSchedule(unittest.TestCase):
 
 class Block(unittest.TestCase):
     def test_goal_and_strangers(self):
-        text = scene.block([{"name": "Lyra", "relationship": 0, "stranger": True, "goal": "find the key"}], [], [])
+        text = scene.block([{"name": "Vesna", "relationship": 0, "stranger": True, "goal": "find the key"}], [], [])
         self.assertIn("Wants: find the key.", text)
         self.assertIn("You do not know each other yet.", text)
 
@@ -109,7 +109,7 @@ class InTheGame(unittest.IsolatedAsyncioTestCase):
     def game(self, **extra):
         data = {"name": "Schedule test", "mode": "gm_world", "features": {"tracker": "off"},
                 "places": [{"name": "Hall"}, {"name": "Library"}],
-                "npcs": [{"name": "Lyra", "met": False, "goal": "find the key", "schedule": [row("Library")]},
+                "npcs": [{"name": "Vesna", "met": False, "goal": "find the key", "schedule": [row("Library")]},
                          {"name": "Wren"}], **extra}
         return self.s.conversations.create(self.s.scenarios.create(data))["id"]
 
@@ -128,7 +128,7 @@ class InTheGame(unittest.IsolatedAsyncioTestCase):
         await self.say(cid, "I look around.")
         self.assertEqual(self.here(cid), [])
         await self.say(cid, "I walk to the Library.")
-        self.assertEqual(self.here(cid), ["Lyra"])
+        self.assertEqual(self.here(cid), ["Vesna"])
         self.assertIn("Wants: find the key.", self.prompt())
         self.assertIn("You do not know each other yet.", self.prompt())
         self.s.engine.undo(cid)
@@ -138,11 +138,11 @@ class InTheGame(unittest.IsolatedAsyncioTestCase):
         cid = self.game(calendar={"enabled": True, "weekdays": ["One", "Two"], "months": [{"name": "First", "days": 30}]})
         await self.say(cid, "I walk to the Library.")
         await self.say(cid, "/wait 5 minutes")
-        self.assertEqual(self.here(cid), ["Lyra"])
+        self.assertEqual(self.here(cid), ["Vesna"])
 
     async def test_someone_the_story_brought_is_not_called_a_stranger(self):
         cid = self.game()
-        await self.say(cid, '"Lyra, hello."')
+        await self.say(cid, '"Vesna, hello."')
         self.assertNotIn("You do not know each other yet.", self.prompt())
 
     async def test_off_while_a_planned_scene_runs(self):
@@ -152,14 +152,14 @@ class InTheGame(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.here(cid), [])
 
     async def test_updating_the_game_from_the_card_brings_schedules_to_old_games(self):
-        cid = self.game(npcs=[{"name": "Lyra"}, {"name": "Wren"}])
+        cid = self.game(npcs=[{"name": "Vesna"}, {"name": "Wren"}])
         sid = self.s.conversations.get(cid)["scenario_id"]
         card = self.s.scenarios.get(sid)
         card["data"]["npcs"][0]["schedule"] = [row("Library")]
         self.s.scenarios.update(sid, card["data"])
         self.s.conversations.refresh_from_card(cid, self.s.scenarios.get(sid))
         await self.say(cid, "I walk to the Library.")
-        self.assertEqual(self.here(cid), ["Lyra"])
+        self.assertEqual(self.here(cid), ["Vesna"])
 
 
 if __name__ == "__main__":

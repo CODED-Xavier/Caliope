@@ -6,7 +6,7 @@ from app.util import estimate_tokens
 
 from tests.test_core import collect, make_services
 
-CAST = ["Lyra Vale", "Captain Doran Hale", "Wren"]
+CAST = ["Vesna Vale", "Captain Doran Hale", "Wren"]
 PLACES = [{"name": "Library", "aliases": ["biblioteca"]}, {"name": "Great Hall", "aliases": []}]
 
 
@@ -17,28 +17,28 @@ def player(text, here=(), out=(), moved=None, skipped=False):
 
 class PlayerEnters(unittest.TestCase):
     def test_talking_to_someone_brings_them_in(self):
-        for text in ['"Lyra, are you there?"', '"Good morning, Lyra."', "I greet Lyra.", "I ask Lyra about the key.",
-                     "Falo com a Lyra sobre o mapa.", "Pergunto à Lyra se ela viu a chave.", '"Lyra!"',
-                     "Hi Lyra, long time.", "Lyra, come here.", "Me aproximo da Lyra."]:
-            self.assertEqual(player(text)["here"], ["Lyra Vale"], text)
+        for text in ['"Vesna, are you there?"', '"Good morning, Vesna."', "I greet Vesna.", "I ask Vesna about the key.",
+                     "Falo com a Vesna sobre o mapa.", "Pergunto à Vesna se ela viu a chave.", '"Vesna!"',
+                     "Hi Vesna, long time.", "Vesna, come here.", "Me aproximo da Vesna."]:
+            self.assertEqual(player(text)["here"], ["Vesna Vale"], text)
 
     def test_only_mentioning_does_not(self):
-        for text in ["I think about Lyra.", "Where is Lyra?", '"Have you seen Lyra?"', "'Lyra, I miss you'",
-                     "I ask Wren about Lyra.", "Penso na Lyra.", '"Onde está a Lyra?"', "/is Lyra here?",
-                     "I want to talk to Lyra.", "Pergunto pela Lyra."]:
-            self.assertNotIn("Lyra Vale", player(text)["here"], text)
+        for text in ["I think about Vesna.", "Where is Vesna?", '"Have you seen Vesna?"', "'Vesna, I miss you'",
+                     "I ask Wren about Vesna.", "Penso na Vesna.", '"Onde está a Vesna?"', "/is Vesna here?",
+                     "I want to talk to Vesna.", "Pergunto pela Vesna."]:
+            self.assertNotIn("Vesna Vale", player(text)["here"], text)
 
     def test_negated_sentences_do_not_count(self):
-        for text in ["I don't talk to Lyra.", "I never greet Lyra.", "Não falo com a Lyra."]:
+        for text in ["I don't talk to Vesna.", "I never greet Vesna.", "Não falo com a Vesna."]:
             self.assertEqual(player(text)["here"], [], text)
 
     def test_who_you_called_answers(self):
-        sc = player('"Wren, what happened?"', here=["Lyra Vale", "Wren"])
+        sc = player('"Wren, what happened?"', here=["Vesna Vale", "Wren"])
         self.assertEqual(sc["called"], ["Wren"])
         self.assertEqual(scene.answers(sc), "Wren")
 
     def test_someone_you_removed_stays_out(self):
-        self.assertEqual(player('"Lyra, wait!"', out=["Lyra Vale"])["here"], [])
+        self.assertEqual(player('"Vesna, wait!"', out=["Vesna Vale"])["here"], [])
 
 
 class ReplyEnters(unittest.TestCase):
@@ -46,56 +46,56 @@ class ReplyEnters(unittest.TestCase):
         return scene.apply_reply({"here": list(here), "out": list(out)}, user, text, CAST)
 
     def test_acting_or_speaking_brings_them_in(self):
-        for text in ["Lyra smiles at you.", "Lyra: \"Hello.\"", "**Lyra:** Hello.", "\"Hello,\" says Lyra.",
-                     "Lyra sorri para você.", "\"Olá\", diz Lyra.", "Then Lyra slowly turns around.",
-                     "[[show: Lyra Vale | happy]]\nA voice greets you.", "Lyra se aproxima da mesa."]:
-            self.assertEqual(self.reply(text)["here"], ["Lyra Vale"], text)
+        for text in ["Vesna smiles at you.", "Vesna: \"Hello.\"", "**Vesna:** Hello.", "\"Hello,\" says Vesna.",
+                     "Vesna sorri para você.", "\"Olá\", diz Vesna.", "Then Vesna slowly turns around.",
+                     "[[show: Vesna Vale | happy]]\nA voice greets you.", "Vesna se aproxima da mesa."]:
+            self.assertEqual(self.reply(text)["here"], ["Vesna Vale"], text)
 
     def test_only_citing_does_not(self):
-        for text in ["You remember how Lyra smiled.", "\"Lyra smiles a lot,\" says the barkeep.",
-                     "A portrait of Lyra hangs there.", "You wonder where Lyra sits now.",
-                     "Lyra does not come.", "Você pensa se Lyra sorri assim."]:
+        for text in ["You remember how Vesna smiled.", "\"Vesna smiles a lot,\" says the barkeep.",
+                     "A portrait of Vesna hangs there.", "You wonder where Vesna sits now.",
+                     "Vesna does not come.", "Você pensa se Vesna sorri assim."]:
             self.assertEqual(self.reply(text)["here"], [], text)
 
     def test_leaving_takes_them_out(self):
-        for text in ["Lyra leaves.", "Lyra walks away.", "Lyra says goodbye.", "Lyra stands up and leaves the room.",
-                     "Lyra sai da sala.", "Lyra vai embora.", "Lyra se despede e se afasta."]:
-            self.assertEqual(self.reply(text, here=["Lyra Vale", "Wren"])["here"], ["Wren"], text)
+        for text in ["Vesna leaves.", "Vesna walks away.", "Vesna says goodbye.", "Vesna stands up and leaves the room.",
+                     "Vesna sai da sala.", "Vesna vai embora.", "Vesna se despede e se afasta."]:
+            self.assertEqual(self.reply(text, here=["Vesna Vale", "Wren"])["here"], ["Wren"], text)
 
     def test_leaving_something_is_not_leaving(self):
-        for text in ["Lyra leaves the book on the table.", "Lyra does not leave.", "Lyra goes out of her way to help.", "\"Wren leaves,\" you hear."]:
-            self.assertIn("Lyra Vale", self.reply(text, here=["Lyra Vale"])["here"], text)
+        for text in ["Vesna leaves the book on the table.", "Vesna does not leave.", "Vesna goes out of her way to help.", "\"Wren leaves,\" you hear."]:
+            self.assertIn("Vesna Vale", self.reply(text, here=["Vesna Vale"])["here"], text)
 
     def test_your_farewell_takes_them_out_after_the_reply(self):
-        for text in ['"Bye, Lyra."', "I say goodbye to Lyra.", "Me despeço da Lyra.", '"Tchau, Lyra!"']:
-            self.assertEqual(player(text, here=["Lyra Vale"])["here"], ["Lyra Vale"], "she still hears it: " + text)
-            self.assertEqual(self.reply("Lyra waves.", here=["Lyra Vale"], user=text)["here"], [], text)
+        for text in ['"Bye, Vesna."', "I say goodbye to Vesna.", "Me despeço da Vesna.", '"Tchau, Vesna!"']:
+            self.assertEqual(player(text, here=["Vesna Vale"])["here"], ["Vesna Vale"], "she still hears it: " + text)
+            self.assertEqual(self.reply("Vesna waves.", here=["Vesna Vale"], user=text)["here"], [], text)
 
     def test_removed_by_you_is_not_brought_back_by_the_story(self):
-        self.assertEqual(self.reply("Lyra smiles.", out=["Lyra Vale"])["here"], [])
+        self.assertEqual(self.reply("Vesna smiles.", out=["Vesna Vale"])["here"], [])
 
     def test_the_last_speaker_answers_when_nobody_was_called(self):
-        sc = self.reply('Lyra: "One."\n\nWren: "Two."')
-        self.assertEqual(sc["here"], ["Wren", "Lyra Vale"])
+        sc = self.reply('Vesna: "One."\n\nWren: "Two."')
+        self.assertEqual(sc["here"], ["Wren", "Vesna Vale"])
         self.assertEqual(scene.answers(sc), "Wren")
 
 
 class MovingAndTime(unittest.TestCase):
     def test_a_new_place_empties_the_scene(self):
-        sc = player("I walk to the Library.", here=["Lyra Vale", "Wren"], out=["Captain Doran Hale"], moved="Library")
+        sc = player("I walk to the Library.", here=["Vesna Vale", "Wren"], out=["Captain Doran Hale"], moved="Library")
         self.assertEqual((sc["here"], sc["out"]), ([], []))
 
     def test_you_take_someone_along(self):
-        for text in ["I go to the Library with Lyra.", "Vou à biblioteca com a Lyra.", "Lyra and I walk to the Library.",
-                     "I take Lyra and walk to the Library."]:
-            self.assertEqual(player(text, here=["Lyra Vale", "Wren"], moved="Library")["here"], ["Lyra Vale"], text)
+        for text in ["I go to the Library with Vesna.", "Vou à biblioteca com a Vesna.", "Vesna and I walk to the Library.",
+                     "I take Vesna and walk to the Library."]:
+            self.assertEqual(player(text, here=["Vesna Vale", "Wren"], moved="Library")["here"], ["Vesna Vale"], text)
 
     def test_a_farewell_before_moving_does_not_bring_them(self):
-        sc = player('"Bye, Lyra." I walk to the Library.', here=["Lyra Vale"], moved="Library")
+        sc = player('"Bye, Vesna." I walk to the Library.', here=["Vesna Vale"], moved="Library")
         self.assertEqual(sc["here"], [])
 
     def test_a_time_skip_empties_the_scene(self):
-        sc = player("", here=["Lyra Vale"], out=["Wren"], skipped=True)
+        sc = player("", here=["Vesna Vale"], out=["Wren"], skipped=True)
         self.assertEqual((sc["here"], sc["out"]), ([], []))
 
 
@@ -114,16 +114,16 @@ def npc(name, relationship=0, in_prompt=True, **extra):
 
 class Block(unittest.TestCase):
     def test_attitude_last_event_and_profile_only_when_unknown_to_the_model(self):
-        people = [npc("Lyra", 24, in_prompt=False, description="A quiet archivist.", speech_style="soft"),
+        people = [npc("Vesna", 24, in_prompt=False, description="A quiet archivist.", speech_style="soft"),
                   npc("Wren", description="Already in the card.")]
-        text = scene.block(people, [{"npc": "Lyra", "event": "defended"}], [])
-        self.assertIn("- Lyra (answers now): friendly, +24:", text)
+        text = scene.block(people, [{"npc": "Vesna", "event": "defended"}], [])
+        self.assertIn("- Vesna (answers now): friendly, +24:", text)
         self.assertIn("Last between you: defended them.", text)
         self.assertIn("A quiet archivist.", text)
         self.assertIn("- Wren: neutral, +0:", text)
         self.assertNotIn("Already in the card.", text)
         self.assertIn("Do not bring in other named characters", text)
-        lore = [{"name": "Lyra", "keys": [], "content": "x"}]
+        lore = [{"name": "Vesna", "keys": [], "content": "x"}]
         self.assertNotIn("A quiet archivist.", scene.block(people, [], lore))
 
     def test_three_in_detail_and_a_ceiling(self):
@@ -142,12 +142,12 @@ class InTheGame(unittest.IsolatedAsyncioTestCase):
         self.llm = self.s.llm if hasattr(self.s, "llm") else self.s.engine.llm
         self.llm.reply = "The room is quiet."
 
-    def game(self, opening="Lyra smiles as you come in.", npcs=None, places=True, **extra):
+    def game(self, opening="Vesna smiles as you come in.", npcs=None, places=True, **extra):
         data = {"name": "Scene test", "mode": "gm_world", "opening_message": opening,
                 "features": {"tracker": "off"},
                 "places": [{"name": "Hall"}, {"name": "Library"}] if places else [],
                 "npcs": npcs if npcs is not None else [
-                    {"name": "Lyra", "relationship": 24, "in_prompt": False, "description": "A quiet archivist."},
+                    {"name": "Vesna", "relationship": 24, "in_prompt": False, "description": "A quiet archivist."},
                     {"name": "Wren"}, {"name": "Doran"}], **extra}
         return self.s.conversations.create(self.s.scenarios.create(data))["id"]
 
@@ -164,13 +164,13 @@ class InTheGame(unittest.IsolatedAsyncioTestCase):
 
     async def test_the_opening_counts_and_the_block_replaces_relationships(self):
         cid = self.game()
-        self.assertEqual(self.s.engine.scene_view(cid), {"here": ["Lyra"]})
+        self.assertEqual(self.s.engine.scene_view(cid), {"here": ["Vesna"]})
         await self.say(cid, "I look around.")
         text = self.prompt()
         self.assertIn("## In the scene (decided by the app)", text)
         self.assertIn("A quiet archivist.", text)
         self.assertNotIn("## Relationships with the player", text)
-        self.assertEqual(self.here(cid), ["Lyra"])
+        self.assertEqual(self.here(cid), ["Vesna"])
 
     async def test_switched_off_the_prompt_is_todays(self):
         self.s.settings.update({"scene_director": False})
@@ -183,7 +183,7 @@ class InTheGame(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(self.s.engine.scene_view(cid))
 
     async def test_off_for_a_card_with_a_single_character(self):
-        cid = self.game(npcs=[{"name": "Lyra"}])
+        cid = self.game(npcs=[{"name": "Vesna"}])
         await self.say(cid, "I look around.")
         self.assertNotIn("## In the scene", self.prompt())
         self.assertIsNone(self.s.engine.scene_view(cid))
@@ -193,7 +193,7 @@ class InTheGame(unittest.IsolatedAsyncioTestCase):
         self.llm.reply = 'Doran: "Who goes there?"'
         await self.say(cid, '"Wren, hello."')
         self.assertIn("- Wren (answers now)", self.prompt())
-        self.assertEqual(self.here(cid), ["Doran", "Wren", "Lyra"])
+        self.assertEqual(self.here(cid), ["Doran", "Wren", "Vesna"])
 
     async def test_moving_applies_before_the_prompt(self):
         cid = self.game()
@@ -207,7 +207,7 @@ class InTheGame(unittest.IsolatedAsyncioTestCase):
     async def test_a_card_without_places_keeps_people_when_you_move(self):
         cid = self.game(places=False)
         await self.say(cid, "I walk to the Library.")
-        self.assertEqual(self.here(cid), ["Lyra"])
+        self.assertEqual(self.here(cid), ["Vesna"])
 
     async def test_a_time_skip_empties_the_scene(self):
         cal = {"enabled": True, "months": [{"name": "First", "days": 30}], "weekdays": ["One", "Two"]}
@@ -220,10 +220,10 @@ class InTheGame(unittest.IsolatedAsyncioTestCase):
         self.llm.reply = "Doran nods."
         await self.say(cid, '"Wren, hello."')
         self.s.engine.undo(cid)
-        self.assertEqual(self.s.engine.scene_view(cid), {"here": ["Lyra"]})
+        self.assertEqual(self.s.engine.scene_view(cid), {"here": ["Vesna"]})
         await self.say(cid, "I walk to the Library.")
         self.s.engine.rewind(cid, self.s.conversations.list_messages(cid)[0]["id"])
-        self.assertEqual(self.s.engine.scene_view(cid), {"here": ["Lyra"]})
+        self.assertEqual(self.s.engine.scene_view(cid), {"here": ["Vesna"]})
         self.assertNotEqual(self.s.conversations.get_state(cid).get("location"), "Library")
 
     async def test_resend_applies_the_new_words_over_the_old_list(self):
@@ -231,27 +231,27 @@ class InTheGame(unittest.IsolatedAsyncioTestCase):
         await self.say(cid, '"Wren, hello."')
         mine = [m for m in self.s.conversations.list_messages(cid) if m["role"] == "user"][-1]["id"]
         await collect(self.s.engine.resend(cid, mine, '"Doran, hello."'))
-        self.assertEqual(self.here(cid), ["Doran", "Lyra"])
+        self.assertEqual(self.here(cid), ["Doran", "Vesna"])
         await collect(self.s.engine.resend(cid, mine, "I wait."))
-        self.assertEqual(self.here(cid), ["Lyra"])
+        self.assertEqual(self.here(cid), ["Vesna"])
 
     async def test_regenerate_keeps_your_correction(self):
         cid = self.game()
         await self.say(cid, "I look around.")
-        self.s.engine.edit_scene(cid, remove="Lyra")
+        self.s.engine.edit_scene(cid, remove="Vesna")
         self.s.engine.edit_scene(cid, add="Doran")
-        self.llm.reply = "Lyra smiles."
+        self.llm.reply = "Vesna smiles."
         await collect(self.s.engine.regenerate(cid))
         self.assertEqual(self.here(cid), ["Doran"])
-        self.assertNotIn("- Lyra", self.prompt())
+        self.assertNotIn("- Vesna", self.prompt())
 
     async def test_corrections_and_hidden_people(self):
         cid = self.game()
         self.s.engine.edit_scene(cid, add="Wren")
-        self.assertEqual(self.here(cid), ["Wren", "Lyra"])
+        self.assertEqual(self.here(cid), ["Wren", "Vesna"])
         wren = next(n for n in self.s.conversations.list_npcs(cid) if n["name"] == "Wren")
         self.s.conversations.update_npc(wren["id"], active=False)
-        self.assertEqual(self.s.engine.scene_view(cid), {"here": ["Lyra"]})
+        self.assertEqual(self.s.engine.scene_view(cid), {"here": ["Vesna"]})
         with self.assertRaises(ValueError):
             self.s.engine.edit_scene(cid, add="Wren")
         await self.say(cid, '"Wren, come."')
@@ -273,7 +273,7 @@ class InTheGame(unittest.IsolatedAsyncioTestCase):
         mine = [m for m in self.s.conversations.list_messages(cid) if m["role"] == "user"][-1]["id"]
         await collect(self.s.engine.resend(cid, mine, "I stay here."))
         self.assertNotEqual(self.s.conversations.get_state(cid).get("location"), "Library")
-        self.assertEqual(self.here(cid), ["Lyra"])
+        self.assertEqual(self.here(cid), ["Vesna"])
 
     async def test_a_message_to_the_aedo_changes_nothing(self):
         cid = self.game()
@@ -285,7 +285,7 @@ class InTheGame(unittest.IsolatedAsyncioTestCase):
         cid = self.game()
         await self.say(cid, '"Wren, hello."')
         kept = normalize_state(self.s.conversations.get_state(cid))
-        self.assertEqual(kept["present"]["here"], ["Wren", "Lyra"])
+        self.assertEqual(kept["present"]["here"], ["Wren", "Vesna"])
 
 
 if __name__ == "__main__":

@@ -15,19 +15,19 @@ STATS = {"stats": [{"name": "Sword", "kind": "ladder", "group": "tier", "rungs":
 
 SYSTEMS = {"stats": [
     {"key": "Specialty", "kind": "choice", "options": ["Undecided", "Knight"], "start": "Undecided",
-     "extra_options": {"Dark route": ["Cultist"]}},
+     "extra_options": {"Night route": ["Smuggler"]}},
     {"key": "Year", "kind": "number", "min": 1, "max": 3, "start": 1, "hidden_at_start": True}]}
 
 
 class SystemsStartTests(unittest.TestCase):
     def test_a_start_adds_its_own_choices(self):
         sys_def = systems.normalize(SYSTEMS)
-        dark = systems.for_start(sys_def, "Dark route")
-        self.assertEqual(dark["stats"][0]["options"], ["Undecided", "Knight", "Cultist"])
+        dark = systems.for_start(sys_def, "Night route")
+        self.assertEqual(dark["stats"][0]["options"], ["Undecided", "Knight", "Smuggler"])
         self.assertEqual(systems.for_start(sys_def, "Default")["stats"][0]["options"], ["Undecided", "Knight"])
         self.assertEqual(sys_def["stats"][0]["options"], ["Undecided", "Knight"])  # the card itself is not changed
-        st = systems.merge_state(dark, {"values": {"Specialty": "Cultist"}})
-        self.assertEqual(st["values"]["Specialty"], "Cultist")
+        st = systems.merge_state(dark, {"values": {"Specialty": "Smuggler"}})
+        self.assertEqual(st["values"]["Specialty"], "Smuggler")
 
     def test_hidden_at_start_is_kept(self):
         got = systems.normalize(SYSTEMS)["stats"]
@@ -94,18 +94,18 @@ class CreateTests(unittest.TestCase):
         s = make_services()
         base = s.conversations.get(new_game(s, information={"post_history": "Rules.\n\n" + TEMPLATE}, card_stats=STATS,
                                             systems=SYSTEMS,
-                                            starts=[{"id": "dark", "name": "Dark route", "opening": "Dark."}]))
+                                            starts=[{"id": "dark", "name": "Night route", "opening": "Dark."}]))
         card = s.scenarios.get(base["scenario_id"])
         cid = s.conversations.create(card, setup="app", start="dark", card_status={"Tier": "Sword: Expert"},
-                                     systems_state={"values": {"Specialty": "Cultist"}})["id"]
+                                     systems_state={"values": {"Specialty": "Smuggler"}})["id"]
         st = s.conversations.get_state(cid)
-        self.assertEqual(st["systems"]["values"]["Specialty"], "Cultist")
+        self.assertEqual(st["systems"]["values"]["Specialty"], "Smuggler")
         self.assertEqual(st["card_status"]["Tier"], "Sword: Expert; Magic tier: none")
         self.assertEqual(st["card_status"]["Rank"], "none")
-        self.assertIn("Cultist", s.conversations.get(cid)["scenario"]["systems"]["stats"][0]["options"])
+        self.assertIn("Smuggler", s.conversations.get(cid)["scenario"]["systems"]["stats"][0]["options"])
         s.conversations.refresh_from_card(cid, card)  # ⟳ Update from card keeps this start's choices
-        self.assertIn("Cultist", s.conversations.get(cid)["scenario"]["systems"]["stats"][0]["options"])
-        self.assertEqual(s.conversations.get_state(cid)["systems"]["values"]["Specialty"], "Cultist")
+        self.assertIn("Smuggler", s.conversations.get(cid)["scenario"]["systems"]["stats"][0]["options"])
+        self.assertEqual(s.conversations.get_state(cid)["systems"]["values"]["Specialty"], "Smuggler")
 
 
 if __name__ == "__main__":

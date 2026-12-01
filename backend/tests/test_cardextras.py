@@ -196,11 +196,11 @@ class Audit(unittest.TestCase):
 
 
 class Takeover(unittest.TestCase):
-    STORY = ("Cynrah glanced back at you with a smirk. \"This beauty was forged in dragonfire,\" she said, running a "
+    STORY = ("Ottilie glanced back at you with a smirk. \"This beauty was forged in dragonfire,\" she said, running a "
              "hand along the black blade and tracing its runes with care before turning away up the long stairs.")
 
     def test_the_narrator_does_not_play_the_player(self):
-        taken = self.STORY + "\n\nAren raised an eyebrow, intrigued.\n\n\"Is that so?\" he said. \"Show me.\"\n\nCynrah laughed."
+        taken = self.STORY + "\n\nAren raised an eyebrow, intrigued.\n\n\"Is that so?\" he said. \"Show me.\"\n\nOttilie laughed."
         self.assertEqual(canon.cut_player_speech(taken, "Aren"), self.STORY)
         spoken = self.STORY + "\n\nAren nodded. \"Fine,\" Aren said."
         self.assertEqual(canon.cut_player_speech(spoken, "Aren"), self.STORY)
@@ -215,8 +215,8 @@ class Takeover(unittest.TestCase):
 class Stats(unittest.TestCase):
     def test_only_the_stats_the_player_touched_are_asked_about(self):
         stats = [{"name": "Strength (STR)",
-                  "description": "Increases when {{user}} trains melee combat, wins sparring duels, or drills."},
-                 {"name": "Bond", "description": "Increases when {{user}} treats dragons as equals."}]
+                  "description": "Grows with melee practice: a sparring match, a duel or a drill."},
+                 {"name": "Bond", "description": "Grows when {{user}} meets a dragon as one of two equals."}]
 
         def asked(mine, reply="Fine."):
             return [s["name"] for s in levels.concerned(stats, [(mine, reply)], "Ada")]

@@ -62,7 +62,7 @@ def normalize(raw) -> dict:
             stat |= {"options": opts, "start": _s(s.get("start"), 30) if _s(s.get("start"), 30) in opts else (opts[0] if opts else "")}
         else:
             stat["start"] = _s(s.get("start"), 80)
-        extra = s.get("extra_options")  # choices only one start offers: {"<start name>": ["Cultist"]}
+        extra = s.get("extra_options")  # choices only one start offers: {"<start name>": ["Smuggler"]}
         if kind == "choice" and isinstance(extra, dict):
             stat["extra_options"] = {_s(k, 80): [_s(o, 30) for o in v if _s(o)][:6]
                                      for k, v in list(extra.items())[:8] if _s(k) and isinstance(v, list)}

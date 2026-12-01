@@ -11,8 +11,8 @@ Stats (D- to SSS+ | 100 EXP/Sub-Grade):
 - Body: [Grade] [[X]/100]
 - Mana: [Grade] [[X]/100]
 Combat Log: Battles Today: [N]"""
-DESC = ("Aura (Martial): Beginner > Expert (Low, Mid) > Master (Apex); high tiers show Sword Aura. "
-        "Magic (External Mana): 1- to 9-Circle; 7+ are Archmages.")
+DESC = ("Aura (Martial): Beginner > Expert (Low, Mid) > Master (Apex); the best show Sword Aura. "
+        "Magic (spells): 1- to 9-Circle; 7+ are very rare.")
 
 
 def by_name(data):

@@ -6,12 +6,12 @@ from tests.test_api_smoke import HAS_WEB, call
 from tests.test_combat import EDGE, GOD, STATS, card, npc, sheet
 from tests.test_core import FakeLLM, collect, make_services, new_game
 
-CARNE = GOD[0]["name"]
+SUNNIVA = GOD[0]["name"]
 
 
 def fighting(npcs=EDGE, style="challenging"):
     c, state = card(style), sheet()
-    combat.turn(c, state, npcs, "I attack Lilia.")
+    combat.turn(c, state, npcs, "I attack Nadia.")
     return c, state
 
 
@@ -46,7 +46,7 @@ class ViewTests(unittest.TestCase):
         self.assertIn("Expert (Mid)", rows["Sword"]["choices"])
 
     def test_nothing_found_is_unknown(self):
-        c, state = fighting([npc("Lilia Valenheart", "Red hair.")])
+        c, state = fighting([npc("Nadia Ashcombe", "Red hair.")])
         f = combat.view(c, state, [])["fight"]
         self.assertTrue(all(not r["known"] for r in f["levels"]))
         self.assertTrue(all(v["value"] == "" and v["from_tier"] == "" for v in f["values"]))
@@ -62,7 +62,7 @@ class ViewTests(unittest.TestCase):
         c, state = fighting()
         state["fight_style"] = "free"
         f = combat.view(c, state, EDGE)["fight"]
-        self.assertEqual((f["measured"], f["opponent"]), (False, "Lilia Valenheart"))
+        self.assertEqual((f["measured"], f["opponent"]), (False, "Nadia Ashcombe"))
         self.assertNotIn("levels", f)
 
 
@@ -79,21 +79,21 @@ class EditTests(unittest.TestCase):
     def test_another_opponent_starts_the_opening_again_and_keeps_the_strain(self):
         c, state = fighting()
         state["fight"].update(strain=2, exchanges=4)
-        combat.edit(c, state, EDGE + GOD, {"action": "opponent", "name": CARNE})
+        combat.edit(c, state, EDGE + GOD, {"action": "opponent", "name": SUNNIVA})
         f = state["fight"]
         self.assertEqual((f["opponent"], f["opening"], f["strain"], f["exchanges"], f["verdict"], f["need"], f["minimum"]),
-                         (CARNE, 0, 2, 4, {}, 0, 0))
-        self.assertEqual(state["fight_values"][CARNE]["Sword"], "Master (Apex)")
+                         (SUNNIVA, 0, 2, 4, {}, 0, 0))
+        self.assertEqual(state["fight_values"][SUNNIVA]["Sword"], "Master (Apex)")
         with self.assertRaises(ValueError):
             combat.edit(c, state, EDGE, {"action": "opponent", "name": "Nobody"})
 
     def test_corrected_values_change_the_need_and_are_remembered(self):
         c, state = fighting()
         combat.edit(c, state, EDGE, {"action": "values", "values": {"Sword": "Master (Apex)"}})
-        self.assertEqual((state["fight"]["need"], state["fight_values"]["Lilia Valenheart"]["Sword"]),
+        self.assertEqual((state["fight"]["need"], state["fight_values"]["Nadia Ashcombe"]["Sword"]),
                          (0, "Master (Apex)"))
         combat.edit(c, state, EDGE, {"action": "values", "values": {"Sword": "", "Martial": "5"}})
-        self.assertEqual(state["fight_values"]["Lilia Valenheart"], {"Martial": "5"})
+        self.assertEqual(state["fight_values"]["Nadia Ashcombe"], {"Martial": "5"})
         self.assertEqual(state["fight"]["need"], 1)
         for bad in ({"Sword": "Grandmaster"}, {"Wisdom": "3"}, {"Martial": "lots"}):
             with self.assertRaises(ValueError):
@@ -103,7 +103,7 @@ class EditTests(unittest.TestCase):
         c, state = fighting()
         combat.edit(c, state, EDGE, {"action": "end"})
         self.assertEqual(state["fight"], {"active": False})
-        for change in ({"action": "end"}, {"action": "opponent", "name": "Lilia Valenheart"},
+        for change in ({"action": "end"}, {"action": "opponent", "name": "Nadia Ashcombe"},
                        {"action": "values", "values": {}}, {"action": "nonsense"}):
             with self.assertRaises(ValueError):
                 combat.edit(c, state, EDGE, change)
@@ -126,13 +126,13 @@ class PanelApiTests(unittest.IsolatedAsyncioTestCase):
         self.url = f"/api/conversations/{self.cid}/fight"
 
     async def test_look_change_and_end(self):
-        await collect(self.s.engine.send(self.cid, "I attack Lilia."))
+        await collect(self.s.engine.send(self.cid, "I attack Nadia."))
         messages = len(self.s.conversations.list_messages(self.cid))
         status, got = await call(self.app, "GET", self.url)
-        self.assertEqual((status, got["fight"]["opponent"]), (200, "Lilia Valenheart"))
-        self.assertIn(CARNE, got["fight"]["opponents"])
-        status, got = await call(self.app, "POST", self.url, {"action": "opponent", "name": CARNE})
-        self.assertEqual((status, got["fight"]["fight"]["opponent"]), (200, CARNE))
+        self.assertEqual((status, got["fight"]["opponent"]), (200, "Nadia Ashcombe"))
+        self.assertIn(SUNNIVA, got["fight"]["opponents"])
+        status, got = await call(self.app, "POST", self.url, {"action": "opponent", "name": SUNNIVA})
+        self.assertEqual((status, got["fight"]["fight"]["opponent"]), (200, SUNNIVA))
         status, got = await call(self.app, "POST", self.url, {"action": "end"})
         self.assertEqual((status, got["fight"]["fight"], got["state"]["fight"]), (200, None, {"active": False}))
         self.assertEqual(len(self.s.conversations.list_messages(self.cid)), messages)  # nothing added to the story
@@ -140,12 +140,12 @@ class PanelApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(status, 400)
 
     async def test_the_style_and_corrections_survive_regenerate_and_undo(self):
-        await collect(self.s.engine.send(self.cid, "I attack Lilia."))
+        await collect(self.s.engine.send(self.cid, "I attack Nadia."))
         await call(self.app, "POST", self.url, {"action": "values", "values": {"Martial": "7"}})
         await call(self.app, "POST", self.url, {"action": "style", "style": "free"})
         await collect(self.s.engine.regenerate(self.cid))
         state = self.s.conversations.get_state(self.cid)
-        self.assertEqual((state["fight_style"], state["fight_values"]["Lilia Valenheart"]["Martial"]), ("free", "7"))
+        self.assertEqual((state["fight_style"], state["fight_values"]["Nadia Ashcombe"]["Martial"]), ("free", "7"))
         self.s.engine.undo(self.cid)
         state = self.s.conversations.get_state(self.cid)
         self.assertEqual(state["fight_style"], "free")

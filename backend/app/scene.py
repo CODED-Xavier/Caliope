@@ -109,8 +109,8 @@ def addressed(text: str, names: list[str]) -> list[str]:
     quotes = [m for m in _QUOTED.finditer(text)]
     for name, who in _forms(names).items():
         found = []
-        found += re.finditer(rf"(?:^\s*|[.!?…]\s+){who}\s*[,!?]", text, re.I)          # "Lyra, come here"
-        found += re.finditer(rf"\b{_HELLO},?\s+{who}", text, re.I)                      # "Hi Lyra"
+        found += re.finditer(rf"(?:^\s*|[.!?…]\s+){who}\s*[,!?]", text, re.I)          # "Vesna, come here"
+        found += re.finditer(rf"\b{_HELLO},?\s+{who}", text, re.I)                      # "Hi Vesna"
         for q in quotes:
             inside = q.group(0)[1:-1]
             if (re.search(rf"(?:^|[.!?…]\s*){who}\s*(?:[,!?]|$)", inside, re.I)
@@ -141,7 +141,7 @@ def goodbyes(text: str, names: list[str]) -> list[str]:
 
 
 def companions(text: str, names: list[str]) -> list[str]:
-    """Who the player takes along when moving ("I go to the library with Lyra")."""
+    """Who the player takes along when moving ("I go to the library with Vesna")."""
     out = []
     forms = _forms(names)
     for sentence in _sentences(_narration(_own_words(text))):
@@ -166,7 +166,7 @@ def _story_hits(text: str, names: list[str], verbs: str) -> dict[str, int]:
         if _NEGATED.search(sentence):
             continue
         for name, who in forms.items():
-            # "Lyra smiles", "Lyra stands up and leaves"
+            # "Vesna smiles", "Vesna stands up and leaves"
             for m in re.finditer(rf"{who}(?:{_ADVERBS}|\s[^,;.!?]{{0,30}}?\s(?:and|then|e|depois)){_ADVERBS}\s+{verbs}(?!\w)",
                                  sentence, re.I):
                 before = sentence[:m.start()]
@@ -186,8 +186,8 @@ def acting(text: str, names: list[str]) -> tuple[list[str], str]:
     acted = _story_hits(text, names, _ACTS)
     spoke: dict[str, int] = {}
     for name, who in _forms(names).items():
-        marks = [*re.finditer(rf"(?m)^[ \t]*\**{who}\**[ \t]*:", text, re.I),             # "Lyra: ..."
-                 *re.finditer(rf"[\"”»]\s*,?\s*{_SPEAKS}\s+{who}", text, re.I),           # '"...," says Lyra'
+        marks = [*re.finditer(rf"(?m)^[ \t]*\**{who}\**[ \t]*:", text, re.I),             # "Vesna: ..."
+                 *re.finditer(rf"[\"”»]\s*,?\s*{_SPEAKS}\s+{who}", text, re.I),           # '"...," says Vesna'
                  *re.finditer(rf"{who}{_ADVERBS}\s+{_SPEAKS}\s*[,:]?\s*[\"“«]", text, re.I)]
         if marks:
             spoke[name] = max(m.start() for m in marks)

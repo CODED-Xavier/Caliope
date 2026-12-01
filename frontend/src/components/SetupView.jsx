@@ -48,7 +48,7 @@ export default function SetupView({ scenarioId, onBack, onStart }) {
   const [startId, setStartId] = useState("default");
   const [lang, setLang] = useState(""); // this game's story language ("" = the one in Settings)
   const [showCast, setShowCast] = useState(false);
-  const [sheet, setSheet] = useState(null); // the card's own sheet (Lumencia: Tier, Attributes, Stats with EXP)
+  const [sheet, setSheet] = useState(null); // the card's own sheet (for example: Tier, Attributes, Stats with EXP)
   const [sheetValues, setSheetValues] = useState({});
   const [sys, setSys] = useState(null); // the card's own sheet (Black Sheep: stats and loadout), checked by the app
   const [skills, setSkills] = useState([]); // your own skills: the Aedo always sees them; name one in the story to use it

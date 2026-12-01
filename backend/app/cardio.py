@@ -19,7 +19,7 @@ class CardError(ValueError):
     pass
 
 
-# "- Lilia Valenheart (Female, 1st-Year): Gold eyes, red hair. ... Base URL: https://x/Lilia.png (1=Standard, 2=Happy)"
+# "- Nadia Ashcombe (Female, 1st-Year): Grey eyes, black hair. ... Base URL: https://x/Nadia.png (1=Standard, 2=Happy)"
 _BULLET = re.compile(
     r"^[ \t]*-[ \t]+([^\n(:]+?)[ \t]*\(([^)\n]*)\)[ \t]*:?[ \t]*(.*?)(?=^[ \t]*-[ \t]+[^\n(:]+?[ \t]*\(|\Z)", re.S | re.M
 )

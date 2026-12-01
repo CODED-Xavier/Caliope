@@ -1,7 +1,7 @@
 """Translating story text with the story model (Calíope's own engine): an opening, a card, an adventure.
 
 The text is cut at paragraph breaks into pieces the model handles well, each translated on its own; markdown,
-picture tags ([[show: …]]), speaker prefixes (**[Lilia]:**) and the names of people and places stay as they are.
+picture tags ([[show: …]]), speaker prefixes (**[Nadia]:**) and the names of people and places stay as they are.
 A piece the model fails on stays in the original language, so a translation never loses text.
 """
 from __future__ import annotations
@@ -160,7 +160,7 @@ JOBS: dict[int, dict] = {}  # card id -> {"status", "done", "total", "new_id", "
 
 
 async def translate_card(svc, card_id: int, lang: str = "pt-BR") -> None:
-    """A translated copy of a card ("Lumencia Academy RPG (Português)"), its texts one by one; the original stays."""
+    """A translated copy of a card ("Vellmar Academy RPG (Português)"), its texts one by one; the original stays."""
     import copy
     import logging
     job = JOBS[card_id]

@@ -52,7 +52,7 @@ function Pick({ value, options, onChange, label, locked, className = "" }) {
 }
 
 /**
- * The card's own sheet (Lumencia: Tier, Affiliation, Attributes 1-10, Stats with grades and EXP), grouped like
+ * The card's own sheet (for example: Tier, Affiliation, Attributes 1-10, Stats with grades and EXP), grouped like
  * the card's status block. Used on the start screen and in the Sheet tab. With card stats, fields are picked from
  * lists, and `zero` says what a stat at 0 forces and locks.
  */

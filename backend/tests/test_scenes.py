@@ -12,9 +12,9 @@ from tests.test_core import FakeLLM, collect, make_services, new_game
 class PromptTests(unittest.IsolatedAsyncioTestCase):
     async def test_prompt_hides_names_and_adds_style(self):
         llm = FakeLLM()
-        llm.summary = 'Prompt: "Rena stands in a misty harbor at dawn, gulls over broken masts"'
-        text = await write_prompt(llm, "Rena walks to the docks.", {"location": "Harbor", "time": "dawn"}, "oil painting", ["Rena"])
-        self.assertNotIn("Rena", text)
+        llm.summary = 'Prompt: "Dara stands in a misty harbor at dawn, gulls over broken masts"'
+        text = await write_prompt(llm, "Dara walks to the docks.", {"location": "Harbor", "time": "dawn"}, "oil painting", ["Dara"])
+        self.assertNotIn("Dara", text)
         self.assertTrue(text.startswith("a figure stands in a misty harbor"))
         self.assertIn(", oil painting, ", text)
         self.assertTrue(text.endswith("rich background"))
@@ -24,13 +24,13 @@ class PromptTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_scene_prompt_uses_the_characters_looks(self):
         llm = FakeLLM()
-        llm.summary = "Lyra Moonwhisper leans on the railing while Aster watches"
-        text = await write_prompt(llm, "Lyra leans on the railing.", {}, "", ["Lyra Moonwhisper", "Aster"], kind="scene",
-                                  people=[("Lyra Moonwhisper", "Elf; hair: silver; eyes: violet")])
+        llm.summary = "Vesna Moonwhisper leans on the railing while Aster watches"
+        text = await write_prompt(llm, "Vesna leans on the railing.", {}, "", ["Vesna Moonwhisper", "Aster"], kind="scene",
+                                  people=[("Vesna Moonwhisper", "Elf; hair: silver; eyes: violet")])
         ask = llm.chat_calls[-1][0][0]["content"]
         self.assertIn("pose, gesture", ask)
-        self.assertIn("- Lyra Moonwhisper: Elf; hair: silver; eyes: violet", ask)
-        self.assertNotIn("Lyra", text)
+        self.assertIn("- Vesna Moonwhisper: Elf; hair: silver; eyes: violet", ask)
+        self.assertNotIn("Vesna", text)
         self.assertNotIn("Moonwhisper", text)
         self.assertNotIn("Aster", text)
 

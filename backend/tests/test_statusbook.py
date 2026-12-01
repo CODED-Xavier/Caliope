@@ -20,7 +20,7 @@ Attributes (1-10): Magic 3 | Martial -
 - Body: C [40/100]
 Combat Log: Battles Today: 1 (1.0x) | Total: 4
 Inventory: Wand | 10 Crowns / 100 Merits
-Relationships: Lilia (Friendly [+1])"""
+Relationships: Nadia (Friendly [+1])"""
 
 
 class ParseTests(unittest.TestCase):
@@ -33,12 +33,12 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(values["Crowns / Merits"], "10 Crowns / 100")
         state = {"location": "Courtyard", "date_label": "Monday, 2 Frostmoon", "inventory": [{"name": "Wand", "qty": 1}],
                  "player": {"name": "Dan", "hp": {"current": 5, "max": 9}}, "quests": [], "card_status": values}
-        out = sb.render(TEMPLATE, state, [{"name": "Lilia", "relationship": 35, "met": True, "active": True}])
+        out = sb.render(TEMPLATE, state, [{"name": "Nadia", "relationship": 35, "met": True, "active": True}])
         self.assertIn("Location: Courtyard | Time: Monday, 2 Frostmoon", out)
         self.assertIn("Attributes (1-10): Magic 3 | Martial -", out)
         self.assertIn("- Body: C [40/100]", out)
         self.assertIn("Inventory: Wand | 10 Crowns / 100 Merits", out)
-        self.assertIn("Relationships: Lilia (+35 friendly)", out)
+        self.assertIn("Relationships: Nadia (+35 friendly)", out)
 
     def test_changes_only_for_card_fields(self):
         st = {"card_status": {"Tier": "Bronze"}}
@@ -55,7 +55,7 @@ class TrackerTests(unittest.IsolatedAsyncioTestCase):
         s = make_services(llm)
         cid = new_game(s, information={"post_history": "Rules.\n\n" + TEMPLATE, "status_every": 3})
         llm.analysis = {"status_changes": [{"field": "Battles Today", "value": "1 (1.0x)"}]}
-        await collect(s.engine.send(cid, "I spar with Lilia."))
+        await collect(s.engine.send(cid, "I spar with Nadia."))
         self.assertEqual(s.conversations.get_state(cid)["card_status"]["Battles Today"], "1 (1.0x)")
         self.assertIn("status_changes", llm.chat_calls[-1][1]["required"])
         last = s.conversations.list_messages(cid)[-1]

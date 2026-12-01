@@ -40,7 +40,7 @@ class VoiceTests(unittest.IsolatedAsyncioTestCase):
             Path(cmd[cmd.index("--output_file") + 1]).write_bytes(b"RIFFwav")
             return type("R", (), {"returncode": 0, "stderr": b""})()
 
-        text = "[[show: Artemis | Angry]]\n*The bell tolls.* \"Late again,\" she says.\n\nINFO\nHP: 10"
+        text = "[[show: Quennell | Angry]]\n*The bell tolls.* \"Late again,\" she says.\n\nINFO\nHP: 10"
         out = self.v.speak(text, "en_US-lessac-medium", 1.25, runner=runner)
         self.assertEqual(out.read_bytes(), b"RIFFwav")
         spoken = calls[0][1].decode()

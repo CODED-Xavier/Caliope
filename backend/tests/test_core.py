@@ -672,14 +672,14 @@ class SpeedAndMemoryTests(unittest.IsolatedAsyncioTestCase):
         s, llm, cid = await self.start()
         with self.assertRaises(ValueError):
             s.conversations.set_pinned(cid, "x" * 2001, 2000)
-        s.conversations.set_pinned(cid, "  Lilia is afraid of fire.  ", 2000)
-        self.assertEqual(s.conversations.get(cid)["pinned_memory"], "Lilia is afraid of fire.")
+        s.conversations.set_pinned(cid, "  Nadia is afraid of fire.  ", 2000)
+        self.assertEqual(s.conversations.get(cid)["pinned_memory"], "Nadia is afraid of fire.")
         await collect(s.engine.send(cid, "Hello"))
         system = llm.stream_calls[0][0]["content"]
         self.assertIn("Always remember", system)
-        self.assertIn("Lilia is afraid of fire.", system)
+        self.assertIn("Nadia is afraid of fire.", system)
         s.conversations.rewind = None  # rewinding the story never touches the box
-        self.assertEqual(s.conversations.get(cid)["pinned_memory"], "Lilia is afraid of fire.")
+        self.assertEqual(s.conversations.get(cid)["pinned_memory"], "Nadia is afraid of fire.")
 
     async def test_facts_are_recalled_by_character(self):
         s, llm, cid = await self.start()

@@ -4,6 +4,7 @@ Newest first.
 
 | Version | What came |
 |---|---|
+| (next) | Personal cards and internal notes are no longer in the repository; examples and tests use invented names; the Fight EXP preset is now **Academy numbers** |
 | **3.30.0** | `/places` and a list in the World tab with **Go** buttons; places can be hidden from the player until the story names them |
 | **3.29.1** | Cards with places: when you leave without naming a listed place, the AI says where you are again, so the location no longer stays on the old one |
 | **3.29.0** | Card editor: characters open and close (with expand all / collapse all) and are split into parts; each has its own attributes from the card's stats, which the AI can fill; not sent in the story |
@@ -12,8 +13,8 @@ Newest first.
 | **3.26.0** | Code counts, the AI interprets: lore and instructions follow the sheet, commands the app answers without the AI, fields that change once with floors, cards without dice; the launcher test no longer leaves a false error on the loading screen |
 | **3.25.0** | A card file may add `/` commands, several endings, a Play Guide, suggested replies and sheet values per start, and a cover; mood pictures named by mood are read; stats are asked about only when your message touches them |
 | **3.24.1** | The app's private notes are cut from a reply that copies them |
-| **3.24.0** | The whole character is made before the story starts (every card); the whole Appearance is read; Lumencia's scenes follow the Specialty |
-| **3.23.0** | New game: Specialty choice (Cultist on the dark route), tiers and title left blank are "none", no combat log or year to fill |
+| **3.24.0** | The whole character is made before the story starts (every card); the whole Appearance is read; a card's scenes follow the Specialty |
+| **3.23.0** | New game: Specialty choice (Smuggler on the night route), tiers and title left blank are "none", no combat log or year to fill |
 | **3.22.2** | To-do list: the chapter title stays by code until you decide |
 | **3.22.1** | To-do list: what the saved card is still missing |
 | **3.22.0** | Challenging and Dice combat tried on the real model (docs/MEDICOES.md); `tools/measure.py fight` repeats it |
@@ -47,19 +48,19 @@ Newest first.
 | 2.51 (never tagged) | Prompt budget with a floor for the recent story; card compiler and canon check |
 | 2.50.2 | Audit fixes: fight EXP the Aedo also wrote in its block is no longer paid twice; Continue hides and keeps fight and technique marks; switching Origin back on the start screen resets the gold; a resent message during a fight still counts its exchange |
 | 2.50.1 | Mission board: grade names up to 24 letters ("Outskirts", "Expedition" were cut to 8) |
-| 2.50.0 | Compendium part 2: ⚔ Fight EXP in rule sets: narrated fights counted by the app (exchanges, kind, result), EXP paid into the sheet's bars with bonus, daily streak and grade-ups; Lumencia's numbers in one click |
+| 2.50.0 | Compendium part 2: ⚔ Fight EXP in rule sets: narrated fights counted by the app (exchanges, kind, result), EXP paid into the sheet's bars with bonus, daily streak and grade-ups; academy numbers in one click |
 | 2.49.0 | Prettier menus and loading window: a starry home with glowing icons and an ornament line, hub doors that rise in, glow and lift on hover, a glowing Continue button; the loading window is now a card with a violet glow, ornamented corners, a violet-to-orange bar with its percentage and little tips |
 | 2.48.0 | Jukebox: songs tagged by their names (✨ Tag by name, suggestions), four new moods (academy, festival, night, training), Portuguese scenes read for the mood, search, Untagged filter, tag many songs at once, choose the mood by hand with Auto off |
 | 2.47.0 | 📚 Compendium: rule sets written in Calíope, ticked per card, sent always, only in fights and shows of power, or on trigger words |
 | 2.46.0 | 🔗 The Muse drafts a card from any web pages you give (not only fan wikis): world, characters and lore |
-| 2.45.0 | 🌐 The story language per game (an English card played in Portuguese, its opening translated) and Portuguese copies of whole cards and adventures; a card's number can start from a choice (Lumencia's gold by origin) |
+| 2.45.0 | 🌐 The story language per game (an English card played in Portuguese, its opening translated) and Portuguese copies of whole cards and adventures; a card's number can start from a choice (gold by origin, say) |
 | 2.44.0 | ✴ Arsenal: named techniques and spells of the player and the characters are kept (your [brackets], the Aedo's call-outs), reused with the same name and look, their power following the user's tier; an Arsenal tab to edit them |
 | 2.43.1 | Pictures follow the feeling: shown before a character's first line and again only when their mood changes (back to Standard too), never repeated in the same mood; up to six characters per reply instead of two |
 | 2.43.0 | The card's default start can have its own name, framing and fixed scenes, like the other starts; characters keep longer texts (description 1500 characters, looks 200 per field) |
 | 2.42.0 | ⟳ Update from the card: a running game takes the card's new characters, lore, rules, calendar and sheet, keeping its story, relationships and changes |
 | 2.41.2 | 12 more race emblems: gnoll, grimlock, hadozee, harengon, hexblood, hobgoblin, kalashtar, kenku, khenra, khoravar, reborn, firbolg |
 | 2.41.1 | New PixelLab emblems: 16 more races (aarakocra, aetherborn, aven, bugbear, bullywug, centaur, changeling, duergar, genasi, flamekin, giff, gith, githyanki, githzerai, grung, kithkin, half-elf) and 9 background types (acolyte, criminal, noble, sage, soldier, sailor, outlander, artisan, hermit) shown in the character builder |
-| 2.41.0 | Characters of one route: a card character can be set to appear only in one start (the cult's Seminary students stay out of the academy route); a Rainy climate (four seasons, rain and fog much more often) |
+| 2.41.0 | Characters of one route: a card character can be set to appear only in one start (the night school's students stay out of the academy route); a Rainy climate (four seasons, rain and fog much more often) |
 | 2.40.3 | `/correction <fact>` (or `/correção`): the Aedo's last story reply is written again with your fix, the story goes on from there, and the fix is kept as a story fact; a half-elf emblem, and related races borrow a kin's emblem |
 | 2.40.2 | Risky blasts: a spell area that would catch you or an ally asks "Cast it anyway?" instead of refusing; Sculpt Spells (Evocation) spares you and your allies |
 | 2.40.1 | Code audit: a refused spell or option no longer spends your action or slot; opportunity attacks need reach; the chat reader ignores questions, "if…" sentences and "I don't use…"; spell names aren't translated; spell-count formulas from homebrew files are read safely; odd class tables and calendars no longer break a sheet or card; 160 server messages now in Portuguese; dead code removed; a test that starts the web server and calls its endpoints |
@@ -74,7 +75,7 @@ Newest first.
 | 2.34.0 | Portuguese all the way: round cards, flavour lines, ✨ uses, dice, rests and update lines translated on screen; the tracker's reasons and notes in the story's language; the last untranslated screen lines |
 | 2.33.1 | Your skills on the start screen and in the Sheet tab, always in front of the Aedo, used by naming them in the story (cost paid by the app); your character's picture on the start screen and big on the Sheet tab |
 | 2.33.0 | Companions with faces: "Set up your companions" on the start screen (name, background, appearance, personality, pictures with named moods; kept on the card or for one game); their Standard picture on their first turn in a fight; mood pictures in the story |
-| 2.32.0 | Cards with their own sheet (Lumencia) are filled on the start screen like a D&D sheet; Stats with EXP bars that raise the grade when full; the card's rule text (">=8") is never taken as a value; no tracker strip over role-play stories |
+| 2.32.0 | Cards with their own sheet are filled on the start screen like a D&D sheet; Stats with EXP bars that raise the grade when full; the card's rule text (">=8") is never taken as a value; no tracker strip over role-play stories |
 | 2.31.0 | The new home: four illustrated doors (Games, Library, Calíope settings, The Muse); the Library by system (D&D 5e: compendium folders, bestiary, rulebooks); quick links on the left bar (Home, Continue, Games, Saves, Library, Muse, Models); ornaments in both themes |
 | 2.30.0 | 📦 Export on every card tile and in the card editor; "Want to describe it?" after each part of your turn; the round card told by turns with your words and companion flavour; portrait tokens on the battle map; companion pictures on their sheets; 18 more race emblems (Goliath, Halfling, Minotaur, Kobold, Lizardfolk, Satyr, Vampire…) |
 | 2.29.1 | A book's placeholder classes are left out of the builder; hide repeated entries and choose each book's rules list (2014, 2024 or both) in the Library |
@@ -100,7 +101,7 @@ Newest first.
 | 2.21 | Reputation as a system: the tracker names the event, the app gives fixed values (repeats count less, capped per reply); defined effects for each relationship level; the reasons in the People tab |
 | 2.20 | Main menu with all your cards; loading screen and no black window (Caliope.vbs); 🔍 Find the grid on adventure maps (Foundry/Roll20-style), fights on the map's own squares, fog of war |
 | 2.19 | The Muse researches a work on its fan wiki (📚 Research a work); 🔁 loop a song in the music controls; adventure Parts list |
-| 2.18 | Adventures: import a published adventure (PDF or text) as scenes with read-aloud text, GM notes, checks with DC, enemies, treasure, XP and maps; the 📕 Adventure tab; fights on the adventure's map; dark route for Lumencia |
+| 2.18 | Adventures: import a published adventure (PDF or text) as scenes with read-aloud text, GM notes, checks with DC, enemies, treasure, XP and maps; the 📕 Adventure tab; fights on the adventure's map; a second route for an academy card |
 | 2.17 | Sheet library: ready character sheets (D&D 5e, Pathfinder 2e, Tormenta20, Vampire V5, Call of Cthulhu, Cyberpunk RED, academy, slice of life) for the Status tab, per card or per game |
 | 2.16 | Pictures: a new place is described in detail first (architecture, light, air, weather, people there; no more empty white backgrounds), and 🖼 on a reply paints that exact moment with the characters' saved looks and poses |
 | 2.15 | Cards: what the player knows from the start, fixed facts, secrets (never handed out), story length and ending with THE END and an epilogue; ✨ Wishes for the story on the Sheet tab; the Aedo answers only what your character could know; The Hollow Crown rewritten |

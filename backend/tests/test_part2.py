@@ -19,13 +19,13 @@ class FillLLM(FakeLLM):
         return "ok"
 
 
-def lumencia(s):
+def vellmar(s):
     return s.scenarios.create({
-        "name": "Lumencia", "mode": "gm_cast",
+        "name": "Vellmar", "mode": "gm_cast",
         "lorebook": {"entries": [{"name": "Cast", "keys": ["professor"], "content":
-                                  "- Artemis (Professor): Strict knight instructor with red hair.\n- Lilia (Student): cheerful."}]},
-        "npcs": [{"name": "Artemis", "in_prompt": False, "met": False, "appearance": {"hair": "red"}},
-                 {"name": "Lilia", "personality": "Cheerful", "speech_style": "Bubbly",
+                                  "- Quennell (Professor): Strict knight instructor with red hair.\n- Nadia (Student): cheerful."}]},
+        "npcs": [{"name": "Quennell", "in_prompt": False, "met": False, "appearance": {"hair": "red"}},
+                 {"name": "Nadia", "personality": "Cheerful", "speech_style": "Bubbly",
                   "appearance": {"race": "Elf", "hair": "gold", "eyes": "green", "build": "small", "skin": "fair", "outfit": "uniform"}}],
     })
 
@@ -33,7 +33,7 @@ def lumencia(s):
 class FillTests(unittest.IsolatedAsyncioTestCase):
     def test_source_and_missing(self):
         s = make_services()
-        card = lumencia(s)["data"]
+        card = vellmar(s)["data"]
         art = card["npcs"][0]
         src = npcfill.source_text(card, art)
         self.assertIn("Strict knight instructor", src)
@@ -44,7 +44,7 @@ class FillTests(unittest.IsolatedAsyncioTestCase):
     async def test_fill_keeps_what_the_card_says(self):
         llm = FillLLM()
         s = make_services(llm)
-        card = lumencia(s)["data"]
+        card = vellmar(s)["data"]
         values = await npcfill.fill_one(llm, card, card["npcs"][0])
         self.assertNotIn("hair", values)                          # the card already says red
         merged = npcfill.merge(card["npcs"][0], values)
@@ -86,9 +86,9 @@ class SheetTests(unittest.IsolatedAsyncioTestCase):
 
 class PlacementTests(unittest.TestCase):
     def test_picture_moves_before_speech(self):
-        t = "[[show: Lilia | Happy]]\n\nThe bell rings.\n\nShe smiles. \"Morning!\"\n\n[[show: Lilia | Angry]]\n\n\"You are late.\""
+        t = "[[show: Nadia | Happy]]\n\nThe bell rings.\n\nShe smiles. \"Morning!\"\n\n[[show: Nadia | Angry]]\n\n\"You are late.\""
         self.assertEqual(place_before_speech(t),
-                         "The bell rings.\n\nShe smiles.\n\n[[show: Lilia | Happy]]\n\n\"Morning!\"\n\n[[show: Lilia | Angry]]\n\n\"You are late.\"")
+                         "The bell rings.\n\nShe smiles.\n\n[[show: Nadia | Happy]]\n\n\"Morning!\"\n\n[[show: Nadia | Angry]]\n\n\"You are late.\"")
 
     def test_no_speech_keeps_place(self):
         t = "Rain.\n\n[[show: Kael | Standard]]\n\nKael draws his sword."
@@ -100,7 +100,7 @@ class PlaceTests(unittest.IsolatedAsyncioTestCase):
         places = normalize_places([{"name": "Grand Hall", "picture": "/api/uploads/hall.png"},
                                    {"name": "The Chapel", "aliases": ["Capela"], "picture": "https://x/c.png"}, {"name": ""}])
         self.assertEqual(len(places), 2)
-        self.assertEqual(find_place(places, "the Grand Hall of Lumencia")["name"], "Grand Hall")
+        self.assertEqual(find_place(places, "the Grand Hall of Vellmar")["name"], "Grand Hall")
         self.assertEqual(find_place(places, "capela")["name"], "The Chapel")
         self.assertIsNone(find_place(places, "Forest"))
         self.assertIn("- Grand Hall", places_section(places))

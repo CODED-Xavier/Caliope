@@ -6,35 +6,35 @@ from app import codetrack
 
 from tests.test_core import collect, make_services
 
-CAST = ["Lyra", "Wren"]
+CAST = ["Vesna", "Wren"]
 
 
-def rel(text, present=("Lyra",), fighting=False):
+def rel(text, present=("Vesna",), fighting=False):
     return [(c["npc"], c["event"]) for c in codetrack.read(text, CAST, list(present), fighting)[0]]
 
 
-def notes(text, present=("Lyra",)):
+def notes(text, present=("Vesna",)):
     return [(c["npc"], c["note"]) for c in codetrack.read(text, CAST, list(present), False)[1]]
 
 
 class Attitudes(unittest.TestCase):
     def test_what_you_do_to_someone(self):
-        for text, event in (('"Thank you so much."', "kind_words"), ("I help Lyra carry the books.", "helped"),
-                            ("I protect Lyra.", "defended"), ("I attack Lyra.", "attacked"), ('"Obrigado, Lyra."', "kind_words"),
-                            ("Eu ajudo a Lyra.", "helped"), ("I give Lyra a small gift.", "gift"),
-                            ('"I am sorry."', "respected"), ("I mock Lyra.", "mocked"), ("Ameaço a Lyra.", "threatened")):
-            self.assertEqual(rel(text), [("Lyra", event)], text)
+        for text, event in (('"Thank you so much."', "kind_words"), ("I help Vesna carry the books.", "helped"),
+                            ("I protect Vesna.", "defended"), ("I attack Vesna.", "attacked"), ('"Obrigado, Vesna."', "kind_words"),
+                            ("Eu ajudo a Vesna.", "helped"), ("I give Vesna a small gift.", "gift"),
+                            ('"I am sorry."', "respected"), ("I mock Vesna.", "mocked"), ("Ameaço a Vesna.", "threatened")):
+            self.assertEqual(rel(text), [("Vesna", event)], text)
 
     def test_when_in_doubt_nothing(self):
-        for text in ('"Can you help me?"', "I don't thank her.", "I attack the goblin.", "'I should thank Lyra'",
-                     "/thank Lyra", "I look around."):
+        for text in ('"Can you help me?"', "I don't thank her.", "I attack the goblin.", "'I should thank Vesna'",
+                     "/thank Vesna", "I look around."):
             self.assertEqual(rel(text), [], text)
-        self.assertEqual(rel('"Thank you."', present=("Lyra", "Wren")), [])
-        self.assertEqual(rel("I attack Lyra.", fighting=True), [])
+        self.assertEqual(rel('"Thank you."', present=("Vesna", "Wren")), [])
+        self.assertEqual(rel("I attack Vesna.", fighting=True), [])
 
     def test_promises_are_noted(self):
-        self.assertEqual(notes('"I promise I will come back."'), [("Lyra", "The player said: I promise I will come back.")])
-        self.assertEqual(notes('"Juro que volto, Wren."', present=("Lyra", "Wren")),
+        self.assertEqual(notes('"I promise I will come back."'), [("Vesna", "The player said: I promise I will come back.")])
+        self.assertEqual(notes('"Juro que volto, Wren."', present=("Vesna", "Wren")),
                          [("Wren", "The player said: Juro que volto, Wren.")])
         self.assertEqual(notes('"I never promise anything."'), [])
 
@@ -44,20 +44,20 @@ class InTheGame(unittest.IsolatedAsyncioTestCase):
         s = make_services()
         s.settings.update({"tracker_skip": True, "auto_summary": False, **settings})
         data = {"name": "Light", "mode": "gm_world", "features": {"tracker": "full"},
-                "npcs": [{"name": "Lyra"}, {"name": "Wren"}], "opening_message": "Lyra smiles."}
+                "npcs": [{"name": "Vesna"}, {"name": "Wren"}], "opening_message": "Vesna smiles."}
         return s, s.conversations.create(s.scenarios.create(data))["id"]
 
     async def test_thanks_and_promises_need_no_second_call(self):
         s, cid = self.game()
-        s.engine.llm.reply = "Lyra nods."
-        await collect(s.engine.send(cid, '"Thank you, Lyra. I promise to return."'))
+        s.engine.llm.reply = "Vesna nods."
+        await collect(s.engine.send(cid, '"Thank you, Vesna. I promise to return."'))
         self.assertEqual(s.engine.llm.chat_calls, [])
-        lyra = s.conversations.find_npc(cid, "Lyra")
-        self.assertEqual(lyra["relationship"], 4)
-        self.assertIn("I promise to return", lyra["notes"])
-        self.assertTrue(await s.memory.search(cid, "Lyra return"))
+        vesna = s.conversations.find_npc(cid, "Vesna")
+        self.assertEqual(vesna["relationship"], 4)
+        self.assertIn("I promise to return", vesna["notes"])
+        self.assertTrue(await s.memory.search(cid, "Vesna return"))
         s.engine.undo(cid)
-        self.assertEqual(s.conversations.find_npc(cid, "Lyra")["relationship"], 0)
+        self.assertEqual(s.conversations.find_npc(cid, "Vesna")["relationship"], 0)
 
     async def test_the_model_is_still_asked_about_the_rest(self):
         s, cid = self.game()
@@ -70,8 +70,8 @@ class InTheGame(unittest.IsolatedAsyncioTestCase):
 
     async def test_switched_off_the_model_does_it_as_before(self):
         s, cid = self.game(tracker_by_code=False)
-        s.engine.llm.reply = "Lyra nods."
-        await collect(s.engine.send(cid, '"Thank you, Lyra."'))
+        s.engine.llm.reply = "Vesna nods."
+        await collect(s.engine.send(cid, '"Thank you, Vesna."'))
         self.assertEqual(len(s.engine.llm.chat_calls), 1)
 
     async def test_the_story_is_read_ahead_once_per_turn(self):

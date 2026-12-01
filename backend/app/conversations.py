@@ -31,7 +31,7 @@ def _begin(state: dict, tpl: str, values: dict) -> None:
 
 
 def _skills_field(tpl: str, card_status: dict | None, abilities: list | None) -> dict:
-    """The card's own "Skills" field (Lumencia's INFO block) lists the skills made on the start screen."""
+    """The card's own "Skills" field (of an INFO block) lists the skills made on the start screen."""
     names = [str(a.get("name") or "").strip() for a in abilities or [] if isinstance(a, dict) and str(a.get("name") or "").strip()]
     field = next((f for f in statusbook.custom_fields(tpl) if re.match(r"^(skills?|habilidades?|abilities|powers|poderes)\b", f, re.I)), None)
     if not names or not field or str((card_status or {}).get(field) or "").strip() not in ("", "-"):

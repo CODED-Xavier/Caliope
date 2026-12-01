@@ -20,7 +20,7 @@ def turn(i, role, text):
     return {"id": i, "role": role, "content": text, "meta": {}}
 
 
-CAST = [npc("Lyra"), npc("Wren")]
+CAST = [npc("Vesna"), npc("Wren")]
 
 
 def build(lore=(), present=None, history=None, window=8192, memories=(), hint="a red scarf", world=""):
@@ -28,18 +28,18 @@ def build(lore=(), present=None, history=None, window=8192, memories=(), hint="a
     settings = {**s.settings.all(), "context_window": window}
     history = history or [turn(1, "user", "I look around.")]
     messages, debug = prompts.PromptBuilder().build(
-        scenario={"name": "T", "mode": "gm_world", "world": world}, state=new_state({}, "Aria"), npcs=CAST, summary="",
+        scenario={"name": "T", "mode": "gm_world", "world": world}, state=new_state({}, "Ilse"), npcs=CAST, summary="",
         memories=list(memories), skills=[], history=history, settings=settings, lore=([], list(lore)),
-        appearance_hint=hint, present=present, player_name="Aria")
+        appearance_hint=hint, present=present, player_name="Ilse")
     return "\n".join(m["content"] for m in messages), debug
 
 
 class WhoIsHereDecides(unittest.TestCase):
-    LORE = [entry("Lyra", "LYRA-LORE"), entry("Wren", "WREN-LORE"), entry("Library", "LIBRARY-LORE")]
+    LORE = [entry("Vesna", "VESNA-LORE"), entry("Wren", "WREN-LORE"), entry("Library", "LIBRARY-LORE")]
 
     def test_lore_about_someone_absent_is_left_out(self):
         text, _ = build(self.LORE, present=[CAST[0]])
-        self.assertIn("LYRA-LORE", text)
+        self.assertIn("VESNA-LORE", text)
         self.assertIn("LIBRARY-LORE", text)
         self.assertNotIn("WREN-LORE", text)
 

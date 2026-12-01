@@ -24,7 +24,7 @@ class CutTests(unittest.TestCase):
         self.assertEqual(canon.cut_notes(text), "She smiles.")
 
     def test_story_text_is_not_touched(self):
-        for text in ("The GM notes nothing.", "[[show: Emily | Happy]]\nShe reads her notes.", "He hands you [a note]."):
+        for text in ("The GM notes nothing.", "[[show: Agnes | Happy]]\nShe reads her notes.", "He hands you [a note]."):
             self.assertEqual(canon.cut_notes(text), text)
 
     def test_the_model_is_stopped_there(self):

@@ -38,18 +38,18 @@ class CaliopeFileTests(unittest.TestCase):
     def test_round_trip(self):
         root = Path(tempfile.mkdtemp())
         pics = root / "cardpics"
-        (pics / "3" / "artemis").mkdir(parents=True)
-        (pics / "3" / "artemis" / "1.png").write_bytes(PNG)
-        data = {"name": "Lumencia", "npcs": [{"name": "Artemis", "portraits": {
-            "default": "/api/cardpics/3/artemis/1.png",
-            "moods": [{"n": 1, "label": "Standard", "url": "/api/cardpics/3/artemis/1.png"},
+        (pics / "3" / "quennell").mkdir(parents=True)
+        (pics / "3" / "quennell" / "1.png").write_bytes(PNG)
+        data = {"name": "Vellmar", "npcs": [{"name": "Quennell", "portraits": {
+            "default": "/api/cardpics/3/quennell/1.png",
+            "moods": [{"n": 1, "label": "Standard", "url": "/api/cardpics/3/quennell/1.png"},
                       {"n": 2, "label": "Happy", "url": "https://example.com/happy.png"}]}}],
             "starts": [{"name": "Cult member"}]}
-        raw = backups.pack_card(data, "Lumencia", {"/api/cardpics/": pics}, root / "cache")
+        raw = backups.pack_card(data, "Vellmar", {"/api/cardpics/": pics}, root / "cache")
         z = zipfile.ZipFile(io.BytesIO(raw))
         self.assertEqual(sorted(z.namelist()), ["card.json", "pictures/1.png"])  # the same picture is packed once
         name, back = backups.unpack_card(raw, root / "out", "/api/cardpics/9/imported")
-        self.assertEqual(name, "Lumencia")
+        self.assertEqual(name, "Vellmar")
         p = back["npcs"][0]["portraits"]
         self.assertEqual(p["default"], "/api/cardpics/9/imported/1.png")
         self.assertEqual(p["moods"][1]["url"], "https://example.com/happy.png")   # public links stay links

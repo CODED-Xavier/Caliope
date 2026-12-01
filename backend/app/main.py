@@ -470,9 +470,9 @@ async def update_rulebook(book_id: int, body: dict[str, Any] = Body(...)):
 
 @app.get("/api/rulebooks/fight-presets")
 async def fight_presets():
-    """Ready Fight EXP rules a rule set can start from (Lumencia's numbers)."""
-    from .fights import LUMENCIA
-    return {"presets": [{"name": "Lumencia", "rules": LUMENCIA}]}
+    """Ready Fight EXP rules a rule set can start from (an academy card's numbers)."""
+    from .fights import ACADEMY
+    return {"presets": [{"name": "Academy", "rules": ACADEMY}]}
 
 
 @app.delete("/api/rulebooks/{book_id}")

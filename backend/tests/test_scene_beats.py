@@ -7,12 +7,12 @@ from app.util import estimate_tokens
 
 SCENE = """Registration at the pavilion.
 [if Affiliation, class: Magic]
-Professor Elena registers the player.
+Professor Hedda registers the player.
 [else]
-Professor Artemis registers the player.
+Professor Quennell registers the player.
 [end]
-[if any: Koga | katana]
-Professor Yanagi drifts over.
+[if any: Zemira | katana]
+Professor Ozren drifts over.
 [end]
 [if not Affiliation: Magic]
 No wands here.
@@ -20,39 +20,39 @@ No wands here.
 
 PICK = """The courtyard.
 [one of]
-[if Affiliation: Magic] Chloe offers supplies.
-[if Affiliation: Knight] Lilia asks for a spar.
-Lucia walks past.
+[if Affiliation: Magic] Tamsin offers supplies.
+[if Affiliation: Knight] Nadia asks for a spar.
+Odile walks past.
 [end]
 End on a choice."""
 
 
 def state(**status):
-    return {"player": {"name": "Aria", "class": ""}, "card_status": status}
+    return {"player": {"name": "Ilse", "class": ""}, "card_status": status}
 
 
 class BranchTests(unittest.TestCase):
     def test_only_the_matching_branch_stays(self):
         text = routes.branch(SCENE, state(Affiliation="Magic Department"))
-        self.assertIn("Elena", text)
-        self.assertNotIn("Artemis", text)
-        self.assertNotIn("Yanagi", text)
+        self.assertIn("Hedda", text)
+        self.assertNotIn("Quennell", text)
+        self.assertNotIn("Ozren", text)
         self.assertNotIn("No wands", text)
         self.assertNotIn("[", text)
 
     def test_else_and_any_field(self):
         st = state(Affiliation="Knight Department", Inventory="a katana")
         text = routes.branch(SCENE, st)
-        self.assertIn("Artemis", text)
-        self.assertIn("Yanagi", text)
+        self.assertIn("Quennell", text)
+        self.assertIn("Ozren", text)
         self.assertIn("No wands", text)
 
     def test_one_of_picks_the_option_that_fits_the_sheet(self):
-        self.assertIn("Chloe", routes.branch(PICK, state(Affiliation="Magic Dept")))
-        self.assertNotIn("Lilia", routes.branch(PICK, state(Affiliation="Magic Dept")))
+        self.assertIn("Tamsin", routes.branch(PICK, state(Affiliation="Magic Dept")))
+        self.assertNotIn("Nadia", routes.branch(PICK, state(Affiliation="Magic Dept")))
         other = routes.branch(PICK, state(Affiliation="Theology"))
-        self.assertIn("Lucia", other)
-        self.assertNotIn("Chloe", other)
+        self.assertIn("Odile", other)
+        self.assertNotIn("Tamsin", other)
         self.assertIn("End on a choice.", other)
 
     def test_one_of_is_the_same_every_turn(self):
@@ -98,7 +98,7 @@ class BeatTests(unittest.TestCase):
         self.assertEqual(normalize_state({"script": {"next": 1, "beat": 2}})["script"], {"next": 1, "beat": 2})
 
     def test_sentences_already_in_the_description_leave_the_scene(self):
-        known = "Professor Yanagi fans herself on the stage and looks half asleep all morning."
+        known = "Professor Ozren fans herself on the stage and looks half asleep all morning."
         route = {"scenes": [f"The hall fills up. {known}"]}
         plan = routes.planned_scene(route, {"player": {}}, f"Cast notes. {known}")
         self.assertIn("The hall fills up.", plan)

@@ -17,7 +17,7 @@ class WritingRuleTests(unittest.TestCase):
         self.assertEqual(thoughts("\"They said 'never' to me.\""), [])
 
     def test_apostrophes(self):
-        self.assertEqual(thoughts("The guards' armor and Rena's sword."), [])
+        self.assertEqual(thoughts("The guards' armor and Dara's sword."), [])
         self.assertEqual(thoughts("'I hope she's fine'"), ["I hope she's fine"])
 
     def test_gm_messages(self):

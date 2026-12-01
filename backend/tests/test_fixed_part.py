@@ -30,7 +30,7 @@ class Reminders(unittest.TestCase):
 
 class InPlayNow(unittest.TestCase):
     def test_talk_is_not_a_fight(self):
-        self.assertFalse(power_in_play({}, said("I wave and sit down.", "**[Carne]:** hello")[:1]))
+        self.assertFalse(power_in_play({}, said("I wave and sit down.", "**[Sunniva]:** hello")[:1]))
 
     def test_an_attack_magic_a_technique_or_a_fight(self):
         for text in ("I attack the dummy.", "I cast a small light.", "I use [Crimson Fang].", "Something awakens in me."):

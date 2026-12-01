@@ -122,7 +122,7 @@ def _label(block: str) -> str:
 
 
 def _key(word: str) -> str:
-    """Short single words only match whole words, so "Rena" is not found inside "arena"."""
+    """Short single words only match whole words, so "Dara" is not found inside "arena"."""
     return rf"/\b{re.escape(word)}\b/" if len(word) <= 5 and " " not in word else word
 
 
@@ -160,7 +160,7 @@ def _keys_for(blocks: list[str]) -> list[list[str]]:
         label = _label(block)
         words = label.split()
         keys = []
-        # the block's own title: "Laris Vane" also answers to "Laris" and "Vane"
+        # the block's own title: "Bastien Vane" also answers to "Bastien" and "Vane"
         if words and len(words) <= 4 and all(w[:1].isupper() for w in words if w.lower() not in _STOP):
             if any(w.lower() not in _STOP for w in words):
                 keys.append(label)

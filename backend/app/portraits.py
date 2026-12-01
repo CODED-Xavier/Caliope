@@ -1,7 +1,7 @@
 """Big character portraits shown above the part of a reply where that character speaks or acts.
 
-The model marks a portrait with a line like  [[show: Lilia Valenheart | Happy]]. Some cards instead ask
-for a markdown image  ![Lilia - Happy](https://...)  and small models often garble those links, so the
+The model marks a portrait with a line like  [[show: Nadia Ashcombe | Happy]]. Some cards instead ask
+for a markdown image  ![Nadia - Happy](https://...)  and small models often garble those links, so the
 app never trusts the link: it reads the name and the mood, finds the right picture in the character's
 portrait list, and rewrites the line as a clean [[show: ...]] tag.
 
@@ -114,7 +114,7 @@ def pick_mood(portraits: dict, mood: str) -> tuple[str, str]:
 
 
 def _from_url(npcs: list[dict], url: str) -> tuple[dict | None, str]:
-    """Guess the character (and mood number) from a link like .../Lilia/2.png or .../Lilia.png."""
+    """Guess the character (and mood number) from a link like .../Nadia/2.png or .../Nadia.png."""
     m = re.search(r"/([^/]+?)/(\d)\.\w+$", url) or re.search(r"/([^/]+?)\.\w+$", url)
     if not m:
         return None, ""
@@ -256,8 +256,8 @@ def _mentions(npc: dict, text: str) -> int:
 
 def _interacts(npc: dict, text: str) -> bool:
     """Met = really part of the scene: named twice, or named in a sentence where someone speaks or that involves the
-    player ("Lilia waves at you"). A name seen once in
-    the crowd ("Lilia stood with her arms crossed") is not a meeting yet."""
+    player ("Nadia waves at you"). A name seen once in
+    the crowd ("Nadia stood with her arms crossed") is not a meeting yet."""
     if _mentions(npc, text) >= 2:
         return True
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
@@ -274,7 +274,7 @@ def auto_portraits(story: str, npcs: list[dict], max_n: int = MAX_PER_REPLY) -> 
     for n in npcs:
         if not n.get("portraits") or not (n["portraits"].get("default") or n["portraits"].get("moods")):
             continue
-        # in the scene: named twice, or named in a paragraph where someone speaks ("You think of Lyra" is not)
+        # in the scene: named twice, or named in a paragraph where someone speaks ("You think of Vesna" is not)
         if _mentions(n, story) < 2 and not any(_mentions(n, p) and re.search(r"[\"\u201c\u201d]|^\s*\[", p) for p in paras[::2]):
             continue
         first = next((i for i in range(0, len(paras), 2) if _mentions(n, paras[i])), None)

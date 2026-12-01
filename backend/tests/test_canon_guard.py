@@ -7,23 +7,23 @@ from app.util import estimate_tokens
 from tests.test_core import FakeLLM, collect, make_services, new_game
 
 TABLE = """Anna Vale + Isa Vale: sisters, Anna is the eldest
-Carne + Duke Vale: Carne is the Duke's adopted daughter
-Rena + Sia: classmates, no family tie"""
-NAMES = ["Anna Vale", "Isa Vale", "Serena Cald", "Lucia Cald", "Headmaster Emily", "Carne", "Rena", "Sia"]
+Sunniva + Duke Vale: Sunniva is the Duke's adopted daughter
+Dara + Nim: classmates, no family tie"""
+NAMES = ["Anna Vale", "Isa Vale", "Maren Cald", "Odile Cald", "Headmaster Agnes", "Sunniva", "Dara", "Nim"]
 
 
 class SectionTests(unittest.TestCase):
     def test_only_ties_of_people_in_the_scene_are_sent(self):
         text = canon.section(TABLE, NAMES, ["Anna walks into the hall."])
         self.assertIn("Anna Vale + Isa Vale: sisters", text)
-        self.assertNotIn("Carne", text)
+        self.assertNotIn("Sunniva", text)
         self.assertNotIn("Cald", text)
         self.assertIn("not listed", text)
         self.assertLessEqual(estimate_tokens(text), 150)
 
     def test_a_shared_surname_without_a_line_is_declared_unrelated(self):
-        text = canon.section(TABLE, NAMES, ["Serena Cald waves at you."])
-        self.assertIn("Serena Cald + Lucia Cald: no family tie", text)
+        text = canon.section(TABLE, NAMES, ["Maren Cald waves at you."])
+        self.assertIn("Maren Cald + Odile Cald: no family tie", text)
 
     def test_nothing_without_a_table(self):
         self.assertEqual(canon.section("", NAMES, ["Anna"]), "")
@@ -41,30 +41,30 @@ class CheckTests(unittest.TestCase):
         return canon.invented_ties(reply, TABLE, NAMES)
 
     def test_invented_ties_are_flagged(self):
-        for reply in ("Emily is Serena's older sister.",
-                      "Serena and Lucia are sisters, you hear.",
-                      "That is Lucia Cald, Serena's cousin.",
-                      "Headmaster Emily, the mother of Rena, nods.",
-                      "A Emily é irmã de Serena."):
+        for reply in ("Agnes is Maren's older sister.",
+                      "Maren and Odile are sisters, you hear.",
+                      "That is Odile Cald, Maren's cousin.",
+                      "Headmaster Agnes, the mother of Dara, nods.",
+                      "A Agnes é irmã de Maren."):
             self.assertTrue(self.flags(reply), reply)
 
     def test_ties_in_the_table_and_plain_talk_pass(self):
         for reply in ("Anna is Isa's older sister.",
                       "Anna and Isa are sisters.",
                       "Isa, Anna's sister, smiles.",
-                      "Serena is not Lucia's sister.",
-                      "Serena misses her sister while Lucia reads.",
-                      "Rena and Sia are friends. My brother would laugh."):
+                      "Maren is not Odile's sister.",
+                      "Maren misses her sister while Odile reads.",
+                      "Dara and Nim are friends. My brother would laugh."):
             self.assertEqual(self.flags(reply), [], reply)
 
 
 class PlayerSpeechTests(unittest.TestCase):
     def test_lines_that_speak_for_the_player_are_cut(self):
-        reply = 'Sia grins.\n\n**Aria Vance:** "Sure, I will."\n\nAria says, "Lead the way."\n\nSia: "Come on, Aria!"'
-        self.assertEqual(canon.cut_player_speech(reply, "Aria Vance"), 'Sia grins.\n\nSia: "Come on, Aria!"')
+        reply = 'Nim grins.\n\n**Ilse Vance:** "Sure, I will."\n\nIlse says, "Lead the way."\n\nNim: "Come on, Ilse!"'
+        self.assertEqual(canon.cut_player_speech(reply, "Ilse Vance"), 'Nim grins.\n\nNim: "Come on, Ilse!"')
 
     def test_a_reply_that_is_only_player_lines_is_left_alone(self):
-        self.assertEqual(canon.cut_player_speech("Aria: hi", "Aria"), "Aria: hi")
+        self.assertEqual(canon.cut_player_speech("Ilse: hi", "Ilse"), "Ilse: hi")
 
     def test_no_player_name_changes_nothing(self):
         self.assertEqual(canon.cut_player_speech("Player says hi", ""), "Player says hi")
@@ -75,15 +75,15 @@ class DeskTests(unittest.IsolatedAsyncioTestCase):
         llm = FakeLLM()
         s = make_services(llm)
         cid = new_game(s, information={"description": "Anna and Isa Vale are sisters."})
-        llm.reply = "Rena is Rena Bright.\nFACT: Rena is called Rena Bright"
-        await collect(s.engine.send(cid, "/who is Rena?"))
+        llm.reply = "Dara is Dara Bright.\nFACT: Dara is called Dara Bright"
+        await collect(s.engine.send(cid, "/who is Dara?"))
         self.assertFalse(s.conversations.get_state(cid).get("corrections"))
         self.assertIn("Anna and Isa Vale are sisters.", llm.stream_calls[-1][0]["content"])  # the desk reads the card
-        await collect(s.engine.send(cid, "/Rena is called Rena Bright"))
+        await collect(s.engine.send(cid, "/Dara is called Dara Bright"))
         self.assertFalse(s.conversations.get_state(cid).get("corrections"))
         self.assertNotIn("FACT:", s.conversations.list_messages(cid)[-1]["content"])
-        await collect(s.engine.send(cid, "/fix Rena is called Rena Bright"))
-        self.assertEqual(s.conversations.get_state(cid)["corrections"], ["Rena is called Rena Bright"])
+        await collect(s.engine.send(cid, "/fix Dara is called Dara Bright"))
+        self.assertEqual(s.conversations.get_state(cid)["corrections"], ["Dara is called Dara Bright"])
 
 
 if __name__ == "__main__":

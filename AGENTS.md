@@ -31,6 +31,8 @@ Single user, localhost only, no login. The owner does not program: changes must 
   user message; undo, rewind and re-send restore it.
 - Never send names or player text to online picture services; never send anything online without a setting the user turned on.
 - Keep `local_only` (Host/Origin check) in `main.py`. Never `eval`/`exec` text from cards, Library files or the model
+- Personal cards stay private: examples and tests use invented names; `tests/test_private_names.py` fails when a name
+  listed in `backend/data/private_names.txt` (local only) reaches a tracked file. `card/` and `docs/` are not in Git.
   (scene conditions in `routes.py` are matched, not run). Uploads have size limits (`UPLOAD_LIMITS`).
 - New settings: add to `DEFAULT_SETTINGS` in `config.py` (validate in `_coerce`), a help text, and a Settings row.
 - Each feature: its own branch, tests, then a version tag (`vX.Y.Z`; `APP_VERSION` in `config.py`).

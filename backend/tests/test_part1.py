@@ -25,22 +25,22 @@ class NotesTests(unittest.IsolatedAsyncioTestCase):
     def test_player_notes_kept_when_long(self):
         s = make_services()
         cid = new_game(s, "gm_world")
-        npc = s.conversations.add_npc(cid, "Lilia", notes="My own note: she lied about the key.")
+        npc = s.conversations.add_npc(cid, "Nadia", notes="My own note: she lied about the key.")
         for i in range(40):
-            npc = s.conversations.find_npc(cid, "Lilia")
+            npc = s.conversations.find_npc(cid, "Nadia")
             add_note(s.conversations, npc, f"Event number {i} that changed how she sees the player a lot")
-        notes = s.conversations.find_npc(cid, "Lilia")["notes"]
+        notes = s.conversations.find_npc(cid, "Nadia")["notes"]
         self.assertTrue(notes.startswith("My own note"))                          # the player's line is never dropped
         self.assertIn("Event number 39", notes)
         self.assertLessEqual(len(notes), 1500)
 
     def test_notes_section_for_lorebook_characters(self):
-        npcs = [{"name": "Artemis Valen", "in_prompt": False, "notes": AEDO_MARK + "Owes the player a favour."},
-                {"name": "Lilia", "in_prompt": False, "notes": "Hates bells."},
+        npcs = [{"name": "Quennell Valen", "in_prompt": False, "notes": AEDO_MARK + "Owes the player a favour."},
+                {"name": "Nadia", "in_prompt": False, "notes": "Hates bells."},
                 {"name": "Kael", "in_prompt": True, "notes": "Already in the prompt."}]
-        text = notes_section(npcs, ["Artemis walks in.", "Kael nods."])
-        self.assertIn("Artemis Valen: Owes the player a favour.", text)
-        self.assertNotIn("Lilia", text)
+        text = notes_section(npcs, ["Quennell walks in.", "Kael nods."])
+        self.assertIn("Quennell Valen: Owes the player a favour.", text)
+        self.assertNotIn("Nadia", text)
         self.assertNotIn("Kael", text)
         self.assertEqual(notes_section(npcs, ["Nobody here."]), "")
 
@@ -48,7 +48,7 @@ class NotesTests(unittest.IsolatedAsyncioTestCase):
 class PersonaTests(unittest.TestCase):
     def test_a_persona_keeps_the_sheet_and_skills(self):
         s = make_services()
-        p = s.personas.save({"player": {"name": "Aria"}, "sheet": {"Tier": "Expert", "Body": "C [5/100]", "Rank": ""},
+        p = s.personas.save({"player": {"name": "Ilse"}, "sheet": {"Tier": "Expert", "Body": "C [5/100]", "Rank": ""},
                              "skills": [{"name": "Soul Forge", "costs": {"Mana": 3}}, {"name": " "}], "systems": {"Origin": "Commoner"}})
         got = s.personas.get(p["id"])
         self.assertEqual(got["sheet"], {"Tier": "Expert", "Body": "C [5/100]"})

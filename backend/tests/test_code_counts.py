@@ -30,20 +30,20 @@ class Reading(unittest.TestCase):
         self.assertEqual(codetrack.sky("\"The storm passes,\" she hopes. He will leave at nightfall.", "en"), ("", ""))
 
     def test_a_sheet_in_lines(self):
-        got = sheetchat.parse_sheet("Name: Aria\nRace: Elf\nMagic: 8\nTier: Beginner\nGold: 150 gold", ["Tier"])
-        self.assertEqual((got["name"], got["race"], got["gold"]), ("Aria", "Elf", 150))
+        got = sheetchat.parse_sheet("Name: Ilse\nRace: Elf\nMagic: 8\nTier: Beginner\nGold: 150 gold", ["Tier"])
+        self.assertEqual((got["name"], got["race"], got["gold"]), ("Ilse", "Elf", 150))
         self.assertEqual(got["attributes"], [{"name": "Magic", "value": 8}])
         self.assertEqual(got["status"], [{"field": "Tier", "value": "Beginner"}])
-        self.assertIsNone(sheetchat.parse_sheet("My name: Aria. I am an elf who loves books."))
-        self.assertIsNone(sheetchat.parse_sheet("Name: Aria\nRace: Elf\nOrigin: Minor Noble"))  # unknown label: the model
-        self.assertIsNone(sheetchat.parse_sheet("Name: Aria\nRace: Elf\nClass: Mage", ["Tier"]))  # a card field is missing
-        listed = sheetchat.parse_sheet("Name: Aria\nClass: Mage\nAttributes: Magic 4, Martial 8")
+        self.assertIsNone(sheetchat.parse_sheet("My name: Ilse. I am an elf who loves books."))
+        self.assertIsNone(sheetchat.parse_sheet("Name: Ilse\nRace: Elf\nOrigin: Minor Noble"))  # unknown label: the model
+        self.assertIsNone(sheetchat.parse_sheet("Name: Ilse\nRace: Elf\nClass: Mage", ["Tier"]))  # a card field is missing
+        listed = sheetchat.parse_sheet("Name: Ilse\nClass: Mage\nAttributes: Magic 4, Martial 8")
         self.assertEqual([a["value"] for a in listed["attributes"]], [4, 8])
 
 
 class InTheGame(unittest.IsolatedAsyncioTestCase):
     def game(self, s):
-        data = {"name": "T", "mode": "gm_world", "features": {"tracker": "full"}, "npcs": [{"name": "Lyra"}]}
+        data = {"name": "T", "mode": "gm_world", "features": {"tracker": "full"}, "npcs": [{"name": "Vesna"}]}
         cid = s.conversations.create(s.scenarios.create(data))["id"]
         st = s.conversations.get_state(cid)
         st["resources"] = {"Mana": {"current": 10, "max": 10, "regen": {}}}
@@ -72,12 +72,12 @@ class InTheGame(unittest.IsolatedAsyncioTestCase):
         st = s.conversations.get_state(cid)
         st["location"] = "Library"
         s.conversations.save_state(cid, st)
-        s.engine.llm.reply = "Lyra waits by the shelves."
-        await collect(s.engine.send(cid, "I greet Lyra."))
+        s.engine.llm.reply = "Vesna waits by the shelves."
+        await collect(s.engine.send(cid, "I greet Vesna."))
         await collect(s.engine.send(cid, "I sit."))
         before = len(s.engine.llm.chat_calls)
         out = await s.cantos.close(cid)
-        self.assertEqual(out["closed"]["title"], "Library · Lyra")
+        self.assertEqual(out["closed"]["title"], "Library · Vesna")
         self.assertEqual(len(s.engine.llm.chat_calls), before)
 
 

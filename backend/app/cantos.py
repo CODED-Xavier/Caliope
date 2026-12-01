@@ -60,7 +60,7 @@ class CantoBook:
         return codetrack.summary(rows, names, max_chars)
 
     def _title(self, conv_id: int, first: int) -> str:
-        """Where the chapter ends and who was most in it ("Library · Lyra"); "" when neither is known. The player can
+        """Where the chapter ends and who was most in it ("Library · Vesna"); "" when neither is known. The player can
         rename it."""
         row = self.db.query_one("SELECT data FROM game_state WHERE conversation_id = ?", (conv_id,))
         place = str(json.loads(row["data"]).get("location") or "").split(",")[0].strip() if row else ""

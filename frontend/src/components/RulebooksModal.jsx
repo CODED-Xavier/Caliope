@@ -70,7 +70,7 @@ function FightExpFields({ form, onChange }) {
       {form.on && (
         <div className="stack gap">
           <div className="row gap center wrap"><span className="muted small">Start from:</span>
-            <button type="button" className="btn small" onClick={usePreset}>Lumencia's numbers</button></div>
+            <button type="button" className="btn small" onClick={usePreset}>Academy numbers</button></div>
           <label className="lbl">Sheet stats with EXP bars ("Grade [EXP/100]"), separated by commas
             <input className="field" value={form.stats} onChange={(e) => set("stats", e.target.value)} placeholder="Body, Mana, INT, Divinity" /></label>
           <div className="fight-kinds">

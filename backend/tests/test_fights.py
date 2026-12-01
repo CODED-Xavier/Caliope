@@ -9,21 +9,21 @@ def sheet(**extra):
                             "Martial": "7", "Magic": "3", "Knowledge": "6", "Soul": "6", **extra}}
 
 
-CFG = fights.normalize(fights.LUMENCIA)
+CFG = fights.normalize(fights.ACADEMY)
 
 
 class TagTests(unittest.TestCase):
     def test_tags_are_taken_out(self):
-        text, starts, ends = fights.take_tags("Lilia raises her blade.\n[[fight: Lilia Valenheart | spar]]\nShe lunges.")
-        self.assertEqual(starts, [("Lilia Valenheart", "spar")])
+        text, starts, ends = fights.take_tags("Nadia raises her blade.\n[[fight: Nadia Ashcombe | spar]]\nShe lunges.")
+        self.assertEqual(starts, [("Nadia Ashcombe", "spar")])
         self.assertNotIn("[[", text)
         text, starts, ends = fights.take_tags("She yields.\n[[fight end: won | Body, INT]]")
         self.assertEqual(ends, [("won", ["Body", "INT"])])
         self.assertEqual(text, "She yields.")
 
     def test_kinds_and_results_in_portuguese(self):
-        _, starts, _ = fights.take_tags("[[luta: Aria | duelo]]")
-        self.assertEqual(starts, [("Aria", "spar")])
+        _, starts, _ = fights.take_tags("[[luta: Ilse | duelo]]")
+        self.assertEqual(starts, [("Ilse", "spar")])
         _, _, ends = fights.take_tags("[[fight end: derrota | Mana]]")
         self.assertEqual(ends[0][0], "lost")
         self.assertEqual(fights.kind_of("lethal trial"), "lethal")
@@ -37,7 +37,7 @@ class TagTests(unittest.TestCase):
 class ExpTests(unittest.TestCase):
     def test_a_short_spar_gets_the_low_end_and_the_bonus(self):
         st = sheet()
-        fights.start(st, "Lilia", "spar")
+        fights.start(st, "Nadia", "spar")
         lines = fights.finish(CFG, st, "won", ["Body"], day=0)
         self.assertEqual(st["card_status"]["Body"], "D+ [35/100]")  # 10 + 5 (Martial 7)
         self.assertIn("Body +15 EXP", lines[1])
@@ -47,7 +47,7 @@ class ExpTests(unittest.TestCase):
 
     def test_a_long_spar_counts_as_a_battle_and_the_second_stat_gets_half(self):
         st = sheet()
-        fights.start(st, "Elara", "spar")
+        fights.start(st, "Sabine", "spar")
         for _ in range(5):
             fights.count_turn(st, "I strike low and parry her counter.")
         self.assertEqual(st["fight"]["exchanges"], 6)
@@ -93,8 +93,8 @@ class ExpTests(unittest.TestCase):
     def test_the_prompt(self):
         st = sheet()
         self.assertIn("[[fight:", fights.prompt_text(CFG, st))
-        fights.start(st, "Lilia", "spar")
-        self.assertIn("with Lilia is going on", fights.prompt_text(CFG, st))
+        fights.start(st, "Nadia", "spar")
+        self.assertIn("with Nadia is going on", fights.prompt_text(CFG, st))
         self.assertEqual(fights.prompt_text({}, st), "")
 
 
@@ -107,15 +107,15 @@ class GameTests(unittest.IsolatedAsyncioTestCase):
         from tests.test_core import FakeLLM, collect, make_services, new_game
         llm = FakeLLM()
         s = make_services(llm)
-        book = s.rulebooks.create_ruleset("Lumencia EXP", "Fights are counted.", "fights")
-        book = s.rulebooks.update(book["id"], fight_exp=fights.LUMENCIA)
+        book = s.rulebooks.create_ruleset("Vellmar EXP", "Fights are counted.", "fights")
+        book = s.rulebooks.update(book["id"], fight_exp=fights.ACADEMY)
         self.assertEqual(book["fight_exp"]["stats"][0], "Body")
         cid = new_game(s, kind="roleplay", rulebooks=[book["id"]])
         st = s.conversations.get_state(cid)
         st["card_status"] = sheet()["card_status"]
         s.conversations.save_state(cid, st)
-        llm.reply = "Lilia draws her blade.\n[[fight: Lilia | spar]]\nShe circles you."
-        await collect(s.engine.send(cid, "I challenge Lilia to a spar."))
+        llm.reply = "Nadia draws her blade.\n[[fight: Nadia | spar]]\nShe circles you."
+        await collect(s.engine.send(cid, "I challenge Nadia to a spar."))
         sent = "\n".join(m["content"] for m in llm.stream_calls[-1])
         self.assertIn("Fights are counted by the app", sent)
         last = s.conversations.list_messages(cid)[-1]
@@ -147,8 +147,8 @@ class AuditTests(unittest.IsolatedAsyncioTestCase):
         from tests.test_core import FakeLLM, make_services, new_game
         llm = FakeLLM()
         s = make_services(llm)
-        book = s.rulebooks.create_ruleset("Lumencia EXP", "Fights are counted.", "fights")
-        s.rulebooks.update(book["id"], fight_exp=fights.LUMENCIA)
+        book = s.rulebooks.create_ruleset("Vellmar EXP", "Fights are counted.", "fights")
+        s.rulebooks.update(book["id"], fight_exp=fights.ACADEMY)
         info = {"post_history": "Rules.\n\nINFO\nLocation: [Location]\nStats:\n- Body: [Grade] [[X]/100]\n- INT: [Grade] [[X]/100]"}
         cid = new_game(s, kind="roleplay", rulebooks=[book["id"]], information=info)
         st = s.conversations.get_state(cid)
@@ -159,9 +159,9 @@ class AuditTests(unittest.IsolatedAsyncioTestCase):
     async def test_continue_hides_fight_and_move_tags(self):
         from tests.test_core import collect
         s, llm, cid = await self._game()
-        llm.reply = "Lilia draws."
-        await collect(s.engine.send(cid, "I challenge Lilia."))
-        llm.reply = "She lunges.\n[[fight: Lilia | spar]]\n[[move: Lilia | Crimson Fang]]"
+        llm.reply = "Nadia draws."
+        await collect(s.engine.send(cid, "I challenge Nadia."))
+        llm.reply = "She lunges.\n[[fight: Nadia | spar]]\n[[move: Nadia | Crimson Fang]]"
         await collect(s.engine.continue_reply(cid))
         text = s.conversations.list_messages(cid)[-1]["content"]
         self.assertNotIn("[[fight", text)
@@ -171,8 +171,8 @@ class AuditTests(unittest.IsolatedAsyncioTestCase):
     async def test_exp_the_model_wrote_is_not_paid_twice(self):
         from tests.test_core import collect
         s, llm, cid = await self._game()
-        llm.reply = "[[fight: Lilia | spar]]\nShe circles."
-        await collect(s.engine.send(cid, "I challenge Lilia to a spar."))
+        llm.reply = "[[fight: Nadia | spar]]\nShe circles."
+        await collect(s.engine.send(cid, "I challenge Nadia to a spar."))
         # the model also writes its own INFO block with EXP added (old card rules): the app's count must win
         llm.reply = "She yields.\n[[fight end: won | Body]]\n\nINFO\nLocation: Grounds\nStats:\n- Body: D+ [35/100]\n- INT: C- [90/100]"
         await collect(s.engine.send(cid, "I slash at her guard."))
@@ -181,8 +181,8 @@ class AuditTests(unittest.IsolatedAsyncioTestCase):
     async def test_a_resent_message_still_counts_as_an_exchange(self):
         from tests.test_core import collect
         s, llm, cid = await self._game()
-        llm.reply = "[[fight: Lilia | spar]]\nShe circles."
-        await collect(s.engine.send(cid, "I challenge Lilia to a spar."))
+        llm.reply = "[[fight: Nadia | spar]]\nShe circles."
+        await collect(s.engine.send(cid, "I challenge Nadia to a spar."))
         llm.reply = "Steel rings."
         await collect(s.engine.send(cid, "I strike low."))
         self.assertEqual(s.conversations.get_state(cid)["fight"]["exchanges"], 2)
@@ -191,12 +191,12 @@ class AuditTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(s.conversations.get_state(cid)["fight"]["exchanges"], 2)
 
 
-EXP_CFG = fights.normalize({**fights.LUMENCIA, "events": {"study": 5, "training": 8, "breakthrough": 25}})
+EXP_CFG = fights.normalize({**fights.ACADEMY, "events": {"study": 5, "training": 8, "breakthrough": 25}})
 
 
 class EventExpTests(unittest.TestCase):
     def test_only_known_events_with_an_amount_are_kept(self):
-        cfg = fights.normalize({**fights.LUMENCIA, "events": {"study": "5", "training": 0, "nap": 9}})
+        cfg = fights.normalize({**fights.ACADEMY, "events": {"study": "5", "training": 0, "nap": 9}})
         self.assertEqual(cfg["events"], {"study": 5})
         self.assertEqual(CFG["events"], {})
 
@@ -249,7 +249,7 @@ class EventGameTests(unittest.IsolatedAsyncioTestCase):
         s = make_services(llm)
         s.settings.update({"tracker_skip": False})
         book = s.rulebooks.create_ruleset("EXP", "Fights are counted.", "fights")
-        s.rulebooks.update(book["id"], fight_exp={**fights.LUMENCIA, "events": events})
+        s.rulebooks.update(book["id"], fight_exp={**fights.ACADEMY, "events": events})
         info = {"post_history": "Rules.\n\nINFO\nLocation: [Location]\nStats:\n- Body: [Grade] [[X]/100]\n- INT: [Grade] [[X]/100]"}
         cid = new_game(s, kind="roleplay", rulebooks=[book["id"]], information=info,
                        features={"tracker": "lite", "tracker_interval": 1})
@@ -286,8 +286,8 @@ class EventGameTests(unittest.IsolatedAsyncioTestCase):
         from tests.test_core import collect
         s, llm, cid = await self._game({"training": 8})
         llm.analysis = ({"exp_events": [{"event": "training", "stat": "Body"}]})
-        llm.reply = "[[fight: Lilia | drill]]\n[[fight end: won | Body]]"
-        await collect(s.engine.send(cid, "I drill with Lilia."))
+        llm.reply = "[[fight: Nadia | drill]]\n[[fight end: won | Body]]"
+        await collect(s.engine.send(cid, "I drill with Nadia."))
         self.assertEqual(s.conversations.get_state(cid)["card_status"]["Body"], "D+ [25/100]")  # the drill fight only (5)
         llm.reply = "You practise alone."
         await collect(s.engine.send(cid, "I practise."))

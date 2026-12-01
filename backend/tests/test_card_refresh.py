@@ -6,10 +6,10 @@ from tests.test_core import make_services
 
 def card(s, **extra):
     data = {"name": "Academy", "mode": "gm_cast",
-            "npcs": [{"name": "Lilia", "description": "A knight.", "personality": "Blunt.", "appearance": {"hair": "red"}},
-                     {"name": "Elara", "description": "Confident", "personality": "A dark knight.", "met": False},
-                     {"name": "Aria", "description": "A saintess.", "personality": "Gentle."}],
-            "lorebook": {"entries": [{"name": "Valenheart", "keys": ["Valenheart"], "content": "A duchy."}]}, **extra}
+            "npcs": [{"name": "Nadia", "description": "A knight.", "personality": "Blunt.", "appearance": {"hair": "red"}},
+                     {"name": "Sabine", "description": "Confident", "personality": "A dark knight.", "met": False},
+                     {"name": "Ilse", "description": "A saintess.", "personality": "Gentle."}],
+            "lorebook": {"entries": [{"name": "Ashcombe", "keys": ["Ashcombe"], "content": "A duchy."}]}, **extra}
     return s.scenarios.create(data)
 
 
@@ -32,46 +32,46 @@ class RefreshTests(unittest.TestCase):
     def test_new_characters_lore_and_text_arrive(self):
         def change(d):
             d["npcs"] = [dict(n) for n in d["npcs"]]
-            d["npcs"][0]["description"] = "A sword prodigy of House Valenheart."
-            d["npcs"].append({"name": "Yanagi Tsushima", "description": "Head of Theology, from Koga.", "relationship": 5})
-            d["lorebook"] = {"entries": d["lorebook"]["entries"] + [{"name": "Koga", "keys": ["Koga"], "content": "An island realm."}]}
+            d["npcs"][0]["description"] = "A sword prodigy of House Ashcombe."
+            d["npcs"].append({"name": "Ozren Karsk", "description": "Head of Theology, from Zemira.", "relationship": 5})
+            d["lorebook"] = {"entries": d["lorebook"]["entries"] + [{"name": "Zemira", "keys": ["Zemira"], "content": "An island realm."}]}
         done = self.c.refresh_from_card(self.cid, self.update_card(change))
-        self.assertEqual(done["added"], ["Yanagi Tsushima"])
-        self.assertIn("Lilia", done["updated"])
-        y = self.npc("Yanagi Tsushima")
+        self.assertEqual(done["added"], ["Ozren Karsk"])
+        self.assertIn("Nadia", done["updated"])
+        y = self.npc("Ozren Karsk")
         self.assertFalse(y["met"])
         self.assertEqual(y["relationship"], 5)
-        self.assertEqual(self.npc("Lilia")["description"], "A sword prodigy of House Valenheart.")
+        self.assertEqual(self.npc("Nadia")["description"], "A sword prodigy of House Ashcombe.")
         names = [e["name"] for e in self.c.get(self.cid)["scenario"]["lorebook"]["entries"]]
-        self.assertIn("Koga", names)
+        self.assertIn("Zemira", names)
 
     def test_the_story_keeps_its_own_changes(self):
-        lilia = self.npc("Lilia")
-        self.c.update_npc(lilia["id"], description="Lost her arm to the wyvern.", relationship=40, notes="owes the player")
+        nadia = self.npc("Nadia")
+        self.c.update_npc(nadia["id"], description="Lost her arm to the wyvern.", relationship=40, notes="owes the player")
 
         def change(d):
             d["npcs"] = [dict(n) for n in d["npcs"]]
             d["npcs"][0]["description"] = "A sword prodigy."
             d["npcs"][0]["personality"] = "Blunt and proud."
         done = self.c.refresh_from_card(self.cid, self.update_card(change))
-        n = self.npc("Lilia")
+        n = self.npc("Nadia")
         self.assertEqual(n["description"], "Lost her arm to the wyvern.")  # changed by the story: kept
         self.assertEqual(n["personality"], "Blunt and proud.")  # untouched by the story: the card's new text
         self.assertEqual((n["relationship"], n["notes"]), (40, "owes the player"))
-        self.assertIn("Lilia", done["updated"])
+        self.assertIn("Nadia", done["updated"])
 
     def test_a_character_moved_to_another_route(self):
-        aria = self.npc("Aria")
-        self.c.update_npc(aria["id"], met=True)
+        ilse = self.npc("Ilse")
+        self.c.update_npc(ilse["id"], met=True)
 
         def change(d):
-            d["npcs"] = [{**n, "route": "dark"} if n["name"] in ("Elara", "Aria") else n for n in d["npcs"]]
-            d["npcs"].append({"name": "Pria", "description": "Archbishop.", "route": "dark"})
+            d["npcs"] = [{**n, "route": "dark"} if n["name"] in ("Sabine", "Ilse") else n for n in d["npcs"]]
+            d["npcs"].append({"name": "Mott", "description": "Archbishop.", "route": "dark"})
         done = self.c.refresh_from_card(self.cid, self.update_card(change))
-        self.assertEqual(done["aside"], ["Elara"])  # not met yet: put aside
-        self.assertFalse(self.npc("Elara")["active"])
-        self.assertTrue(self.npc("Aria")["active"])  # already in the story: stays
-        self.assertIsNone(self.npc("Pria"))  # belongs to the other route
+        self.assertEqual(done["aside"], ["Sabine"])  # not met yet: put aside
+        self.assertFalse(self.npc("Sabine")["active"])
+        self.assertTrue(self.npc("Ilse")["active"])  # already in the story: stays
+        self.assertIsNone(self.npc("Mott"))  # belongs to the other route
 
     def test_calendar_and_sheet_start_and_values_stay(self):
         systems = {"stats": [{"key": "Gold", "kind": "number", "min": 0, "start": 30}]}

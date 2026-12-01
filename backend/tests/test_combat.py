@@ -44,10 +44,10 @@ def sheet(tier="Sword: Beginner", body="D [0/100]", mana="D- [0/100]", martial="
     return {"card_status": {"Tier": tier, "Body": body, "Mana": mana, "Martial": martial, "Magic": magic}, "player": {"name": "Kai"}}
 
 
-PEERS = [npc("Lilia Valenheart", "A 1st-year, Beginner. Red hair.")]
-ABOVE = [npc("Lilia Valenheart", "A 1st-year knight, Expert (Mid).")]          # against a Beginner: far above
-EDGE = [npc("Lilia Valenheart", "Expert (Low).")]                              # one rank up: advantage / far above
-GOD = [npc("Carne", "Imperial Guard Commander, Master (Apex).")]
+PEERS = [npc("Nadia Ashcombe", "A 1st-year, Beginner. Red hair.")]
+ABOVE = [npc("Nadia Ashcombe", "A 1st-year knight, Expert (Mid).")]          # against a Beginner: far above
+EDGE = [npc("Nadia Ashcombe", "Expert (Low).")]                              # one rank up: advantage / far above
+GOD = [npc("Sunniva", "Imperial Guard Commander, Master (Apex).")]
 
 
 def fight_of(state):
@@ -79,9 +79,9 @@ class AreaTests(unittest.TestCase):
         self.assertEqual(cardstats.normalize(c), c)
 
     def test_the_style_and_the_values_survive_a_sheet_edit(self):
-        state = normalize_state({"fight_style": "challenging", "fight_values": {"Lilia": {"Sword": "Beginner"}}})
+        state = normalize_state({"fight_style": "challenging", "fight_values": {"Nadia": {"Sword": "Beginner"}}})
         self.assertEqual(state["fight_style"], "challenging")
-        self.assertEqual(state["fight_values"]["Lilia"]["Sword"], "Beginner")
+        self.assertEqual(state["fight_values"]["Nadia"]["Sword"], "Beginner")
 
 
 class GapTests(unittest.TestCase):
@@ -132,17 +132,17 @@ class GapTests(unittest.TestCase):
 
 class AttackTests(unittest.TestCase):
     def test_attacks_are_seen(self):
-        for text in ("I attack Lilia.", "I step in and slash at Lilia's guard.", "*lunges at Lilia*", "I punch her.",
-                     "Eu ataco a Lilia.", "Dou um soco em Lilia."):
+        for text in ("I attack Nadia.", "I step in and slash at Nadia's guard.", "*lunges at Nadia*", "I punch her.",
+                     "Eu ataco a Nadia.", "Dou um soco em Nadia."):
             self.assertTrue(combat.read_message(text, started=False)["attack"], text)
 
     def test_mere_mentions_are_not_attacks(self):
-        for text in ("I admire her sword.", "I watch her attack the dummy.", "I will not attack you, Lilia.",
-                     'I say "I could strike you down", smiling.', "I strike up a conversation with Lilia.",
-                     "I cut the bread for Lilia.", "Não ataco a Lilia.", "Should I attack Lilia?",
-                     "If I attack Lilia, I lose.", "I shoot Lilia a glance.", "I hit on Lilia.",
-                     "I slam the door while Lilia waits.", "I hit the books with Lilia.", "I strike a pose for Lilia.",
-                     "I crush the herbs for Lilia."):
+        for text in ("I admire her sword.", "I watch her attack the dummy.", "I will not attack you, Nadia.",
+                     'I say "I could strike you down", smiling.', "I strike up a conversation with Nadia.",
+                     "I cut the bread for Nadia.", "Não ataco a Nadia.", "Should I attack Nadia?",
+                     "If I attack Nadia, I lose.", "I shoot Nadia a glance.", "I hit on Nadia.",
+                     "I slam the door while Nadia waits.", "I hit the books with Nadia.", "I strike a pose for Nadia.",
+                     "I crush the herbs for Nadia."):
             self.assertFalse(combat.read_message(text, started=False)["attack"], text)
 
     def test_moving_in_a_circle_is_not_magic(self):
@@ -151,8 +151,8 @@ class AttackTests(unittest.TestCase):
         self.assertTrue(combat.read_message("I attack with a 3-Circle spell.", started=True)["magic"])
 
     def test_a_title_does_not_hide_the_name(self):
-        people = [npc("Professor Elena", ""), npc("Duke Aldren Vale", "")]
-        self.assertEqual(combat.named_opponent("I attack Elena.", people), "Professor Elena")
+        people = [npc("Professor Hedda", ""), npc("Duke Aldren Vale", "")]
+        self.assertEqual(combat.named_opponent("I attack Hedda.", people), "Professor Hedda")
         self.assertEqual(combat.named_opponent("I attack Aldren.", people), "Duke Aldren Vale")
         self.assertEqual(combat.named_opponent("I ask the professor, then attack.", people), "")
 
@@ -179,31 +179,31 @@ class TurnTests(unittest.TestCase):
         return fight_of(self.state)
 
     def test_an_attack_naming_a_character_starts_the_fight(self):
-        self.assertFalse(self.say("I admire Lilia's sword.").get("active"))
+        self.assertFalse(self.say("I admire Nadia's sword.").get("active"))
         self.assertFalse(self.say("I attack the training dummy.").get("active"))
-        f = self.say("I attack Lilia.")
-        self.assertEqual((f["active"], f["opponent"], f["exchanges"]), (True, "Lilia Valenheart", 1))
-        self.assertEqual(self.state["fight_values"]["Lilia Valenheart"]["Sword"], "Expert (Mid)")
+        f = self.say("I attack Nadia.")
+        self.assertEqual((f["active"], f["opponent"], f["exchanges"]), (True, "Nadia Ashcombe", 1))
+        self.assertEqual(self.state["fight_values"]["Nadia Ashcombe"]["Sword"], "Expert (Mid)")
 
     def test_free_does_nothing(self):
         self.card = card(style="free")
         before = copy.deepcopy(self.state)
-        self.say("I attack Lilia.")
+        self.say("I attack Nadia.")
         self.assertEqual(self.state, before)
 
     def test_equal_fighters_land_every_direct_attack(self):
-        f = self.say("I attack Lilia.", PEERS)
+        f = self.say("I attack Nadia.", PEERS)
         self.assertEqual((f["verdict"]["hit"], f["opening"], f["need"], f["minimum"]), ("lands", 0, 1, 3))
 
     def test_the_opening_builds_with_direct_attacks(self):
-        f = self.say("I attack Lilia.", EDGE)
+        f = self.say("I attack Nadia.", EDGE)
         self.assertEqual((f["need"], f["opening"], f["verdict"]["hit"]), (3, 1, "blocked"))
         self.assertEqual(self.say("I slash again.", EDGE)["opening"], 2)
         f = self.say("I thrust.", EDGE)
         self.assertEqual((f["verdict"]["hit"], f["opening"]), ("lands", 0))
 
     def test_far_above_only_a_technique_or_trick_builds(self):
-        f = self.say("I attack Lilia.")
+        f = self.say("I attack Nadia.")
         self.assertEqual((f["need"], f["minimum"], f["opening"]), (5, 5, 0))
         self.assertEqual(self.say("I feint high.")["opening"], 2)
         self.assertEqual(self.say("I slash.")["opening"], 2)
@@ -211,22 +211,22 @@ class TurnTests(unittest.TestCase):
         self.assertEqual((f["opening"], f["strain"], f["verdict"]["hit"]), (0, 1, "lands"))  # 2 + 2 + 1
 
     def test_no_attack_changes_nothing(self):
-        self.say("I attack Lilia.", EDGE)
+        self.say("I attack Nadia.", EDGE)
         f = self.say("I step back and talk.", EDGE)
         self.assertEqual((f["opening"], f["verdict"]["hit"]), (1, ""))
 
     def test_absolute_never_opens(self):
-        for text in ("I attack Carne.", "I feint with everything I have!", "[Moon Cut]"):
+        for text in ("I attack Sunniva.", "I feint with everything I have!", "[Moon Cut]"):
             f = self.say(text, GOD)
             self.assertEqual((f["verdict"]["hit"], f["opening"], f["minimum"]), ("blocked", 0, 0))
 
     def test_override_lands_whatever_the_gap(self):
-        f = self.say("I attack Carne. [Override: my blade hits]", GOD)
+        f = self.say("I attack Sunniva. [Override: my blade hits]", GOD)
         self.assertEqual(f["verdict"]["hit"], "lands")
 
     def test_three_strain_tires_once_and_holding_back_lowers_it(self):
         for _ in range(2):
-            f = self.say("I attack Lilia with everything I have!", PEERS)
+            f = self.say("I attack Nadia with everything I have!", PEERS)
         self.assertEqual((f["strain"], f.get("tired")), (2, False))
         self.assertEqual(self.say("I jab, holding back.", PEERS)["strain"], 1)
         self.say("I attack with everything I have!", PEERS)
@@ -240,28 +240,28 @@ class TurnTests(unittest.TestCase):
         self.assertEqual(f["need"], 3)
 
     def test_the_fight_cannot_end_before_the_minimum(self):
-        self.say("I attack Lilia.", EDGE)
+        self.say("I attack Nadia.", EDGE)
         self.assertFalse(combat.may_end(self.card, self.state))
         self.say("I slash.", EDGE)
         self.say("I slash.", EDGE)
         self.assertTrue(combat.may_end(self.card, self.state))
 
     def test_yielding_or_absolute_lets_it_end(self):
-        self.say("I attack Lilia.")
+        self.say("I attack Nadia.")
         self.say("I yield.")
         self.assertTrue(combat.may_end(self.card, self.state))
         self.state = sheet()
-        self.say("I attack Carne.", GOD)
+        self.say("I attack Sunniva.", GOD)
         self.assertTrue(combat.may_end(self.card, self.state))
 
     def test_attacking_again_after_yielding_takes_the_yield_back(self):
-        self.say("I attack Lilia.")
+        self.say("I attack Nadia.")
         self.say("I yield.")
         self.assertTrue(self.say("We talk.")["released"])
         self.assertFalse(self.say("[Moon Cut]")["released"])
 
     def test_a_quiet_fight_fades(self):
-        self.say("I attack Lilia.")
+        self.say("I attack Nadia.")
         for _ in range(fights.QUIET_LIMIT):
             self.say("We talk about dinner.")
         self.assertFalse(fight_of(self.state)["active"])
@@ -271,16 +271,16 @@ class BlockTests(unittest.TestCase):
     def test_no_fight_and_free_say_nothing(self):
         c, state = card(), sheet()
         self.assertEqual(combat.prompt_text(c, state, ABOVE), "")
-        combat.turn(c, state, ABOVE, "I attack Lilia.")
+        combat.turn(c, state, ABOVE, "I attack Nadia.")
         state["fight_style"] = "free"
         self.assertEqual(combat.prompt_text(c, state, ABOVE), "")
 
     def test_levels_exchange_verdict_and_level_prompts(self):
         c = card(strain_name="Ether Burn", sentences={"strength": {"far": "Your blows bounce off."}})
         state = sheet()
-        combat.turn(c, state, ABOVE, "I attack Lilia.")
+        combat.turn(c, state, ABOVE, "I attack Nadia.")
         text = combat.prompt_text(c, state, ABOVE)
-        for words in ("Lilia Valenheart", "Exchange 1 of at least 5", "Strength: the opponent is far above", "BLOCKED",
+        for words in ("Nadia Ashcombe", "Exchange 1 of at least 5", "Strength: the opponent is far above", "BLOCKED",
                       "Your blows bounce off.", "an ordinary trained body", "[[fight end:"):
             self.assertIn(words, text)
         self.assertNotIn("gap", text.lower())
@@ -292,12 +292,12 @@ class BlockTests(unittest.TestCase):
     def test_the_minimum_told_is_the_one_enforced(self):
         c, state = card(), sheet()
         for _ in range(3):  # equal fighters; the third all-out attack tires the player (now one step below)
-            combat.turn(c, state, PEERS, "I attack Lilia with everything I have!")
+            combat.turn(c, state, PEERS, "I attack Nadia with everything I have!")
         self.assertIn(f"of at least {state['fight']['minimum']}.", combat.prompt_text(c, state, PEERS))
 
     def test_a_hit_says_how_bad_it_is(self):
         c, state = card(), sheet(tier="Sword: Master (Apex)", body="B+ [0/100]")
-        combat.turn(c, state, PEERS, "I attack Lilia.")
+        combat.turn(c, state, PEERS, "I attack Nadia.")
         self.assertIn("LANDS: critical", combat.prompt_text(c, state, PEERS))
         self.assertIn("the player has the edge", combat.prompt_text(c, state, PEERS))
 
@@ -326,60 +326,60 @@ class DiceTests(unittest.TestCase):
         combat.turn(self.card, self.state, npcs, text, die if die is not None else Die())
         return fight_of(self.state)
 
-    def chance(self, text, npcs, started="I attack Lilia."):
+    def chance(self, text, npcs, started="I attack Nadia."):
         self.state = sheet()
         self.say(started, Die(100), npcs)
         return self.say(text, Die(100), npcs)["verdict"].get("chance")
 
     def test_the_chance_by_gap_and_the_bonuses(self):
-        advantage = [npc("Lilia Valenheart", "Beginner. Body: D+")]
+        advantage = [npc("Nadia Ashcombe", "Beginner. Body: D+")]
         for npcs, level, plain, trick, hard in ((PEERS, "equal", 65, 75, 75), (advantage, "advantage", 40, 50, 50)):
             self.assertEqual(combat.view(self.card, self._started(npcs), npcs)["fight"]["difficulty"], level)
             self.assertEqual(self.chance("I slash.", npcs), plain)
             self.assertEqual(self.chance("I feint.", npcs), trick)
-            self.assertEqual(self.chance("[Moon Cut] at Lilia.", npcs), trick)
+            self.assertEqual(self.chance("[Moon Cut] at Nadia.", npcs), trick)
             self.assertEqual(self.chance("I feint and [Moon Cut].", npcs), trick)  # once
             self.assertEqual(self.chance("I slash with everything.", npcs), hard)
             self.assertEqual(self.chance("I feint with everything.", npcs), hard + 10)
 
     def _started(self, npcs):
         self.state = sheet()
-        self.say("I attack Lilia.", Die(100), npcs)
+        self.say("I attack Nadia.", Die(100), npcs)
         return self.state
 
     def test_far_above_still_needs_a_technique_or_a_trick(self):
-        self.assertEqual(self.chance("I slash.", ABOVE, "Lilia, I attack you with a feint."), 0)
-        self.assertEqual(self.chance("I slash with everything.", ABOVE, "I attack Lilia."), 0)
+        self.assertEqual(self.chance("I slash.", ABOVE, "Nadia, I attack you with a feint."), 0)
+        self.assertEqual(self.chance("I slash with everything.", ABOVE, "I attack Nadia."), 0)
         self.assertEqual(self.state["fight"]["strain"], 0)  # nothing to strain for
         self.assertEqual(self.chance("I feint.", ABOVE), 25)
         self.assertEqual(self.chance("[Moon Cut] with everything.", ABOVE), 35)
 
     def test_absolute_has_no_chance(self):
-        f = self.say("[Moon Cut] at Carne with everything.", Die(), GOD)  # no die is thrown
+        f = self.say("[Moon Cut] at Sunniva with everything.", Die(), GOD)  # no die is thrown
         self.assertEqual((f["verdict"]["hit"], f["verdict"]["chance"], f["strain"]), ("blocked", 0, 0))
         self.assertNotIn("roll", f["verdict"])
 
     def test_the_roll_decides_and_no_opening_builds(self):
-        f = self.say("I attack Lilia.", Die(65), PEERS)
+        f = self.say("I attack Nadia.", Die(65), PEERS)
         self.assertEqual((f["verdict"]["hit"], f["verdict"]["roll"], f["verdict"]["chance"], f["opening"]),
                          ("lands", 65, 65, 0))
         f = self.say("I slash.", Die(66), PEERS)
         self.assertEqual((f["verdict"]["hit"], f["verdict"]["roll"], f["opening"]), ("blocked", 66, 0))
 
     def test_no_attack_no_die(self):
-        self.say("I attack Lilia.", Die(1), PEERS)
+        self.say("I attack Nadia.", Die(1), PEERS)
         f = self.say("I raise my guard and defend.", Die(), PEERS)
         self.assertNotIn("roll", f["verdict"])
         self.assertNotIn("chance", f["verdict"])
 
     def test_override_lands_without_a_die(self):
-        f = self.say("I attack Carne. [Override: my blade lands]", Die(), GOD)
+        f = self.say("I attack Sunniva. [Override: my blade lands]", Die(), GOD)
         self.assertEqual(f["verdict"]["hit"], "lands")
         self.assertNotIn("roll", f["verdict"])
 
     def test_strain_minimum_and_the_block_work_as_in_challenging(self):
         for _ in range(3):
-            f = self.say("I attack Lilia with everything.", Die(100), PEERS)
+            f = self.say("I attack Nadia with everything.", Die(100), PEERS)
         self.assertEqual((f["strain"], f["tired"], f["minimum"], f["exchanges"]), (3, True, 3, 3))
         text = combat.prompt_text(self.card, self.state, PEERS)
         self.assertIn("BLOCKED", text)
@@ -388,13 +388,13 @@ class DiceTests(unittest.TestCase):
     def test_a_seeded_roller_gives_the_same_fight(self):
         def play():
             self.state, die = sheet(), random.Random(7)
-            return [self.say("I attack Lilia.", die, PEERS)["verdict"]["roll"] for _ in range(5)]
+            return [self.say("I attack Nadia.", die, PEERS)["verdict"]["roll"] for _ in range(5)]
 
         self.assertEqual(play(), play())
 
     def test_challenging_never_rolls(self):
         self.card = card()
-        f = self.say("I attack Lilia.", Die(), EDGE)
+        f = self.say("I attack Nadia.", Die(), EDGE)
         self.assertEqual((f["opening"], f["verdict"]["hit"]), (1, "blocked"))
         self.assertNotIn("roll", f["verdict"])
 
@@ -428,7 +428,7 @@ class GameTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_the_block_goes_with_the_message_and_undo_takes_the_turn_back(self):
         s, llm, cid = self._game()
-        await self.say(s, cid, "I attack Lilia.")
+        await self.say(s, cid, "I attack Nadia.")
         self.assertIn("## This fight", self.sent(llm))
         self.assertIn("BLOCKED", self.sent(llm))
         f = await self.say(s, cid, "I slash.")
@@ -441,21 +441,21 @@ class GameTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_regenerate_keeps_the_turn_and_resend_counts_the_new_words(self):
         s, llm, cid = self._game()
-        await self.say(s, cid, "I attack Lilia.")
+        await self.say(s, cid, "I attack Nadia.")
         await collect(s.engine.regenerate(cid))
         self.assertEqual(fight_of(s.conversations.get_state(cid))["opening"], 1)
         mine = [m for m in s.conversations.list_messages(cid) if m["role"] == "user"][-1]
-        await collect(s.engine.resend(cid, mine["id"], "[Moon Cut] at Lilia."))
+        await collect(s.engine.resend(cid, mine["id"], "[Moon Cut] at Nadia."))
         self.assertEqual(fight_of(s.conversations.get_state(cid))["opening"], 2)
         mine = [m for m in s.conversations.list_messages(cid) if m["role"] == "user"][-1]
-        await collect(s.engine.resend(cid, mine["id"], "I wave at Lilia."))
+        await collect(s.engine.resend(cid, mine["id"], "I wave at Nadia."))
         self.assertFalse(fight_of(s.conversations.get_state(cid)).get("active"))
 
     async def test_resend_of_a_quiet_message_can_start_a_fight_and_be_undone(self):
         s, llm, cid = self._game()
-        await self.say(s, cid, "Hello, Lilia.")
+        await self.say(s, cid, "Hello, Nadia.")
         mine = [m for m in s.conversations.list_messages(cid) if m["role"] == "user"][-1]
-        await collect(s.engine.resend(cid, mine["id"], "I attack Lilia."))
+        await collect(s.engine.resend(cid, mine["id"], "I attack Nadia."))
         self.assertTrue(fight_of(s.conversations.get_state(cid))["active"])
         s.engine.undo(cid)
         self.assertFalse(fight_of(s.conversations.get_state(cid)).get("active"))
@@ -463,7 +463,7 @@ class GameTests(unittest.IsolatedAsyncioTestCase):
     async def test_an_early_end_tag_is_ignored_and_never_shown(self):
         s, llm, cid = self._game()
         llm.reply = "She yields at once.\n[[fight end: won]]"
-        self.assertTrue((await self.say(s, cid, "I attack Lilia."))["active"])
+        self.assertTrue((await self.say(s, cid, "I attack Nadia."))["active"])
         last = s.conversations.list_messages(cid)[-1]
         self.assertNotIn("[[", last["content"])
         self.assertNotIn("fight_lines", last["meta"])
@@ -472,9 +472,9 @@ class GameTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("fight_lines", s.conversations.list_messages(cid)[-1]["meta"])
 
     async def test_with_fight_exp_the_end_waits_for_the_minimum_then_pays(self):
-        s, llm, cid = self._game(fight_exp=fights.LUMENCIA)
-        llm.reply = "She lunges.\n[[fight: Lilia | battle]]"
-        f = await self.say(s, cid, "I attack Lilia.")
+        s, llm, cid = self._game(fight_exp=fights.ACADEMY)
+        llm.reply = "She lunges.\n[[fight: Nadia | battle]]"
+        f = await self.say(s, cid, "I attack Nadia.")
         self.assertEqual((f["kind"], f["exchanges"]), ("battle", 1))
         llm.reply = "Done.\n[[fight end: won | Body]]"
         await self.say(s, cid, "I slash.")
@@ -490,7 +490,7 @@ class GameTests(unittest.IsolatedAsyncioTestCase):
         def verdict():
             return fight_of(s.conversations.get_state(cid))["verdict"]
 
-        await self.say(s, cid, "I attack Lilia.")
+        await self.say(s, cid, "I attack Nadia.")
         self.assertEqual((verdict()["roll"], verdict()["hit"]), (100, "blocked"))
         self.assertIn("BLOCKED", self.sent(llm))
         await self.say(s, cid, "I slash.")
@@ -520,11 +520,11 @@ class GameTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_switching_the_style_mid_fight_takes_effect_next_turn(self):
         s, llm, cid = self._game(style="free")
-        await self.say(s, cid, "I attack Lilia.")
+        await self.say(s, cid, "I attack Nadia.")
         st = s.conversations.get_state(cid)
         st["fight_style"] = "challenging"
         s.conversations.save_state(cid, st)
-        await self.say(s, cid, "I attack Lilia.")
+        await self.say(s, cid, "I attack Nadia.")
         self.assertIn("## This fight", self.sent(llm))
 
     async def test_free_and_a_card_without_stats_send_the_prompt_of_today(self):
@@ -537,7 +537,7 @@ class GameTests(unittest.IsolatedAsyncioTestCase):
                 st = s.conversations.get_state(cid)
                 st["fight_style"] = style
                 s.conversations.save_state(cid, st)
-            await collect(s.engine.send(cid, "I attack Lilia."))
+            await collect(s.engine.send(cid, "I attack Nadia."))
             await collect(s.engine.send(cid, "I slash."))
             state = s.conversations.get_state(cid)
             self.assertNotIn("fight", state)

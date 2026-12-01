@@ -33,7 +33,7 @@ Your games live in **`backend\data`**. Keep that folder and you keep everything.
 3. Write. `"speech"`, `*action*`, `'thought'` (only the Aedo knows), `/question to the Aedo`, `/roll 1d20`,
    `/wait 2 hours`. Or pick **Speak · Act · Think · Ask the Aedo** under the box.
 4. The right panel has six tabs: Sheet (with Bag and Dice), People, Journal, World, Arsenal, Notes.
-5. Fixing the story: `/fix Aria is the Saintess` keeps a fact for good; `/correction …` rewrites the last reply.
+5. Fixing the story: `/fix Ilse is the Oracle` keeps a fact for good; `/correction …` rewrites the last reply.
 
 ## 4. What to test (roleplay)
 

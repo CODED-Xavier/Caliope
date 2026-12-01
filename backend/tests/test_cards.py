@@ -15,11 +15,11 @@ from tests.test_core import FakeLLM, collect, make_services
 BASE = "https://example.com/portraits/main"
 LORE_CAST = (
     "Students:\n"
-    f"- Lilia Valenheart (Female, 1st-Year): Gold eyes, red hair. Cheerful. Base URL: {BASE}/Lilia.png "
+    f"- Nadia Ashcombe (Female, 1st-Year): Gold eyes, red hair. Cheerful. Base URL: {BASE}/Nadia.png "
     "(1=Standard, 2=Happy, 3=Sad, 4=Angry, 5=Disgusted/Very Angry, 6=Blushing)\n"
-    f"- Professor Artemis (Female, Teacher): Grey eyes, silver hair. Strict. Base URL: {BASE}/Artemis.png "
+    f"- Professor Quennell (Female, Teacher): Grey eyes, silver hair. Strict. Base URL: {BASE}/Quennell.png "
     "(1=Standard, 2=Happy, 3=Sad, 4=Angry, 5=Disgusted/Very Angry, 6=Blushing)\n"
-    f"- Asmo (Female, 2nd-Year): Pink eyes, black hair. Base URL: {BASE}/Asmo.png (1=Standard, 2=Happy)\n"
+    f"- Vex (Female, 2nd-Year): Pink eyes, black hair. Base URL: {BASE}/Vex.png (1=Standard, 2=Happy)\n"
 )
 CARD = {
     "spec": "chara_card_v2",
@@ -29,7 +29,7 @@ CARD = {
         "description": "You are the Game Master of a text RPG at an academy. {{user}} is a new student.",
         "personality": "",
         "scenario": "First day at the academy.",
-        "first_mes": f"![Artemis - Standard]({BASE}/Artemis/1.png)\nProfessor Artemis looks at {{{{user}}}}.\n\nINFO\nName: ?\n<END>",
+        "first_mes": f"![Quennell - Standard]({BASE}/Quennell/1.png)\nProfessor Quennell looks at {{{{user}}}}.\n\nINFO\nName: ?\n<END>",
         "mes_example": "<START>\n{{user}}: Hi\n{{char}}: Hello.",
         "post_history_instructions": "Use affinity from -3 to +3.\n\nINFO\nName: [Name]\nRelationships: [NPC (Affinity)]",
         "character_book": {
@@ -37,7 +37,7 @@ CARD = {
             "token_budget": 900,
             "entries": [
                 {"keys": ["academy"], "content": "The academy floats above the sea.", "constant": True, "enabled": True},
-                {"keys": ["Lilia", "Artemis", "Asmo"], "content": LORE_CAST, "enabled": True, "priority": 5},
+                {"keys": ["Nadia", "Quennell", "Vex"], "content": LORE_CAST, "enabled": True, "priority": 5},
                 {"keys": ["dragon"], "content": "Dragons sleep under the mountain.", "enabled": True},
             ],
         },
@@ -51,12 +51,12 @@ class ImportTests(unittest.TestCase):
         sc = r["scenario"]
         self.assertEqual(sc["mode"], "gm_cast")
         self.assertEqual(len(sc["lorebook"]["entries"]), 3)
-        self.assertEqual([n["name"] for n in sc["npcs"]], ["Lilia Valenheart", "Professor Artemis", "Asmo"])
-        lilia = sc["npcs"][0]
-        self.assertFalse(lilia["in_prompt"])
-        self.assertFalse(lilia["met"])
-        self.assertEqual(lilia["appearance"].get("hair"), "red")
-        self.assertEqual(lilia["portraits"]["moods"][1]["url"], f"{BASE}/Lilia/2.png")
+        self.assertEqual([n["name"] for n in sc["npcs"]], ["Nadia Ashcombe", "Professor Quennell", "Vex"])
+        nadia = sc["npcs"][0]
+        self.assertFalse(nadia["in_prompt"])
+        self.assertFalse(nadia["met"])
+        self.assertEqual(nadia["appearance"].get("hair"), "red")
+        self.assertEqual(nadia["portraits"]["moods"][1]["url"], f"{BASE}/Nadia/2.png")
         self.assertEqual(sc["information"]["status_every"], 3)
         self.assertIn("status", sc["features"]["panels"])
         self.assertTrue(any("-100 to +100" in w for w in r["warnings"]))
@@ -87,15 +87,15 @@ class ImportTests(unittest.TestCase):
 class LoreAndStatusTests(unittest.TestCase):
     def test_lorebook_selection(self):
         book = parse_card(json.loads(json.dumps(CARD)))["scenario"]["lorebook"]
-        always, hit = select_entries(book, ["I wave at Lilia", "old dragon talk", "x", "y", "z"], 800)
+        always, hit = select_entries(book, ["I wave at Nadia", "old dragon talk", "x", "y", "z"], 800)
         self.assertEqual(len(always), 1)
         self.assertEqual(len(hit), 2)
-        self.assertIn("Lilia", hit[0]["content"])  # higher priority first
+        self.assertIn("Nadia", hit[0]["content"])  # higher priority first
         _, old = select_entries(book, ["a", "b", "c", "d", "the dragon"], 800)
         self.assertEqual(old, [])  # beyond the scan depth
         _, none = select_entries(book, ["nothing here"], 800)
         self.assertEqual(none, [])
-        _, tiny = select_entries(book, ["Lilia and the dragon"], 20)
+        _, tiny = select_entries(book, ["Nadia and the dragon"], 20)
         self.assertEqual([e["content"] for e in tiny], ["Dragons sleep under the mountain."])
 
     def test_split_status(self):
@@ -113,37 +113,37 @@ class PortraitTests(unittest.TestCase):
             n["id"] = i + 1
 
     def test_garbled_links_are_fixed_and_limited(self):
-        text = (f"![Lilia – happy](https://bad.link/x.png)\n\"Hi!\"\n\n[[show: Artemis | furious]]\nShe glares.\n\n"
-                f"![Asmo - Happy]({BASE}/Asmo/2.png)\nAsmo grins.")
+        text = (f"![Nadia – happy](https://bad.link/x.png)\n\"Hi!\"\n\n[[show: Quennell | furious]]\nShe glares.\n\n"
+                f"![Vex - Happy]({BASE}/Vex/2.png)\nVex grins.")
         out, shown = resolve_portraits(text, self.npcs)
-        self.assertIn("[[show: Lilia Valenheart | Happy]]", out)
-        self.assertIn("[[show: Professor Artemis | Disgusted/Very Angry]]", out)
-        self.assertIn("Asmo | Happy", out)  # a third character gets a picture too
+        self.assertIn("[[show: Nadia Ashcombe | Happy]]", out)
+        self.assertIn("[[show: Professor Quennell | Disgusted/Very Angry]]", out)
+        self.assertIn("Vex | Happy", out)  # a third character gets a picture too
         self.assertNotIn("http", out)
-        self.assertEqual(shown["Lilia Valenheart|Happy"], f"{BASE}/Lilia/2.png")
+        self.assertEqual(shown["Nadia Ashcombe|Happy"], f"{BASE}/Nadia/2.png")
 
     def test_a_picture_only_when_the_mood_changes(self):
-        text = ('[[show: Lilia | Standard]]\n"Again."\n\n[[show: Lilia | Standard]]\n"Your stance is off."\n\n'
-                '[[show: Lilia | Blushing]]\n"W-what did you say?"\n\n[[show: Lilia | Standard]]\n"Focus."\n\n'
-                '[[show: Lilia | Standard]]\n"From the top."\n\n[[show: Artemis | Standard]]\n"Enough."\n\n'
-                '[[show: Lilia | Standard]]\n"Yes, Professor."')
+        text = ('[[show: Nadia | Standard]]\n"Again."\n\n[[show: Nadia | Standard]]\n"Your stance is off."\n\n'
+                '[[show: Nadia | Blushing]]\n"W-what did you say?"\n\n[[show: Nadia | Standard]]\n"Focus."\n\n'
+                '[[show: Nadia | Standard]]\n"From the top."\n\n[[show: Quennell | Standard]]\n"Enough."\n\n'
+                '[[show: Nadia | Standard]]\n"Yes, Professor."')
         out, _ = resolve_portraits(text, self.npcs)
         tags = [line for line in out.split("\n") if line.startswith("[[show:")]
-        self.assertEqual(tags, ["[[show: Lilia Valenheart | Standard]]", "[[show: Lilia Valenheart | Blushing]]",
-                                "[[show: Lilia Valenheart | Standard]]", "[[show: Professor Artemis | Standard]]"])
+        self.assertEqual(tags, ["[[show: Nadia Ashcombe | Standard]]", "[[show: Nadia Ashcombe | Blushing]]",
+                                "[[show: Nadia Ashcombe | Standard]]", "[[show: Professor Quennell | Standard]]"])
 
     def test_up_to_six_characters(self):
-        names = ["Lilia", "Artemis", "Asmo"]
+        names = ["Nadia", "Quennell", "Vex"]
         out, shown = resolve_portraits("\n\n".join(f'[[show: {n} | Happy]]\n"Hi."' for n in names), self.npcs)
         self.assertEqual(len(shown), 3)
 
     def test_guess_from_url(self):
-        out, shown = resolve_portraits(f"![]({BASE}/Asmo/2.png)\nAsmo waves.", self.npcs)
-        self.assertEqual(list(shown), ["Asmo|Happy"])
+        out, shown = resolve_portraits(f"![]({BASE}/Vex/2.png)\nVex waves.", self.npcs)
+        self.assertEqual(list(shown), ["Vex|Happy"])
 
     def test_process_reply_marks_met(self):
-        story, meta, met = process_reply("Lilia waves at you.\n\nINFO\nName: Dan", self.npcs)
-        self.assertEqual(story, "Lilia waves at you.")
+        story, meta, met = process_reply("Nadia waves at you.\n\nINFO\nName: Dan", self.npcs)
+        self.assertEqual(story, "Nadia waves at you.")
         self.assertEqual(meta["status"], "INFO\nName: Dan")
         self.assertEqual(met, [1])
 
@@ -181,15 +181,15 @@ class CardGameTests(unittest.IsolatedAsyncioTestCase):
     async def test_opening_is_cleaned(self):
         msgs = self.s.conversations.list_messages(self.cid)
         self.assertNotIn("INFO", msgs[0]["content"])
-        self.assertIn("[[show: Professor Artemis | Standard]]", msgs[0]["content"])
+        self.assertIn("[[show: Professor Quennell | Standard]]", msgs[0]["content"])
         self.assertIn("Dan", msgs[0]["content"])
         npcs = {n["name"]: n for n in self.s.conversations.list_npcs(self.cid)}
-        self.assertTrue(npcs["Professor Artemis"]["met"])
-        self.assertFalse(npcs["Lilia Valenheart"]["met"])
+        self.assertTrue(npcs["Professor Quennell"]["met"])
+        self.assertFalse(npcs["Nadia Ashcombe"]["met"])
 
     async def test_prompt_uses_card_lore_and_status(self):
-        self.llm.reply = "Lilia runs up to you. INFO is not here."
-        await collect(self.s.engine.send(self.cid, "Who is Lilia?"))
+        self.llm.reply = "Nadia runs up to you. INFO is not here."
+        await collect(self.s.engine.send(self.cid, "Who is Nadia?"))
         prompt = self.llm.stream_calls[-1]
         system, last = prompt[0]["content"], prompt[-1]["content"]
         self.assertIn("floats above the sea", system)          # always-on lore, stable part
@@ -201,16 +201,16 @@ class CardGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Never write the INFO status block", system)
         self.assertIn("Dan is a new student", system)           # {{user}} replaced
         npcs = {n["name"]: n for n in self.s.conversations.list_npcs(self.cid)}
-        self.assertTrue(npcs["Lilia Valenheart"]["met"])
+        self.assertTrue(npcs["Nadia Ashcombe"]["met"])
 
     async def test_status_by_app(self):
-        self.llm.reply = "Story.\n\nINFO\nName: Dan the Bold\nRelationships: Artemis (+5)"
+        self.llm.reply = "Story.\n\nINFO\nName: Dan the Bold\nRelationships: Quennell (+5)"
         await collect(self.s.engine.send(self.cid, "turn 1"))
         msgs = self.s.conversations.list_messages(self.cid)
         self.assertEqual(msgs[-1]["content"], "Story.")
         block = msgs[-1]["meta"]["status"]
         self.assertTrue(block.startswith("INFO"))
-        self.assertIn("Relationships: Professor Artemis (+0 neutral)", block)  # from the app, not the model's "+5"
+        self.assertIn("Relationships: Professor Quennell (+0 neutral)", block)  # from the app, not the model's "+5"
         await collect(self.s.engine.send(self.cid, "turn 2"))
         history = "\n".join(m["content"] for m in self.llm.stream_calls[-1][1:-1])
         self.assertNotIn("INFO", history)  # no old blocks in the history: the model is not taught to write them
@@ -220,7 +220,7 @@ class CardGameTests(unittest.IsolatedAsyncioTestCase):
         data["features"] = {**data["features"], "status_by": "ai"}
         sc = self.s.scenarios.create({**data, "name": "AI status"})
         self.cid = self.s.conversations.create(sc, player_name="Dan")["id"]
-        self.llm.reply = "Story.\n\nINFO\nName: Dan\nRelationships: Artemis (+5)"
+        self.llm.reply = "Story.\n\nINFO\nName: Dan\nRelationships: Quennell (+5)"
         for i in range(3):
             await collect(self.s.engine.send(self.cid, f"turn {i}"))
         third = self.llm.stream_calls[-1][-1]["content"]
@@ -231,7 +231,7 @@ class CardGameTests(unittest.IsolatedAsyncioTestCase):
         # The model sees only the newest status block in the history.
         await collect(self.s.engine.send(self.cid, "turn 4"))
         history = "\n".join(m["content"] for m in self.llm.stream_calls[-1][1:-1])
-        self.assertEqual(history.count("Relationships: Artemis"), 1)
+        self.assertEqual(history.count("Relationships: Quennell"), 1)
 
 
 if __name__ == "__main__":
@@ -289,5 +289,5 @@ class CoverTests(unittest.TestCase):
         data = parse_card(json.loads(json.dumps(CARD)))["scenario"]
         sc = s.scenarios.create(data)
         item = next(x for x in s.scenarios.list() if x["id"] == sc["id"])
-        self.assertEqual(item["covers"][0], f"{BASE}/Lilia/1.png")
+        self.assertEqual(item["covers"][0], f"{BASE}/Nadia/1.png")
         self.assertLessEqual(len(item["covers"]), 3)

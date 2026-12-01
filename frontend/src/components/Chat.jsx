@@ -290,7 +290,7 @@ const showThoughts = (t) => (t.trimStart().startsWith("/") && !/^\s*\/roll(?![a-
   : t.split(/("[^"\n]*")/).map((part, i) => (i % 2 ? part : part.replace(THOUGHT, (_, x) => `*(💭 ${x})*`))).join(""));
 
 // While a reply is being written: hide the status block and any half-written portrait tag at the end.
-/** Named techniques the app kept this turn (app/arsenal.py): "✴ New technique: Lilia Valenheart · 『Crimson Fang』". */
+/** Named techniques the app kept this turn (app/arsenal.py): "✴ New technique: Nadia Ashcombe · 『Crimson Fang』". */
 const moveLines = (moves) => (moves || []).map((mv) => mv.new
   ? `✴ New technique: ${mv.owner} · 『${mv.name}』`
   : `✴ ${mv.owner} · 『${mv.name}』 (${mv.uses}×)`);

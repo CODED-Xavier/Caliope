@@ -1,10 +1,10 @@
 """A card's character pictures from a folder on this PC.
 
-Layout (the one Lumencia's artists use):
+Layout (the one card artists often use):
     <folder>/<Character>/1.png ... 6.png      numbered moods (1=Standard ... 6=Blushing, or the card's own labels)
     <folder>/<Character>.png                  a single picture, used as that character's Standard one
 Folder names match characters however they are written: case, accents and spaces don't matter, and a first name
-matches a full name ("Lilia" -> "Lilia Vale") when only one character has it. The pictures are copied into the
+matches a full name ("Nadia" -> "Nadia Vale") when only one character has it. The pictures are copied into the
 app's own folder, so the card keeps working if the original folder moves.
 """
 from __future__ import annotations

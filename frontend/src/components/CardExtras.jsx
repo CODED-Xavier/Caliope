@@ -197,7 +197,7 @@ export function PicturesFolder({ cardId, npcs, onApplied }) {
     <div className="pics-folder">
       <div className="row gap center wrap">
         <button className="btn small primary" disabled={busy} onClick={search}>🔍 Search my PC for the pictures folder…</button>
-        <input className="field grow" style={{ minWidth: 180 }} value={addr} placeholder="or paste its address, e.g. D:\Lumencia\pictures"
+        <input className="field grow" style={{ minWidth: 180 }} value={addr} placeholder="or paste its address, e.g. D:\MyCard\pictures"
           onChange={(e) => setAddr(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addr.trim() && fromAddress(addr)} />
         <button className="btn small" disabled={busy || !addr.trim()} onClick={() => fromAddress(addr)}>Copy in</button>
       </div>

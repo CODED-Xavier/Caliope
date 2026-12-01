@@ -1,7 +1,7 @@
 """The arsenal: named techniques and spells, remembered for the player and for every character.
 
 The player names a technique in brackets, shounen style: `[Chou no Mai - Manabiki]`. The Aedo marks a character's
-named move with `[[move: Lilia | Crimson Fang]]` on its own line, right before it happens; the app takes the tag out,
+named move with `[[move: Nadia | Crimson Fang]]` on its own line, right before it happens; the app takes the tag out,
 shows the name as a call-out (**『Crimson Fang』**) and keeps it. Each technique keeps its owner, a short description
 (what it looked like the first time), the power the owner had then (Beginner, Expert (Mid), 4-Circle…) and how many
 times it was used. The list goes back to the Aedo so the same move comes back with the same name and look, its
@@ -16,7 +16,7 @@ import re
 MAX_PER_OWNER = 40
 DESC_LEN = 220
 
-# Lumencia-style power words (sword aura tiers, magic circles, divinity, unholy); other cards' words pass through
+# Academy-style power words (sword aura tiers, magic circles, divinity, unholy); other cards' words pass through
 TIER = re.compile(
     r"\b(Beginner|Expert\s*\((?:Low|Mid|Supreme)\)|Master\s*\((?:Initiate|Adept|Apex)\)|[1-9]\s*-\s*Circle|"
     r"Acolyte|Blessed\s*\((?:Low|Mid|High)\)|Sanctified\s*\((?:Initiate|Adept|Apex)\)|Saint(?:ess)?|Tainted|"
@@ -99,7 +99,7 @@ def _owner(raw: str, npcs: list[dict]) -> str:
         name = n.get("name") or ""
         if name.lower() == low:
             return name
-    for n in npcs:  # "Lilia" for "Lilia Valenheart", "Yanagi" for "Professor Yanagi"
+    for n in npcs:  # "Nadia" for "Nadia Ashcombe", "Ozren" for "Professor Ozren"
         words = (n.get("name") or "").lower().split()
         if low in words or (words and low.split()[0] in words and len(low) > 2):
             return n["name"]
