@@ -45,7 +45,9 @@ def select_entries(lorebook: dict | None, recent_texts: list[str], budget_tokens
     budget = max(0, min(int(budget_tokens), int(lorebook.get("token_budget", budget_tokens) or budget_tokens)))
     always = [e for e in lorebook["entries"] if e.get("enabled", True) and e.get("constant")]
     candidates = [e for e in lorebook["entries"] if e.get("enabled", True) and not e.get("constant") and entry_triggered(e, scanned)]
-    candidates.sort(key=lambda e: (-int(e.get("priority", 0)), int(e.get("insertion_order", 0))))
+    newest = recent_texts[0] if recent_texts else ""  # what you are talking about now gets the room first
+    candidates.sort(key=lambda e: (not entry_triggered(e, newest), -int(e.get("priority", 0)),
+                                   int(e.get("insertion_order", 0))))
     used, chosen = 0, []
     for e in candidates:
         cost = estimate_tokens(e["content"])

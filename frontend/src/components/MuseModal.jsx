@@ -26,7 +26,7 @@ export default function MuseModal({ onClose, onCardAdded }) {
   useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [talk?.messages?.length, stream, progress]);
 
   const open = async (id) => { setCard(null); setNote(""); setErr(""); try { setTalk(await api.museTalk(id)); } catch (e) { setErr(e.message); } };
-  const fresh = async () => { const t = await api.museCreate(); await loadList(); open(t.id); };
+  const fresh = async () => { try { const t = await api.museCreate(); await loadList(); open(t.id); } catch (e) { setErr(e.message); } };
 
   const send = async () => {
     const content = text.trim();
@@ -83,10 +83,10 @@ export default function MuseModal({ onClose, onCardAdded }) {
       setNote("Saved as a card file (Character Card JSON). Import it any time with New game › Import a card.");
     } catch (e) { setErr(e.message); }
   };
-  const undo = async () => { if (!busy && talk) setTalk(await api.museUndo(talk.id)); };
+  const undo = async () => { if (busy || !talk) return; try { setTalk(await api.museUndo(talk.id)); } catch (e) { setErr(e.message); } };
   const remove = async (t) => {
     if (!await ask.confirm(`Delete the talk "${t.title}"?`)) return;
-    await api.museDelete(t.id); if (talk?.id === t.id) setTalk(null); loadList();
+    try { await api.museDelete(t.id); if (talk?.id === t.id) setTalk(null); loadList(); } catch (e) { setErr(e.message); }
   };
 
   return (

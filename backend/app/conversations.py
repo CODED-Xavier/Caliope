@@ -100,6 +100,8 @@ class ConversationRepository:
             if data.get("systems"):  # the card's own sheet: its start, or the start screen's checked by its rules
                 from .systems import merge_state
                 state["systems"] = merge_state(snapshot["systems"], systems_state)
+                # Restart's: the choices the game began with (play changes the ones in "systems")
+                state["start_systems"] = {k: state["systems"].get(k) or {} for k in ("values", "loadout")}
             if abilities:  # your own skills, made on the start screen
                 from .resources import MAX_ABILITIES, normalize_abilities
                 mine = normalize_abilities([{**a, "own": True} for a in abilities if isinstance(a, dict)], data.get("resources"))
@@ -233,8 +235,8 @@ class ConversationRepository:
 
     def restart(self, conv_id: int, card: dict | None = None, keep: bool = True) -> dict:
         """The same game from the beginning: the card's opening (its current version, or this game's copy if the card is gone),
-        the same start and character (HP full, the card's starting gold and items), the player's lore. The old run is kept
-        (renamed "… (old run)") or deleted."""
+        the same start and character (HP full, the card's starting gold and items, your own skills and sheet choices), the
+        player's lore and "remember this" box. The old run is kept (renamed "… (old run)") or deleted."""
         conv = self.get(conv_id)
         state = self.get_state(conv_id)
         snap = {k: v for k, v in conv["scenario"].items() if k != "route"}
@@ -245,7 +247,17 @@ class ConversationRepository:
             player["hp"] = {**hp, "current": hp["max"]}
         new = self.create(scenario, title=scenario["name"], player=player, setup=str(state.get("setup") or ""),
                           player_lore=conv.get("player_lore") or [], start=str((conv["scenario"].get("route") or {}).get("id") or ""),
-                          language=str(conv["scenario"].get("language") or ""), card_status=state.get("start_sheet"))
+                          language=str(conv["scenario"].get("language") or ""), card_status=state.get("start_sheet"),
+                          systems_state=state.get("start_systems"))
+        own = [a for a in state.get("abilities") or [] if a.get("own")]
+        if own:  # added to the new sheet as they are now, edits made during play included
+            from .resources import MAX_ABILITIES
+            fresh = self.get_state(new["id"])
+            theirs = [a for a in fresh.get("abilities") or [] if not a.get("own")]
+            fresh["abilities"] = theirs[:max(0, MAX_ABILITIES - len(own))] + own
+            self.save_state(new["id"], fresh)
+        self.db.execute("UPDATE conversations SET pinned_memory = ? WHERE id = ?", (conv.get("pinned_memory", ""), new["id"]))
+        new = self.get(new["id"])
         if keep:
             title = re.sub(r"\s*\(old run\)$", "", conv["title"] or scenario["name"])[:100]
             self.rename(conv_id, f"{title} (old run)")
@@ -596,7 +608,9 @@ class ConversationRepository:
             for n in (snaps[r["id"]] or {}).get("npcs", []):
                 if n["id"] not in old_ids:
                     old_ids.append(n["id"])
-        base = (self.db.query_one("SELECT COALESCE(MAX(id), 0) AS m FROM npcs") or {"m": 0})["m"]
+        # past every number ever used: a deleted character's still lives in the undo data of its own game
+        base = self.db.query_one("SELECT MAX((SELECT COALESCE(MAX(id), 0) FROM npcs), "
+                                 "COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'npcs'), 0)) AS m")["m"]
         npc_map = {old: base + i + 1 for i, old in enumerate(old_ids)}
 
         ts = now()

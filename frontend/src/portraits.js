@@ -68,7 +68,7 @@ function pickMood(portraits, mood) {
 /**
  * Split a reply into pieces: text and portraits. `known` is the message's saved {"Name|Mood": url} map;
  * when it has no entry (while streaming, or after an edit) the picture is looked up in the character list.
- * At most two different characters get a picture, like the backend does.
+ * At most six different characters get a picture, like the backend does (MAX_PER_REPLY in portraits.py).
  */
 export function splitStory(text, npcs = [], known = {}) {
   const parts = [];
@@ -88,7 +88,7 @@ export function splitStory(text, npcs = [], known = {}) {
     }
     const npc = findNpc(npcs, name);
     const canonical = npc ? npc.name : name.trim();
-    if (!people.has(canonical) && people.size >= 2) continue;
+    if (!people.has(canonical) && people.size >= 6) continue;
     const savedKey = Object.keys(known).find((k) => norm(k.split("|")[0]) === norm(canonical) && norm(k.split("|")[1]) === norm(mood));
     const picked = savedKey ? { label: savedKey.split("|")[1], url: known[savedKey] } : npc ? pickMood(npc.portraits, mood) : null;
     if (!picked?.url) continue;

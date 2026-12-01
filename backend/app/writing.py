@@ -42,7 +42,7 @@ def _outside_speech(text: str, fn) -> str:
 
 # "mestre, …", "GM: …", "Aedo, …": a question to the game master, same as "/…" (players write it naturally)
 ROLL_COMMAND = re.compile(r"^/roll(?![^\W\d_])", re.I)
-WAIT_COMMAND = re.compile(r"^/wait(?![^\W\d_])", re.I)
+WAIT_COMMAND = re.compile(r"^/(?:wait|esperar|espera)(?![^\W\d_])", re.I)  # the same words as worldtime.parse_skip
 GM_PREFIX = re.compile(r"^\s*(?:mestre|gm|aedo|narrador|narrator|dm)\s*[,:]\s*", re.I)
 
 

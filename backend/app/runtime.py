@@ -173,6 +173,7 @@ class EngineManager:
         self._http_get = http_get
         self._fit: dict = {}  # (model, context, layers) -> the start that fit the video memory this session
         self.generation = 0  # goes up with every start: the engine's memory is empty again
+        self._run = 0  # goes up with every start and stop: an older start that is still loading gives up
 
     # ---- status
     def status(self, with_log: bool = True) -> dict:
@@ -225,6 +226,8 @@ class EngineManager:
         async with self._lock:
             if self.state == "downloading":
                 return self.status()  # the download starts the engine when it finishes
+            self._run += 1
+            run = self._run
             await self._stop_locked()
             s = self._get()
             if s.get("ai_engine") != "builtin":
@@ -252,13 +255,16 @@ class EngineManager:
                 tries = tries[tries.index(self._fit[key]):]
             self._set("starting", "Loading the model (the first time can take a minute)…")
         if not wait:
-            await self._launch(binary, model, ctx, port, *tries[0])
+            await self._launch(run, binary, model, ctx, port, *tries[0])
             return self.status()
         i, compact = 0, True
         while i < len(tries):
             slots, lay = tries[i]
-            await self._launch(binary, model, ctx, port, slots, lay, compact)
-            if await self.wait_ready():
+            await self._launch(run, binary, model, ctx, port, slots, lay, compact)
+            ready = await self.wait_ready()
+            if run != self._run:  # Stop was pressed, or a newer start took over: not a failed load to try again
+                break
+            if ready:
                 self._fit[key] = (slots, lay)
                 return self.status()
             full = out_of_memory(self.log_tail(60))
@@ -274,8 +280,11 @@ class EngineManager:
                 break
         return self.status()
 
-    async def _launch(self, binary, model: str, ctx: int, port: int, slots: int, layers: str, compact: bool = True) -> None:
+    async def _launch(self, run: int, binary, model: str, ctx: int, port: int, slots: int, layers: str,
+                      compact: bool = True) -> None:
         async with self._lock:
+            if run != self._run:
+                return
             if self.chat and self.chat.poll() is None:
                 self.chat.terminate()
                 await asyncio.to_thread(self.chat.wait, 10)
@@ -287,14 +296,15 @@ class EngineManager:
     async def wait_ready(self, timeout: float = 240.0) -> bool:
         port = int(self._get().get("engine_port", 8091))
         end = time.monotonic() + timeout
+        run = self._run
         while time.monotonic() < end:
-            if self.chat is None:
+            if run != self._run or self.chat is None:  # stopped meanwhile: the state is Stop's to set
                 return False
             if self.chat.poll() is not None:
                 self._set("error", "The engine stopped while loading. Read the engine log below (often: not enough video memory "
                                    "— lower the context window or the GPU layers).")
                 return False
-            if await self._healthy(port):
+            if await self._healthy(port) and run == self._run:
                 self._set("ready", "Ready")
                 return True
             await asyncio.sleep(1.0)
@@ -310,6 +320,7 @@ class EngineManager:
         return code == 200
 
     async def stop(self) -> None:
+        self._run += 1  # before the lock: a start that is loading sees it at once
         async with self._lock:
             await self._stop_locked()
 

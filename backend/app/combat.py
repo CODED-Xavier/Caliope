@@ -542,7 +542,7 @@ def view(scenario: dict, state: dict, npcs: list[dict]) -> dict:
     out["fight"] = shown
     if not shown["measured"]:
         return out
-    kept = _opponent_values(stats, dict(state), npcs, opponent)  # a copy: looking remembers nothing
+    kept = _opponent_values(stats, dict(state), npcs, opponent, scenario)  # a copy: looking remembers nothing
     rows = _rows(stats, state, kept, bool(f.get("magic")))
     level = worst(rows)
     shown.update(
@@ -554,10 +554,10 @@ def view(scenario: dict, state: dict, npcs: list[dict]) -> dict:
     return out
 
 
-def _remeasure(stats: dict, state: dict, npcs: list[dict]) -> None:
+def _remeasure(scenario: dict, stats: dict, state: dict, npcs: list[dict]) -> None:
     """The opening needed and the fewest exchanges follow a change made in the panel."""
     f = state["fight"]
-    theirs = _opponent_values(stats, state, npcs, f.get("opponent", ""))
+    theirs = _opponent_values(stats, state, npcs, f.get("opponent", ""), scenario)
     level = worst(_rows(stats, state, theirs, bool(f.get("magic"))))
     f.update(need=NEED[level], minimum=MINIMUM[level])
 
@@ -583,10 +583,10 @@ def edit(scenario: dict, state: dict, npcs: list[dict], change: dict) -> None:
         if name is None:
             raise ValueError("That character is not in this game.")
         f.update(opponent=name, opening=0, verdict={})  # the strain is the player's: it stays
-        _remeasure(stats, state, npcs)
+        _remeasure(scenario, stats, state, npcs)
     elif action == "values":
         opponent = f.get("opponent") or "someone"
-        kept = dict(_opponent_values(stats, state, npcs, opponent))
+        kept = dict(_opponent_values(stats, state, npcs, opponent, scenario))
         by_name = {s["name"]: s for s in stats["stats"]}
         for key, raw in (change.get("values") if isinstance(change.get("values"), dict) else {}).items():
             if key not in by_name:
@@ -598,6 +598,6 @@ def edit(scenario: dict, state: dict, npcs: list[dict], change: dict) -> None:
             else:
                 raise ValueError("That value is not one of the stat's steps.")
         state["fight_values"] = {**(state.get("fight_values") or {}), opponent: kept}
-        _remeasure(stats, state, npcs)
+        _remeasure(scenario, stats, state, npcs)
     else:
         raise ValueError("Unknown change to the fight.")

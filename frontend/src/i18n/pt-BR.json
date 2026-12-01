@@ -1264,7 +1264,7 @@
 "Short, clear sentences: one rule per line.": "Frases curtas e claras: uma regra por linha.",
 "About 15 tokens per line.": "Cerca de 15 tokens por linha.",
 "Portraits": "Retratos",
-"Pictures of a character, one per mood (Standard, Happy, Sad, Angry, Disgusted, Blushing). A big picture appears above the part of a reply where that character speaks, at most two per reply.": "Imagens de um personagem, uma por humor (Padrão, Feliz, Triste, Com raiva, Com nojo, Corada). Uma imagem grande aparece acima da parte da resposta em que o personagem fala, no máximo duas por resposta.",
+"Pictures of a character, one per mood (Standard, Happy, Sad, Angry, Disgusted, Blushing). A big picture appears above the part of a reply where that character speaks, for up to six characters per reply.": "Imagens de um personagem, uma por humor (Padrão, Feliz, Triste, Com raiva, Com nojo, Corada). Uma imagem grande aparece acima da parte da resposta em que o personagem fala, para até seis personagens por resposta.",
 "Imported cards bring their own links. Paste a link to add one. The first time a picture is shown, a copy is saved on this PC.": "Cards importados trazem os próprios links. Cole um link para adicionar um. Na primeira vez que uma imagem é mostrada, uma cópia é salva neste PC.",
 "No extra time for the AI. About 40 tokens in the prompt for the list of names.": "Nenhum tempo extra para a IA. Cerca de 40 tokens no prompt para a lista de nomes.",
 "On: the AI always sees this character's description. Off: the AI only sees it when the lorebook brings it in, that is when the character's name comes up.": "Ligado: a IA sempre vê a descrição deste personagem. Desligado: a IA só a vê quando o lorebook a traz, ou seja, quando o nome do personagem aparece.",
@@ -2234,6 +2234,7 @@
 "About 80 tokens per turn.": "Cerca de 80 tokens por turno."
 },
 "patterns": [
+["Places ({0})", "Lugares ({0})"],
 ["⛔ Out of reach: {0} (your {1}: {2})", "⛔ Fora do seu alcance: {0} (seu {1}: {2})"],
 ["Unlocked ({0} {1}): {2}", "Liberado ({0} {1}): {2}"],
 ["{0} of at least {1}", "{0} de no mínimo {1}"],

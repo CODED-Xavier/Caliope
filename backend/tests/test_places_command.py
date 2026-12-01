@@ -38,6 +38,18 @@ class CommandTests(unittest.IsolatedAsyncioTestCase):
         await collect(s.engine.send(cid, "I wait."))
         self.assertEqual([r["name"] for r in s.engine.places_now(cid)], ["Dining Room", "Hidden Vault"])
 
+    async def test_again_it_is_still_the_app_that_answers(self):
+        llm = FakeLLM()
+        s = make_services(llm)
+        cid = new_game(s, places=PLACES)
+        await collect(s.engine.send(cid, "/places"))
+        await collect(s.engine.regenerate(cid))
+        mine = [m for m in s.conversations.list_messages(cid) if m["role"] == "user"][-1]
+        await collect(s.engine.resend(cid, mine["id"], "/places"))
+        self.assertEqual(len(llm.stream_calls), 0)
+        self.assertEqual([m["content"] for m in s.conversations.list_messages(cid) if m["role"] == "user"], ["/places"])
+        self.assertIn("Dining Room", s.conversations.list_messages(cid)[-1]["content"])
+
 
 if __name__ == "__main__":
     unittest.main()

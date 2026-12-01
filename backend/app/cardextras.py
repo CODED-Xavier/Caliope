@@ -54,7 +54,7 @@ def normalize_commands(raw) -> list[dict]:
 def _needs(raw) -> list[dict]:
     """Sheet conditions the app checks itself: {"field", "min"} or {"field", "is" | "not"}."""
     out = []
-    for n in (raw if isinstance(raw, list) else [])[:8]:
+    for n in (raw if isinstance(raw, list) else [])[:12]:
         if not isinstance(n, dict) or not str(n.get("field") or "").strip():
             continue
         rule = {"field": _text(n["field"], 40)}
@@ -230,7 +230,8 @@ def eligible(scenario: dict, state: dict, turn: int, npcs: list[dict] | None = N
     closest = max((as_int(n.get("relationship")) for n in npcs or []), default=0)
     text = story.lower()
     return [e for e in normalize_endings(scenario.get("endings"))
-            if turn >= e["from_turn"] and all(_holds(r, sheet) for r in e["needs"]) and closest >= e["affinity"]
+            if turn >= e["from_turn"] and all(_holds(r, sheet) for r in e["needs"])
+            and (not e["affinity"] or closest >= e["affinity"])  # 0 asks for nobody close, even with everyone hostile
             and (not e["cues"] or any(re.search(rf"(?<!\w){re.escape(c)}", text) for c in e["cues"]))]
 
 

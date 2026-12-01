@@ -95,6 +95,8 @@ def player_moves(text: str) -> list[tuple[str, str]]:
 def _owner(raw: str, npcs: list[dict]) -> str:
     raw = raw.strip()
     low = raw.lower()
+    if not low:
+        return ""
     for n in npcs:
         name = n.get("name") or ""
         if name.lower() == low:
@@ -112,8 +114,8 @@ def take_from_reply(reply: str, npcs: list[dict], player: str) -> tuple[str, lis
 
     def swap(m):
         owner, name = _owner(m.group(1), npcs), m.group(2).strip()
-        if player and owner.lower() == player.lower():
-            return f"**『{name}』**"  # the Aedo never acts for the player: shown, not kept
+        if not owner or (player and owner.lower() == player.lower()):
+            return f"**『{name}』**"  # nobody's, or the player's (the Aedo never acts for them): shown, not kept
         rest = reply[m.end():m.end() + 500]
         found.append((owner, name, _clean(rest.split("\n\n")[0] if rest.strip() else rest)))
         return f"**『{name}』**"

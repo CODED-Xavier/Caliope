@@ -231,13 +231,9 @@ class ChatEngine:
                 text = rolled.text + note
             meta = None
             if prepare is None:
-                if text.strip().lower() == "/places" and self.repo.get(conv_id)["scenario"].get("places"):
-                    for event in self._places_answer(conv_id):
-                        yield event
-                    return
-                own = cardextras.answered(self.repo.get(conv_id)["scenario"], text)
-                if own:  # a command the app answers by itself: no AI, nothing enters the story
-                    for event in self._app_answer(conv_id, *own):
+                answer = self._by_app(conv_id, text)
+                if answer:  # a command the app answers by itself: no AI, nothing enters the story
+                    for event in answer:
                         yield event
                     return
                 hit = cardextras.command(self.repo.get(conv_id)["scenario"], text,
@@ -606,10 +602,10 @@ class ChatEngine:
             if last and last["meta"].get("app"):  # the app's own answer: written again by the app, never by the model
                 self._rollback_message(conv_id, last)
                 mine = self.repo.last_message(conv_id)
-                own = cardextras.answered(self.repo.get(conv_id)["scenario"], (mine["meta"] or {}).get("command", ""))
-                if own:
+                answer = self._by_app(conv_id, (mine["meta"] or {}).get("command", ""))
+                if answer:
                     self._rollback_message(conv_id, mine)
-                    for event in self._app_answer(conv_id, *own):
+                    for event in answer:
                         yield event
                     return
                 last = mine
@@ -907,11 +903,11 @@ class ChatEngine:
                 yield {"type": "error", "message": "A message cannot be empty."}
                 return
             scenario_now = self.repo.get(conv_id)["scenario"]
-            own = cardextras.answered(scenario_now, content)
-            if own:  # a command the app answers by itself takes this message's place
+            answer = self._by_app(conv_id, content)
+            if answer:  # a command the app answers by itself takes this message's place
                 self._truncate_after(conv_id, message_id, inclusive=True)
                 yield {"type": "rolled_back", "last_message_id": message_id}
-                for event in self._app_answer(conv_id, *own):
+                for event in answer:
                     yield event
                 return
             hit = cardextras.command(scenario_now, content, (self.repo.get_state(conv_id).get("player") or {}).get("name", ""))
@@ -1665,6 +1661,14 @@ class ChatEngine:
         return [{"name": p["name"], "here": bool(here and here["name"] == p["name"]),
                  "who": scene.scheduled(card_npcs, npcs, places, p["name"], scenario.get("calendar") or {}, state)}
                 for p in known(places, told, state.get("location", ""))]
+
+    def _by_app(self, conv_id: int, text: str):
+        """The events answering a "/" command without the model (not run yet), or None when the model should answer."""
+        scenario = self.repo.get(conv_id)["scenario"]
+        if (text or "").strip().lower() == "/places" and scenario.get("places"):
+            return self._places_answer(conv_id)
+        own = cardextras.answered(scenario, text)
+        return self._app_answer(conv_id, *own) if own else None
 
     def _places_answer(self, conv_id: int):
         scenario = self.repo.get(conv_id)["scenario"]
