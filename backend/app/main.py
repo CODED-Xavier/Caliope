@@ -18,7 +18,7 @@ from .cardio import export_card, parse_card
 from .cards import resolve_features
 from .config import APP_HOME, APP_VERSION, DB_PATH, FRONTEND_DIST
 from .conversations import NotFound
-from .drafts import draft_card_field, draft_player
+from .drafts import draft_card_field, draft_npc_stats, draft_player
 from .exporting import export_markdown
 from .jukebox import MAX_AUDIO_BYTES
 from .jukebox import MOODS as MUSIC_MOODS
@@ -505,6 +505,14 @@ async def draft_player_route(body: dict[str, Any] = Body(...)):
     card = {**(scenario["data"] if scenario else {}), "name": scenario["name"] if scenario else ""}
     player = body.get("player") if isinstance(body.get("player"), dict) else {}
     return await draft_player(svc().llm, card, player, card.get("language") or svc().settings.all().get("response_language", "en"))
+
+
+@app.post("/api/drafts/npc-stats")
+async def draft_npc_stats_route(body: dict[str, Any] = Body(...)):
+    """✨ Suggest one character's empty attributes. Nothing is saved: the editor shows them and you save the card."""
+    card = body.get("card") if isinstance(body.get("card"), dict) else {}
+    npc = body.get("npc") if isinstance(body.get("npc"), dict) else {}
+    return {"stats": await draft_npc_stats(svc().llm, card, npc)}
 
 
 # ------------------------------------------------------------------ card import / export

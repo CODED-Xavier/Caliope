@@ -4,6 +4,7 @@ Each call writes one field from what the card already has, so the result fits th
 """
 from __future__ import annotations
 
+from . import cardstats, npcfill
 from .util import extract_json, truncate
 
 CARD_FIELDS = {
@@ -76,3 +77,35 @@ async def draft_player(llm, card: dict, player: dict, language: str = "en") -> d
         if isinstance(data.get(key), str) and data[key].strip():
             out[key] = truncate(data[key].strip(), 600)
     return out
+
+
+async def draft_npc_stats(llm, card: dict, npc: dict) -> dict:
+    """{stat: value} for the character's empty attributes, judged from what the card says about them."""
+    stats = cardstats.normalize(card.get("card_stats"))
+    if not stats:
+        raise ValueError("This card has no stats yet. Add them under Stats and levels.")
+    if not str(npc.get("name") or "").strip():
+        raise ValueError("Give the character a name first.")
+    have = cardstats.fitted(stats, npc.get("stats"))
+    need = [s for s in stats["stats"] if s["name"] not in have]
+    if not need:
+        return {}
+
+    def line(s: dict) -> str:
+        if s["kind"] == "ladder":
+            return f"- {s['name']}: one of {', '.join(s['rungs'])} (lowest to highest)"
+        levels = "; ".join(f"{lv['name']} {lv['from']}-{lv['to']}" for lv in s["levels"])
+        return f"- {s['name']}: a number from {s['min']} to {s['max']}" + (f" ({levels})" if levels else "")
+
+    prompt = (
+        f"Rate the character {npc['name']} of a roleplay card, from the information below.\n\n"
+        f"{npcfill.source_text(card, npc)}\n\n"
+        "Attributes to rate:\n" + "\n".join(line(s) for s in need) + "\n\n"
+        "Judge by their role, age, experience, body and personality. Answer with ONE JSON object: "
+        "the keys are the attribute names exactly as written, the values are the ratings."
+    )
+    raw = await llm.chat([{"role": "user", "content": prompt}], max_tokens=100 + 20 * len(need), temperature=0.3)
+    got = cardstats.fitted({"stats": need}, extract_json(raw))
+    if not got:
+        raise ValueError("The model did not return the attributes. Try again.")
+    return got

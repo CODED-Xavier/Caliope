@@ -152,6 +152,9 @@ def normalize_scenario(raw: dict, default_mode: str = "gm_world") -> dict:
                 "active": bool(n.get("active", True)),
             }
         )
+        from .cardstats import npc_values  # late, like _card_stats
+        if npc_values(n.get("stats")):  # this character's attributes: for the code, not for the prompt
+            npcs[-1]["stats"] = npc_values(n.get("stats"))
         goal = " ".join(str(n.get("goal") or "").split())  # app/scene.py: what they want now, and where they are when
         if goal:
             npcs[-1]["goal"] = truncate(goal, GOAL_CHARS)

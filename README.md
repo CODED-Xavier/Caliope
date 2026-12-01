@@ -225,6 +225,9 @@ The AI's role:
 - **＋ New game → ✎** on a card opens the editor. **✨ Write with AI** drafts the teaser, world, rules, tone or opening from the rest of the card.
 - **✨ Generate from an idea** drafts a whole card. The [Muse](#5-the-muse) goes further.
 - **Characters**: description, personality, speech style, looks, pictures and moods.
+  - Each character opens and closes on its own (closed, it shows the name); **Expand all** and **Collapse all** do the whole cast. A card with more than 3 characters opens closed.
+  - Inside, four parts: **Profile**, **Looks**, **Attributes** and **Pictures and routine**.
+  - **Attributes**: the character's own values for the card's stats (those under *Stats and levels*). They are not sent to the AI; only the fight rules use them (Challenging and Dice styles), and they win over what the description says. **✨ Fill with AI** suggests the empty ones from the character's sheet; check them and **Save card**. A game already fighting that character keeps the values it first read.
   - **✨ Fill looks, personality and speech from the card**: the AI reads what the card says about each character and writes their empty boxes. What the card says is used as it is; what it doesn't say is invented **once** to fit the character. It's saved in the card, so the character stays the same in every game, and it's also written into games already using the card. Edit anything afterwards here or in the People tab.
 - **Places**: locations with a fixed picture (⬆ from your PC or a link), plus other names and a short description. When the story arrives at a place, its picture appears above the reply at once (nothing is painted) and goes in the map bag. The Aedo learns the places' names.
 

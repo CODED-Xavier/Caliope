@@ -878,3 +878,9 @@ span.pill { display: inline-flex; align-items: center; }
 .rarity { font-size: 11px; font-weight: 700; border: 1px solid currentColor; border-radius: 6px; padding: 0 6px; }
 .rarity-N { color: #7aa2d6; } .rarity-R { color: #d0a24a; } .rarity-SR { color: #3fb59a; } .rarity-SSR { color: #a98ee8; }
 .pick-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+
+.npc-title { background: none; border: none; color: var(--text); text-align: left; font-weight: 600; padding: 2px 0; cursor: pointer; }
+.npc-parts { display: flex; flex-wrap: wrap; gap: 4px; }
+.npc-parts .btn.active { border-color: var(--accent); color: var(--accent); }
+.npc-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.npc-stat { display: flex; flex-direction: column; gap: 4px; }

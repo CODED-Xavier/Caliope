@@ -135,6 +135,29 @@ def normalize(raw) -> dict:
     return out
 
 
+# ------------------------------------------------------------------ a character's own values (npc["stats"])
+def npc_values(raw) -> dict[str, str]:
+    """{stat name: value} as written on the card's character; empty ones are dropped."""
+    if not isinstance(raw, dict):
+        return {}
+    return {_s(k, 30): _s(v, 30) for k, v in list(raw.items())[:MAX_STATS] if _s(k, 30) and _s(v, 30)}
+
+
+def fit(stat: dict, value) -> str:
+    """The value as this stat takes it: a number inside its range or one of its rungs ('' when neither)."""
+    text = _s(value, 30)
+    if stat["kind"] == "number":
+        m = re.search(r"-?\d+", text)
+        return str(max(stat["min"], min(stat["max"], int(m.group(0))))) if m else ""
+    return next((r for r in stat["rungs"] if r.lower() == text.lower()), "")
+
+
+def fitted(stats: dict, raw) -> dict[str, str]:
+    """A character's values that are stats of this card, made to fit them."""
+    have = {k.lower(): v for k, v in npc_values(raw).items()}
+    return {s["name"]: v for s in (stats or {}).get("stats", []) if (v := fit(s, have.get(s["name"].lower(), "")))}
+
+
 # ------------------------------------------------------------------ reading the card's own patterns
 _GRADE = r"(?:SSS|SS|S|[A-F])[+-]?"
 _NUMBERS = re.compile(r"([A-Z][\w ]{1,24}?)\s*\[\s*(\d{1,4})\s*-\s*(\d{1,5})\s*\]")

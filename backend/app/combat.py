@@ -336,8 +336,9 @@ def named_opponent(text: str, npcs: list[dict]) -> str:
 
 
 # ------------------------------------------------------------------ the turn
-def _opponent_values(stats: dict, state: dict, npcs: list[dict], name: str) -> dict:
-    """Read once from the opponent's description, then remembered by the game."""
+def _opponent_values(stats: dict, state: dict, npcs: list[dict], name: str, scenario: dict | None = None) -> dict:
+    """Read once from the opponent's description, then remembered by the game. Attributes filled on the card's
+    character win over the description."""
     kept = (state.get("fight_values") or {}).get(name)
     if kept is not None:
         return kept
@@ -345,6 +346,8 @@ def _opponent_values(stats: dict, state: dict, npcs: list[dict], name: str) -> d
     if npc is None:
         return {}
     values = read_values(stats, f"{npc.get('description', '')}\n{npc.get('personality', '')}")
+    written = next((n for n in (scenario or {}).get("npcs") or [] if str(n.get("name", "")).lower() == name.lower()), {})
+    values.update(cardstats.fitted(stats, written.get("stats")))
     state["fight_values"] = {**(state.get("fight_values") or {}), name: values}
     return values
 
@@ -372,7 +375,7 @@ def turn(scenario: dict, state: dict, npcs: list[dict], text: str,
         f = state["fight"]
         f["by_app"] = True  # the Aedo's own tag may still say what kind of fight it is
 
-    theirs = _opponent_values(stats, state, npcs, f.get("opponent", ""))
+    theirs = _opponent_values(stats, state, npcs, f.get("opponent", ""), scenario)
     rows = _rows(stats, state, theirs, got["magic"])
     level = worst(rows)
     need = NEED[level]
@@ -466,7 +469,7 @@ def prompt_text(scenario: dict, state: dict, npcs: list[dict]) -> str:
     opponent = f.get("opponent") or "someone"
     kept = (state.get("fight_values") or {}).get(opponent)
     if kept is None:  # a fight the Aedo's tag started, before the player's first turn in it
-        kept = _opponent_values(stats, dict(state), npcs, opponent)
+        kept = _opponent_values(stats, dict(state), npcs, opponent, scenario)
     mine = player_values(stats, state, bool(f.get("tired")))
     theirs = fill_grades(stats, kept)
     rows = compare(stats, mine, theirs, bool(f.get("magic")))

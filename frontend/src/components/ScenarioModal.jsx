@@ -7,7 +7,7 @@ import SheetPicker from "./SheetPicker.jsx";
 import CompileCard from "./CompileCard.jsx";
 import HelpTip from "./HelpTip.jsx";
 import SetupView from "./SetupView.jsx";
-import MoodEditor from "./MoodEditor.jsx";
+import CharacterCard, { withKeys } from "./CharacterCard.jsx";
 import { portraitSrc } from "../portraits.js";
 import { api } from "../api.js";
 import { KIND_LABELS, MODE_LABELS } from "../utils.js";
@@ -15,9 +15,7 @@ import { CalendarEditor } from "./Calendar.jsx";
 import PowersEditor from "./Powers.jsx";
 import SystemsEditor from "./SystemsEditor.jsx";
 import CardStatsEditor from "./CardStatsEditor.jsx";
-import ScheduleEditor from "./ScheduleEditor.jsx";
 
-const LOOKS = [["race", "Race / species"], ["hair", "Hair"], ["eyes", "Eyes"], ["build", "Build"], ["skin", "Skin"], ["outfit", "Style / outfit"], ["extra", "Other details"]];
 const MAX_SKILL_PACKS = 3;
 
 const BLANK = {
@@ -255,7 +253,7 @@ function DraftButton({ field, card, onText }) {
 }
 
 function Editor({ initial, id, onCancel, onSaved, dirtyRef }) {
-  const [d, setD] = useState({ ...BLANK, ...initial, features: initial.features || {}, skills: { attached: initial.skills?.attached || initial.skills?.pinned || [] } });
+  const [d, setD] = useState({ ...BLANK, ...initial, features: initial.features || {}, npcs: withKeys(initial.npcs), skills: { attached: initial.skills?.attached || initial.skills?.pinned || [] } });
   const [playerJson, setPlayerJson] = useState(JSON.stringify(initial.player ?? BLANK.player, null, 2));
   const [speciesText, setSpeciesText] = useState((initial.species || []).join(", "));
   const [idea, setIdea] = useState("");
@@ -263,8 +261,15 @@ function Editor({ initial, id, onCancel, onSaved, dirtyRef }) {
   const [gen, setGen] = useState(false);
   const [error, setError] = useState("");
   const set = (k, v) => setD((p) => ({ ...p, [k]: v }));
-  const setNpc = (i, k, v) => set("npcs", d.npcs.map((n, j) => (j === i ? { ...n, [k]: v } : n)));
-  const setLook = (i, k, v) => set("npcs", d.npcs.map((n, j) => (j === i ? { ...n, appearance: { ...(n.appearance || {}), [k]: v } } : n)));
+  const patchNpc = (key, patch) => setD((p) => ({ ...p, npcs: p.npcs.map((n) => (n._key === key ? { ...n, ...patch(n) } : n)) }));
+  const [openNpcs, setOpenNpcs] = useState(() => new Set(d.npcs.length <= 3 ? d.npcs.map((n) => n._key) : [])); // a big cast opens closed
+  const toggleNpc = (key) => setOpenNpcs((have) => { const next = new Set(have); if (!next.delete(key)) next.add(key); return next; });
+  const addNpc = () => {
+    const [npc] = withKeys([{ name: "", description: "", personality: "", speech_style: "", relationship: 0, appearance: {} }]);
+    setNpcFilter("");
+    set("npcs", [...d.npcs, npc]);
+    toggleNpc(npc._key);
+  };
   const setFeature = (k, v) => {
     const f = { ...d.features };
     if (v === "" || v === undefined) delete f[k]; else f[k] = v;
@@ -281,7 +286,7 @@ function Editor({ initial, id, onCancel, onSaved, dirtyRef }) {
     setGen(true); setError("");
     try {
       const r = await api.generateScenario({ idea, mode: d.mode, kind: d.kind, language: d.language || "en" });
-      setD({ ...BLANK, ...r.data, features: r.data.features || {}, skills: { attached: [] } });
+      setD({ ...BLANK, ...r.data, features: r.data.features || {}, npcs: withKeys(r.data.npcs), skills: { attached: [] } });
       setPlayerJson(JSON.stringify(r.data.player ?? {}, null, 2));
       setSpeciesText((r.data.species || []).join(", "));
     } catch (e) { setError(e.message); } finally { setGen(false); }
@@ -363,7 +368,7 @@ function Editor({ initial, id, onCancel, onSaved, dirtyRef }) {
           setD((p) => {
             const have = new Set(p.npcs.map((n) => n.name));
             const added = (card.data.npcs || []).filter((n) => !have.has(n.name)); // "＋ Add as a new character"
-            return { ...p, npcs: [...p.npcs.map((n) => (pics[n.name] ? { ...n, portraits: pics[n.name] } : n)), ...added] };
+            return { ...p, npcs: [...p.npcs.map((n) => (pics[n.name] ? { ...n, portraits: pics[n.name] } : n)), ...withKeys(added)] };
           });
         }} />
         <FillCharacters cardId={id} npcs={d.npcs} onFilled={(card) => {
@@ -371,42 +376,18 @@ function Editor({ initial, id, onCancel, onSaved, dirtyRef }) {
           setD((p) => ({ ...p, npcs: p.npcs.map((n) => (by[n.name] ? { ...n, appearance: by[n.name].appearance, personality: by[n.name].personality, speech_style: by[n.name].speech_style } : n)) }));
         }} />
         {d.npcs.length > 8 && <div className="row gap center"><input className="field grow" placeholder="Find a character…" value={npcFilter} onChange={(e) => setNpcFilter(e.target.value)} /></div>}
-        {d.npcs.map((n, i) => (npcFilter && !n.name.toLowerCase().includes(npcFilter.toLowerCase())) ? null : (
-          <div className="card" key={i}>
-            <div className="row gap center">
-              <input className="field grow" placeholder="Name" value={n.name} onChange={(e) => setNpc(i, "name", e.target.value)} />
-              <label className="small">Relationship</label>
-              <input className="field num" style={{ width: 64 }} value={n.relationship ?? 0} onChange={(e) => setNpc(i, "relationship", parseInt(e.target.value, 10) || 0)} />
-              <button className="icon-btn" onClick={() => set("npcs", d.npcs.filter((_, j) => j !== i))}>✕</button>
-            </div>
-            <textarea className="field" rows={2} placeholder="Description / history" value={n.description || ""} onChange={(e) => setNpc(i, "description", e.target.value)} />
-            <textarea className="field" rows={2} placeholder="Personality" value={n.personality || ""} onChange={(e) => setNpc(i, "personality", e.target.value)} />
-            <input className="field" placeholder="Speech style (how they talk)" value={n.speech_style || ""} onChange={(e) => setNpc(i, "speech_style", e.target.value)} />
-            <div className="lbl">Looks <HelpTip id="appearance" /></div>
-            <div className="looks-grid">
-              {LOOKS.map(([key, label]) => (
-                <input key={key} className="field" placeholder={label} value={(n.appearance || {})[key] || ""} onChange={(e) => setLook(i, key, e.target.value)} />
-              ))}
-            </div>
-            <details className="npc-pics" open={d.npcs.length <= 6}>
-              <summary className="small">🖼 Pictures and moods (one picture per mood) {(n.portraits?.default || n.portraits?.moods?.length) ? <span className="muted tiny">({(n.portraits.moods || []).length} moods)</span> : <span className="muted tiny">(none)</span>} <HelpTip id="portraits" /></summary>
-              <MoodEditor portraits={n.portraits} compact onChange={(v) => setNpc(i, "portraits", v)} />
-            </details>
-            <label className="check small"><input type="checkbox" checked={n.in_prompt !== false} onChange={(e) => setNpc(i, "in_prompt", e.target.checked)} />
-              Profile always in the prompt <HelpTip id="in_prompt" /></label>
-            <ScheduleEditor npc={n} places={d.places} calendar={d.calendar} onGoal={(v) => setNpc(i, "goal", v)} onSchedule={(v) => setNpc(i, "schedule", v)} />
-            {(d.starts || []).length > 0 && (
-              <label className="row gap center small">Appears in
-                <select value={n.route || ""} onChange={(e) => setNpc(i, "route", e.target.value)} title="A character of one route only (like the cult's students) never shows up in the card's other routes">
-                  <option value="">every route</option>
-                  <option value="default">{`${d.default_start?.name || "the default start"} only`}</option>
-                  {d.starts.map((st) => <option key={st.id || st.name} value={st.id || st.name}>{`${st.name} only`}</option>)}
-                </select>
-              </label>
-            )}
+        {d.npcs.length > 0 && (
+          <div className="row gap center">
+            <button type="button" className="btn tiny-btn" onClick={() => setOpenNpcs(new Set(d.npcs.map((n) => n._key)))}>Expand all</button>
+            <button type="button" className="btn tiny-btn" onClick={() => setOpenNpcs(new Set())}>Collapse all</button>
           </div>
+        )}
+        {d.npcs.map((n) => (npcFilter && !n.name.toLowerCase().includes(npcFilter.toLowerCase())) ? null : (
+          <CharacterCard key={n._key} npc={n} card={d} open={openNpcs.has(n._key)} onToggle={() => toggleNpc(n._key)}
+            onPatch={(patch) => patchNpc(n._key, patch)} onRemove={() => set("npcs", d.npcs.filter((x) => x._key !== n._key))}
+            manyCharacters={d.npcs.length > 6} />
         ))}
-        <button className="btn small" onClick={() => set("npcs", [...d.npcs, { name: "", description: "", personality: "", speech_style: "", relationship: 0, appearance: {} }])}>＋ Add character</button>
+        <button className="btn small" onClick={addNpc}>＋ Add character</button>
 
       </details>
 

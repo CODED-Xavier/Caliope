@@ -173,6 +173,7 @@ export const api = {
   deleteRulebook: (id) => request("DELETE", `/api/rulebooks/${id}`),
   searchRulebooks: (q, ids = []) => request("GET", `/api/rulebooks/search?${new URLSearchParams({ q, ids: ids.join(",") })}`),
   draftField: (field, card, hint = "") => request("POST", "/api/drafts/card-field", { field, card, hint }),
+  draftNpcStats: (card, npc) => request("POST", "/api/drafts/npc-stats", { card, npc }),
   draftPlayer: (scenarioId, player) => request("POST", "/api/drafts/player", { scenario_id: scenarioId, player }),
   fork: (id, messageId) => request("POST", `/api/conversations/${id}/fork`, { message_id: messageId }),
   exportChatUrl: (id) => `/api/conversations/${id}/export`,
