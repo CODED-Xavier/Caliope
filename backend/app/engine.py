@@ -20,7 +20,7 @@ from typing import AsyncIterator
 from .appearance import appearance_line, appearance_seed
 from .checks import find_checks
 from . import arsenal, canon, cardextras, cardstats, combat, fights, guard, levels, loot, npcfill, aedo_desk, reputation, resources, routes, runtime, sheetchat, systems
-from .places import destination, find_place, place_picture
+from .places import destination, find_place, known, place_picture
 from .shop import find_offers, is_trade
 from . import statusbook
 from .signals import CLOCK_WORDS, WEATHER_WORDS, CATCH_UP, exchange_minutes, offer_names, questions
@@ -231,6 +231,10 @@ class ChatEngine:
                 text = rolled.text + note
             meta = None
             if prepare is None:
+                if text.strip().lower() == "/places" and self.repo.get(conv_id)["scenario"].get("places"):
+                    for event in self._places_answer(conv_id):
+                        yield event
+                    return
                 own = cardextras.answered(self.repo.get(conv_id)["scenario"], text)
                 if own:  # a command the app answers by itself: no AI, nothing enters the story
                     for event in self._app_answer(conv_id, *own):
@@ -1369,7 +1373,7 @@ class ChatEngine:
                     only.add("stat_changes")
                 if by_code:
                     only -= {"memories", "character_notes", "relationship_changes"} | answered
-                    only -= self._never_used(scenario, st, tpl, tracker)
+                    only -= self._never_used(scenario, st, tpl, tracker, user_msg["content"])
                     run = bool(only)
                 else:
                     run = bool(only) or pending >= CATCH_UP
@@ -1650,6 +1654,34 @@ class ChatEngine:
         yield {"type": "assistant_message", "message": self.repo.get_message(reply["id"])}
         yield {"type": "done"}
 
+    def places_now(self, conv_id: int) -> list[dict]:
+        """The card's places the player knows: {name, here, who} (who the card's schedules put there now)."""
+        scenario, state = self.repo.get(conv_id)["scenario"], self.repo.get_state(conv_id)
+        places = scenario.get("places") or []
+        told = [m["content"] for m in self.repo.list_messages(conv_id) if not m["meta"].get("app") and not m["meta"].get("command")]
+        here = find_place(places, state.get("location", ""))
+        npcs, card_npcs = self.repo.list_npcs(conv_id), scenario.get("npcs") or []
+        return [{"name": p["name"], "here": bool(here and here["name"] == p["name"]),
+                 "who": scene.scheduled(card_npcs, npcs, places, p["name"], scenario.get("calendar") or {}, state)}
+                for p in known(places, told, state.get("location", ""))]
+
+    def _places_answer(self, conv_id: int):
+        scenario = self.repo.get(conv_id)["scenario"]
+        pt = (scenario.get("language") or self.settings.all().get("response_language", "en")) == "pt-BR"
+        lines = ["**Lugares**" if pt else "**Places**"]
+        for p in self.places_now(conv_id):
+            line = f"- {p['name']}"
+            if p["here"]:
+                line += " ← você está aqui" if pt else " ← you are here"
+            if p["who"]:
+                line += (" (rotina agora: " if pt else " (scheduled now: ") + ", ".join(p["who"]) + ")"
+            lines.append(line)
+        mine = self.repo.add_message(conv_id, "user", "/places", {"command": "/places"})
+        yield {"type": "user_message", "message": self.repo.get_message(mine["id"])}
+        reply = self.repo.add_message(conv_id, "assistant", "\n".join(lines), {"ooc": True, "app": True})
+        yield {"type": "assistant_message", "message": self.repo.get_message(reply["id"])}
+        yield {"type": "done"}
+
     async def _card_ending(self, conv_id: int, scenario: dict) -> dict | None:
         """One of the card's endings: code decides which can be asked about (app/cardextras.py), the model only
         whether each of those has happened."""
@@ -1706,7 +1738,7 @@ class ChatEngine:
             self.repo.save_state(conv_id, state)  # the reputation log (repeats count less)
         return changes
 
-    def _never_used(self, scenario: dict, state: dict, tpl: str | None, tracker: str) -> set:
+    def _never_used(self, scenario: dict, state: dict, tpl: str | None, tracker: str, user_text: str) -> set:
         """Questions whose answer _analyze would throw away for this game: never worth a call."""
         out: set = set()
         if tracker != "full" or scenario.get("mode") == "character":
@@ -1716,7 +1748,7 @@ class ChatEngine:
             out.add("time")
             if cal.get("climate", "temperate") != "none":
                 out.add("weather")
-        if scenario.get("places"):
+        if destination(scenario.get("places") or [], user_text):  # the player named a card place: code moved them
             out.add("location")
         if not (tpl and statusbook.custom_fields(tpl)):
             out.add("status_changes")
@@ -1826,6 +1858,7 @@ class ChatEngine:
         sys_line = systems.tracker_line(sys_def, state.get("systems") or {}) if state.get("systems") else ""
         if sys_line:
             res_line = (res_line + "\n" + sys_line).strip()
+        moved = bool(destination(scenario.get("places") or [], user_text))  # else the model says where the player is
         grow = levels.growing(scenario, state, fight_rules) if only is None or "stat_changes" in only else []
         if only is not None and grow:
             grow = levels.concerned(grow, exchanges, (state.get("player") or {}).get("name", "")) or grow
@@ -1834,7 +1867,7 @@ class ChatEngine:
                                                 language=scenario.get("language") or settings.get("response_language", "en"))
         try:
             schema = analysis_schema(tracker, cal_on, bool(status_lines), bool(resources.tracker_line(state)), bool(sys_line),
-                                     exp_stats=exp_stats, places=bool(scenario.get("places")), only=only, grow_stats=grow)
+                                     exp_stats=exp_stats, places=moved, only=only, grow_stats=grow)
             raw = await self.llm.chat(prompt, json_schema=schema, temperature=0.2,
                                       max_tokens=900 if tracker == "full" else 700)  # a cut JSON would lose the whole update
         except LLMError as exc:
@@ -1859,8 +1892,8 @@ class ChatEngine:
 
         updates["scene_mood"] = ""  # code names the mood
         updates["new_npcs"] = []  # code spots new names and offers them (an "Add" button)
-        if scenario.get("places"):
-            updates["location"] = ""  # code moves the player between the card's places
+        if moved:
+            updates["location"] = ""  # code already moved the player to the card place they named
         if cal_on:
             updates["time"] = ""  # the app's clock decides the time of day
             if cal.get("climate", "temperate") != "none":

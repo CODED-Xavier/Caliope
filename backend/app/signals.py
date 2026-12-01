@@ -21,7 +21,9 @@ ASK = {
     "quests": _words(r"quests?|missions?|tasks?|jobs?|bounty|contract|miss[ãa]o|miss[õo]es|tarefa|contrato"),
     "location": _words(r"arriv\w*|enter\w*|leaves? (?:the|for)|left (?:the|for)|travel\w*|journey\w*|reach(?:es|ed)? the|"
                        r"head(?:s|ed)? (?:to|for|toward)|walk(?:s|ed)? (?:to|into)|go(?:es)? (?:to|into)|"
-                       r"cheg\w*|entr[oa]\w*|sa[ií]\w* d\w+|viaj\w*|vou (?:para|até|ao|à)"),
+                       r"cheg\w*|entr[oa]\w*|sa[ií]\w* d\w+|viaj\w*|vou (?:para|até|ao|à)|"
+                       r"walk(?:s|ed)? (?:away|off|out)|go(?:es)? (?:up|down|out|away|back|upstairs|downstairs)|i leave|"
+                       r"vou embora|subo|desço"),
     "relationship_changes": _words(
         r"thank\w*|help\w*|sav(?:e|es|ed)|defend\w*|protect\w*|gift\w*|gives?|gave|promis\w*|swear\w*|secret\w*|kiss\w*|"
         r"flirt\w*|compliment\w*|prais\w*|apologi\w*|sorry|agree\w*|disagree\w*|refus\w*|insult\w*|mock\w*|lie|lies|lied|"

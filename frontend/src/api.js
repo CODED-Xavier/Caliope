@@ -99,6 +99,7 @@ export const api = {
   removeModelFolder: (path) => request("POST", "/api/models/folders/remove", { path }),
   browseModel: () => request("POST", "/api/models/browse"),
   cantos: (id) => request("GET", `/api/conversations/${id}/cantos`),
+  places: (id) => request("GET", `/api/conversations/${id}/places`),
   closeCanto: (id, title) => request("POST", `/api/conversations/${id}/cantos/close`, { title }),
   renameCanto: (id, title) => request("PATCH", `/api/cantos/${id}`, { title }),
   recap: (id) => request("POST", `/api/conversations/${id}/recap`),

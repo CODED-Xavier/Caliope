@@ -32,7 +32,8 @@ def normalize_places(raw) -> list[dict]:
         aliases = [truncate(str(a).strip(), 60) for a in (p.get("aliases") or []) if str(a).strip()][:8] \
             if isinstance(p.get("aliases"), list) else []
         out.append({"name": name, "aliases": aliases, "picture": _url(p.get("picture")),
-                    "description": truncate(str(p.get("description", "")), 600)})
+                    "description": truncate(str(p.get("description", "")), 600),
+                    **({"hidden": True} if p.get("hidden") else {})})  # the player sees it once the story names it
         if len(out) == MAX_PLACES:
             break
     return out
@@ -53,6 +54,14 @@ def find_place(places: list[dict], location: str) -> dict | None:
             if s > score or (s == score and s and best and len(n) > len(_norm(best["name"]))):
                 best, score = p, s
     return best if score else None
+
+
+def known(places: list[dict], texts: list[str], location: str) -> list[dict]:
+    """The places the player may see listed: a hidden one only after the story named it, or while they are in it."""
+    story = _norm(" ".join(texts))
+    here = find_place(places or [], location)
+    return [p for p in places or [] if not p.get("hidden") or (here and here["name"] == p["name"])
+            or any(_norm(n) and re.search(rf"\b{re.escape(_norm(n))}\b", story) for n in [p["name"], *p.get("aliases", [])])]
 
 
 GOING = r"\b(?:go(?:es)?|walk\w*|head\w*|enter\w*|return\w*|run\w*|ride\w*|travel\w*|arriv\w*|step\w*|climb\w*|make my way|" \

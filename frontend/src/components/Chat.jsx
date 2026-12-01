@@ -328,6 +328,11 @@ export default function Chat({ game, stream, busy, error, lastContext, onSend, o
   const scrollRef = useRef(null);
   const streamRef = useRef(null);
   const nearBottom = useRef(true);
+  useEffect(() => { // the map's "Go" button: the sentence goes into the box, after what is already typed
+    const compose = (e) => { setText((t) => (t.trim() ? `${t.trimEnd()} ${e.detail}` : e.detail)); taRef.current?.focus(); };
+    window.addEventListener("caliope:compose", compose);
+    return () => window.removeEventListener("caliope:compose", compose);
+  }, []);
   const anchored = useRef(false); // the start of the new reply was already brought into view
   const taRef = useRef(null);
   const messages = game.messages;
@@ -509,7 +514,7 @@ export default function Chat({ game, stream, busy, error, lastContext, onSend, o
       )}
       <div className="composer-wrap">
         <SceneBar game={game} busy={busy} onScene={onScene} />
-        <CommandMenu commands={game.conversation.scenario?.commands} text={text} onPick={(t) => { setText(t); taRef.current?.focus(); }} />
+        <CommandMenu commands={game.conversation.scenario?.places?.length ? [{ name: "/places", description: "Places you know" }, ...(game.conversation.scenario.commands || [])] : game.conversation.scenario?.commands} text={text} onPick={(t) => { setText(t); taRef.current?.focus(); }} />
         <div className="composer">
           <textarea
             ref={taRef}

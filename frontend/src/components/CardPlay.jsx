@@ -50,7 +50,7 @@ export function CommandMenu({ commands, text, onPick }) {
       {found.map((c) => (
         <button key={c.name} type="button" onClick={() => onPick(c.name)}>
           <span className="mark no-tr">{c.name}</span>
-          <span className="muted small no-tr">{c.description}</span>
+          <span className={`muted small ${c.name === "/places" ? "" : "no-tr"}`}>{c.description}</span>
         </button>
       ))}
     </div>

@@ -884,3 +884,4 @@ span.pill { display: inline-flex; align-items: center; }
 .npc-parts .btn.active { border-color: var(--accent); color: var(--accent); }
 .npc-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
 .npc-stat { display: flex; flex-direction: column; gap: 4px; }
+.card-place { padding: 4px 0; border-bottom: 1px solid var(--border); }

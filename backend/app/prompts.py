@@ -829,8 +829,7 @@ class PromptBuilder:
             lines += ["- hp_change: net change to the player's HP.",
                       "- quests: started, updated or finished (title, status active|completed|failed, notes).",
                       "- new_locations: places first mentioned (name, description, connects_to)."]
-        if not scenario.get("places"):  # a card with places: code moves the player
-            lines.append("- location: the player's new place if they moved.")
+        lines.append("- location: the player's new place if they moved.")
         if calendar:  # the app keeps the clock and the appointments
             if calendar.get("climate", "temperate") == "none":
                 lines.append("- weather: only if it changed.")

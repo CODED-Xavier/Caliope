@@ -550,6 +550,28 @@ function layoutNodes(locations, current) {
   return { pos, edges, W, H };
 }
 
+/** The card's places the player knows. "Go" only writes the sentence in the message box: you send it. */
+function CardPlaces({ convId, refreshKey, location }) {
+  const [list, setList] = useState([]);
+  useEffect(() => { api.places(convId).then((r) => setList(r.places)).catch(() => setList([])); }, [convId, refreshKey, location]);
+  if (!list.length) return null;
+  const go = (name) => window.dispatchEvent(new CustomEvent("caliope:compose", { detail: `I walk to the ${name}.` }));
+  return (
+    <div>
+      <div className="section-title">Places ({list.length})</div>
+      {list.map((p) => (
+        <div className="row gap center card-place" key={p.name}>
+          <div className="grow">
+            <span className="no-tr">{p.name}</span> {p.here && <span className="muted tiny">you are here</span>}
+            {p.who.length > 0 && <div className="muted tiny no-tr">{p.who.join(", ")}</div>}
+          </div>
+          {!p.here && <button type="button" className="btn tiny-btn" title="Write that you go there (it is not sent)" onClick={() => go(p.name)}>Go</button>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function WorldTab({ state, convId, refreshKey, onState, lore, onLoreSaved }) {
   const locs = state.locations;
   const [sel, setSel] = useState(null);
@@ -559,6 +581,7 @@ function WorldTab({ state, convId, refreshKey, onState, lore, onLoreSaved }) {
   return (
     <div className="tab-body">
       {state?.date_label && <CalendarBox convId={convId} state={state} onState={onState} />}
+      <CardPlaces convId={convId} refreshKey={refreshKey} location={state.location} />
       <div className="section-title">Known places ({locs.length})</div>
       {locs.length === 0 ? (
         <div className="muted small">The map fills in as you explore. Places appear when the story names them.</div>

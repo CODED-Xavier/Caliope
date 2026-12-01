@@ -70,6 +70,24 @@ class WorldGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((after.get("events"), after.get("location")), (before.get("events"), before.get("location")))
 
 
+    async def test_leaving_without_naming_a_listed_place_lets_the_tracker_say_where(self):
+        from tests.test_core import FakeLLM, collect, make_services, new_game
+        llm = FakeLLM()
+        s = make_services(llm)
+        s.settings.update({"tracker_skip": False})
+        cid = new_game(s, places=[{"name": "Library"}])
+        await collect(s.engine.send(cid, "I walk to the Library."))
+        llm.reply = "You push the doors open and the north road stretches ahead."
+        llm.analysis = {"location": "North road"}
+        await collect(s.engine.send(cid, "I get up and walk away."))
+        self.assertEqual(s.conversations.get_state(cid)["location"], "North road")
+
+    def test_walking_away_makes_the_tracker_ask_where(self):
+        from app import signals
+        for text in ("I walk away.", "I go upstairs.", "Eu levanto e vou embora.", "Subo pela escada."):
+            self.assertIn("location", signals.questions([(text, "Nobody stops you.")], []), text)
+
+
 class LootTests(unittest.IsolatedAsyncioTestCase):
     def test_tags_are_read_and_removed(self):
         text, got = loot.take_tags("Here.\n[[give: 2x Healing potion]]\n[[take: Torch]]\n[[gold: -3]]\n[[dar: Chave x3]]")

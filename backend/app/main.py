@@ -1457,6 +1457,12 @@ def _systems_view(conv_id: int) -> dict | None:
             "prices": {i["name"]: systems.price_of(sys_def, i) for i in (sys_def.get("loadout") or {}).get("catalog") or []}}
 
 
+@app.get("/api/conversations/{conv_id}/places")
+async def conversation_places(conv_id: int):
+    """The map tab's list: the card's places the player knows."""
+    return {"places": svc().engine.places_now(conv_id)}
+
+
 def full_conversation(conv_id: int) -> dict:
     s = svc()
     return {

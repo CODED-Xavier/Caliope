@@ -312,6 +312,8 @@ export function PlacesEditor({ places, onChange }) {
                 <input className="field grow" placeholder="…or a picture link" value={p.picture || ""} onChange={(e) => setAt(i, "picture", e.target.value.trim())} />
               </div>
               <input className="field" placeholder="Short description (optional)" value={p.description || ""} onChange={(e) => setAt(i, "description", e.target.value)} />
+              <label className="check small"><input type="checkbox" checked={!!p.hidden} onChange={(e) => setAt(i, "hidden", e.target.checked)} />
+                Hidden from the player's list until the story names it</label>
             </div>
           </div>
         </div>
