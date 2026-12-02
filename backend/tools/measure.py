@@ -102,6 +102,9 @@ def new_game(s: Services, card: str, args) -> int:
         data["default_start"] = {**(data.get("default_start") or {}), "scenes": [p.strip() for p in parts]}
     if args.description:
         data["information"] = {**data.get("information", {}), "description": (folder / args.description).read_text("utf-8")}
+    for pair in getattr(args, "feature", []):  # a card option for this run only (the saved card is not touched)
+        key, value = pair.split("=", 1)
+        data["features"] = {**(data.get("features") or {}), key: json.loads(value)}
     conv = s.conversations.create(sc, player_name=args.name, setup="app",
                                   card_status={"Affiliation": args.affiliation, "Tier": "Adept"})
     return conv["id"]
@@ -329,7 +332,8 @@ async def run(args) -> dict:
             for i in range(args.turns):
                 mark = len(log.read_text("utf-8", "replace"))
                 started = time.time()
-                reply = await play(s, conv, MOVES[i % len(MOVES)].format(name=args.name))
+                moves = [m for m in Path(args.moves_file).read_text("utf-8").splitlines() if m.strip()] if args.moves_file else MOVES
+                reply = await play(s, conv, moves[i % len(moves)].format(name=args.name))
                 got = timings(log, mark)
                 out["turns"].append({"seconds": round(time.time() - started, 1), "timings": got, "reply": reply})
                 story = [(n, round(t, 1)) for slot, kind, t, n in got if kind == "prompt eval" and slot == 0]
@@ -380,6 +384,8 @@ def main() -> None:
     p.add_argument("--cache-reuse", default=None)
     p.add_argument("--slots", type=int, default=runtime.SLOTS)
     p.add_argument("--set", action="append", default=[], help="setting=json, e.g. temperature=0.6")
+    p.add_argument("--feature", action="append", default=[], help="card feature=json laid over the card, e.g. rules_in_play=\"off\"")
+    p.add_argument("--moves-file", default="", help="turns: a text file with one player move per line ({name} = the player)")
     p.add_argument("--relations", default="", help="file in card/ used as the card's ties table")
     p.add_argument("--scenes", default="", help="file in card/ used as the default start's scenes")
     p.add_argument("--description", default="", help="file in card/ used as the card's description")

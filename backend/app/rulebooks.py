@@ -38,9 +38,19 @@ FIGHT_WORDS = ("fight", "duel", "spar", "sparring", "battle", "attack", "strike"
                "treino", "batalha", "ataque", "ataca", "golpe", "mais rápido", "mais forte", "esquiva", "poder", "velocidade")
 
 
+_ENDINGS = "s|es|ed|d|ing|m|r|ndo|ram|va|io|ia|ou|ei"  # "strikes", "attacking", "lutam", "golpeou"
+
+
+def _word(w: str) -> str:
+    """A trigger word as a whole word, with its usual endings: "spar" is not found in "sparkling", "battle" is not
+    found in "battlefield", but "strikes", "battling" and "ataque" -> "ataques" are."""
+    w = re.escape(w.strip().lower())
+    return rf"(?<!\w)(?:{w}(?:{_ENDINGS})?|{w[:-1]}ing)(?!\w)" if w.endswith("e") else rf"(?<!\w){w}(?:{_ENDINGS})?(?!\w)"
+
+
 def applies_now(applies: str, words: str, text: str, fighting: bool = False) -> bool:
     low = (text or "").lower()
-    has = lambda ws: any(re.search(rf"(?<!\w){re.escape(w.strip().lower())}", low) for w in ws if w.strip())  # noqa: E731
+    has = lambda ws: any(re.search(_word(w), low) for w in ws if w.strip())  # noqa: E731
     if applies == "fights":
         return fighting or has(FIGHT_WORDS) or has(words.split(","))
     if applies == "words":

@@ -490,6 +490,15 @@ function Editor({ initial, id, onCancel, onSaved, dirtyRef }) {
             </div>
           </div>
           <div className="set-row">
+            <div className="set-label">Fight rule sets <HelpTip id="rules_in_play" /></div>
+            <div className="set-control">
+              <select className="field" value={d.features.rules_in_play || ""} onChange={(e) => setFeature("rules_in_play", e.target.value)}>
+                <option value="">Sent to the Aedo when they apply (default)</option>
+                <option value="off">Never sent (fight EXP still counts)</option>
+              </select>
+            </div>
+          </div>
+          <div className="set-row">
             <div className="set-label">Track every N replies <HelpTip id="tracker_interval" /></div>
             <div className="set-control">
               <select className="field" value={d.features.tracker_interval || ""} onChange={(e) => setFeature("tracker_interval", e.target.value ? parseInt(e.target.value, 10) : "")}>

@@ -715,9 +715,11 @@ class ChatEngine:
         card = cardextras.for_sheet(compiled_card(scenario), state, npcs)  # short description, lore for this sheet
         lore = select_entries(card.get("lorebook"), recent, int(int(settings["context_window"]) * 0.1))
         said = next((m["content"] for m in reversed(history) if m["role"] == "assistant"), "")[-300:]
+        typed = [m["content"] for m in history if m["role"] == "user"]
+        asked = strip_thoughts(typed[-2] if extra_user is not None and len(typed) > 1 else typed[-1] if typed and extra_user is None else "")
         rules, house, rules_now = await self._rules_for(scenario, said, settings,
                                                         fighting=bool((state.get("fight") or {}).get("active")),
-                                                        held=combat.held_rules(scenario, state))
+                                                        held=combat.held_rules(scenario, state), trigger=asked)
         tpl = self._status_template(scenario, settings)
         messages, _debug = self.prompts.build(
             scenario=card, state=state, npcs=npcs, summary=conv["summary"], memories=[],
@@ -1244,7 +1246,7 @@ class ChatEngine:
         card = cardextras.for_sheet(compiled_card(scenario), state, npcs)
         lore = select_entries(card.get("lorebook"), recent, int(int(settings["context_window"]) * 0.1))
         rules, house, rules_now = await self._rules_for(scenario, query, settings, fighting=bool((state.get("fight") or {}).get("active")),
-                                                        held=combat.held_rules(scenario, state))
+                                                        held=combat.held_rules(scenario, state), trigger=said)
         tpl = self._status_template(scenario, settings)  # the card's INFO block, kept by the app
         messages, debug = self.prompts.build(
             scenario=card, state=state, npcs=npcs, summary=conv["summary"], memories=memories,
@@ -1505,15 +1507,19 @@ class ChatEngine:
         return self.repo.get_message(message_id)
 
     async def _rules_for(self, scenario: dict, query: str, settings: dict, fighting: bool = False,
-                         held: set = frozenset()) -> tuple[list[dict], list, list]:
-        """Rulebook passages that fit this turn, the core rules that always apply, and those that apply this turn."""
+                         held: set = frozenset(), trigger: str | None = None) -> tuple[list[dict], list, list]:
+        """Rulebook passages that fit this turn, the core rules that always apply, and those that apply this turn.
+        `trigger`: the words that wake a rule set (the player's own message: a word in the narration, like "battlefield"
+        or "power", is not a fight). A fight that is on counts through `fighting`."""
         if not self.rulebooks or not scenario.get("rulebooks"):
             return [], [], []
         ids = self.rulebooks.ready_ids(scenario["rulebooks"])
         if not ids:
             return [], [], []
         passages = await self.rulebooks.passages_for_turn(ids, query, int(settings.get("rules_char_budget", 1400)))
-        always, now_ = self.rulebooks.core_rules(ids, query, fighting=bool(fighting))
+        always, now_ = self.rulebooks.core_rules(ids, query if trigger is None else trigger, fighting=bool(fighting))
+        if resolve_features(scenario).get("rules_in_play") == "off":
+            now_ = []  # the card turned off the text of the situational rule sets; their Fight EXP counting stays on
         if held:  # app/combat.py applies these rule sets itself: their text is not sent
             passages = [p for p in passages if str(p.get("book", "")).lower() not in held]
             always = [r for r in always if r[0].lower() not in held]

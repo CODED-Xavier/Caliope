@@ -56,6 +56,8 @@ def normalize_features(raw) -> dict:
         out["appearance_hints"] = raw["appearance_hints"]
     if raw.get("dice") is False:  # a card without dice: the Aedo is not told to ask for rolls
         out["dice"] = False
+    if raw.get("rules_in_play") == "off":  # the text of "in fights" / "on words" rule sets is not sent (fight EXP still counts)
+        out["rules_in_play"] = "off"
     if raw.get("relationships") in ("app", "card"):
         out["relationships"] = raw["relationships"]
     if raw.get("status_by") in ("app", "ai"):
