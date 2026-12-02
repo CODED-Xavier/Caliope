@@ -28,6 +28,12 @@ class TimeTests(unittest.TestCase):
 class PlaceAndMoodTests(unittest.TestCase):
     PLACES = places.normalize_places([{"name": "Grand Hall"}, {"name": "Library", "aliases": ["archive"]}])
 
+    def test_a_narrated_arrival(self):
+        from app.places import NARRATED
+        text = 'The guard led them to the edge of the Library. "Grand Hall is behind us," he said.'
+        self.assertEqual(places.destination(self.PLACES, text, NARRATED), "Library")
+        self.assertIsNone(places.destination(self.PLACES, text))
+
     def test_walking_to_a_card_place(self):
         self.assertEqual(places.destination(self.PLACES, "I walk to the Grand Hall."), "Grand Hall")
         self.assertEqual(places.destination(self.PLACES, "I head into the archive."), "Library")

@@ -68,7 +68,11 @@ GOING = r"\b(?:go(?:es)?|walk\w*|head\w*|enter\w*|return\w*|run\w*|ride\w*|trave
         r"vou|vamos|caminh\w*|ando|entr[oa]\w*|volt\w*|corr\w*|sig[oa]|cheg\w*|sub[oi]\w*|desç\w*)\b"
 
 
-def destination(places: list[dict], text: str) -> str | None:
+# What a narrator says when the scene moves ("The guard led them to the edge of the cliff")
+NARRATED = GOING.rsplit(")", 1)[0] + r"|led|lead\w*|follow\w*|reach\w*|approach\w*|bring\w*|brought|guid\w*|levou|levaram|chegou|chegaram)\b"
+
+
+def destination(places: list[dict], text: str, going: str = GOING) -> str | None:
     """The card place the player says they go to ("I walk to the Library"). Speech and thoughts never count; the
     last place named after a movement word wins."""
     done = re.sub(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^'\n]+'(?!\w)", " ", text or "")
@@ -76,7 +80,7 @@ def destination(places: list[dict], text: str) -> str | None:
     for sentence in re.split(r"[.!?;\n]", done):
         if re.search(r"n't\b|\b(not|never|não|nunca)\b", sentence, re.I):
             continue
-        move = re.search(GOING, sentence, re.I)
+        move = re.search(going, sentence, re.I)
         if not move:
             continue
         rest = _norm(sentence[move.end():])

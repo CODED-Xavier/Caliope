@@ -238,9 +238,17 @@ def _moved(stat: dict, value: str, sign: int, step: int) -> str:
     return statusbook.bump_progress(f"{m['grade']} [{max(0, int(m['x']) + sign * step)}/{m['max']}]")
 
 
-def apply(scenario: dict, state: dict, reports: list, fight_rules: dict | None = None, day: int | None = None) -> list[str]:
+_HARM = re.compile(r"\b(?:injur\w*|wound\w*|hurt\w*|poison\w*|cripple\w*|curse\w*|exhaust\w*|drain\w*|weaken\w*|sick\w*|"
+                   r"maim\w*|broke\w*|break\w*|fractur\w*|sprain\w*|paraly\w*|numb\w*|bleed\w*|disease\w*|"
+                   r"ferid\w*|machuc\w*|envenen\w*|maldi\w*|fraco|fraqueza|doente|quebr\w*)", re.I)
+
+
+def apply(scenario: dict, state: dict, reports: list, fight_rules: dict | None = None, day: int | None = None,
+          exchanges: list[tuple[str, str]] | None = None) -> list[str]:
     """Add the card's step for each change the model named; the lines to show. Once per stat and direction per story
-    day (`day` None: no calendar, so once per call)."""
+    day (`day` None: no calendar, so once per call). A drop needs a sign of harm in the exchange (`exchanges` given):
+    the small model otherwise invents losses on quiet scenes."""
+    harmed = exchanges is None or any(_HARM.search(f"{u} {a}") for u, a in exchanges)
     stats = {s["name"].lower(): s for s in growing(scenario, state, fight_rules)}
     log = state.get("grow_log") if isinstance(state.get("grow_log"), dict) else {}
     done = list(log.get("done") or []) if day is not None and log.get("day") == day else []
@@ -252,6 +260,8 @@ def apply(scenario: dict, state: dict, reports: list, fight_rules: dict | None =
         stat = stats.get(str(r.get("stat") or "").strip().lower())
         direction, size = str(r.get("direction") or "").lower(), str(r.get("size") or "").lower()
         if not stat or direction not in DIRECTIONS or size not in SIZES or f"{stat['name']}:{direction}" in done:
+            continue
+        if direction == "down" and not harmed:
             continue
         sign, step = (1 if direction == "up" else -1), stat["change"][size]
         before = str(sheet[stat["field"]]).strip()

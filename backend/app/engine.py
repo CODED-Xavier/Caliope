@@ -20,7 +20,7 @@ from typing import AsyncIterator
 from .appearance import appearance_line, appearance_seed
 from .checks import find_checks
 from . import arsenal, canon, cardextras, cardstats, combat, fights, guard, levels, loot, npcfill, aedo_desk, reputation, resources, routes, runtime, sheetchat, systems
-from .places import destination, find_place, known, place_picture
+from .places import NARRATED, destination, find_place, known, place_picture
 from .shop import find_offers, is_trade
 from . import statusbook
 from .signals import CLOCK_WORDS, WEATHER_WORDS, CATCH_UP, exchange_minutes, offer_names, questions
@@ -1582,7 +1582,7 @@ class ChatEngine:
         st = self.repo.get_state(conv_id)
         before = json.dumps(st, sort_keys=True)
         changes: list[str] = [f"Location: {gone_to}"] if gone_to else []
-        here = destination(scenario.get("places") or [], user_text)
+        here = destination(scenario.get("places") or [], user_text) or destination(scenario.get("places") or [], reply, NARRATED)
         if here and here != st.get("location"):
             st["location"] = here
             changes.append(f"Location: {here}")
@@ -1923,7 +1923,7 @@ class ChatEngine:
         fought = new_state.pop("fight_seen", False) or (new_state.get("fight") or {}).get("active")
         if grow:
             day = self._day(scenario, new_state) if cal_on else None
-            changes += levels.apply(scenario, new_state, data.get("stat_changes"), fight_rules, day)
+            changes += levels.apply(scenario, new_state, data.get("stat_changes"), fight_rules, day, exchanges)
         if events and not fought:
             day = self._day(scenario, new_state) if cal_on else None
             changes += fights.pay_events(fight_rules, new_state, updates["exp_events"], day)

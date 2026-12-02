@@ -40,6 +40,16 @@ class Growing(unittest.TestCase):
         self.assertEqual(state["card_status"]["Body"], "D [5/100]")  # EXP fills the bar and raises the grade
         self.assertEqual(len(lines), 2)
 
+    def test_a_drop_needs_a_sign_of_harm(self):
+        down = [{"stat": "Renown", "direction": "down", "size": "medium"}]
+        calm = [("I look around.", "The guard nods and climbs the stairs.")]
+        hurt = [("I jump.", "You land badly and a wound opens on your leg.")]
+        state = sheet()
+        self.assertEqual(levels.apply(card(), state, down, exchanges=calm), [])
+        self.assertEqual(state["card_status"]["Renown"], "10")
+        self.assertTrue(levels.apply(card(), state, down, exchanges=hurt))
+        self.assertNotEqual(state["card_status"]["Renown"], "10")
+
     def test_limits_and_once_a_day(self):
         state = sheet(Renown="1", Body="D [1/100]")
         down = [{"stat": "Renown", "direction": "down", "size": "big"}, {"stat": "Body", "direction": "down", "size": "big"}]
