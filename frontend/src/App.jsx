@@ -4,6 +4,7 @@ import { getUiLanguage, setUiLanguage } from "./i18n/index.js";
 import { api, streamPost } from "./api.js";
 import Sidebar from "./components/Sidebar.jsx";
 import Chat from "./components/Chat.jsx";
+import EngineSwitch from "./components/EngineSwitch.jsx";
 import SidePanel from "./components/SidePanel.jsx";
 import SettingsModal from "./components/SettingsModal.jsx";
 import SkillsModal from "./components/SkillsModal.jsx";
@@ -230,7 +231,10 @@ export default function App() {
         setLastContext({ skills: ev.skills || [], memories: ev.memories || [], rules: ev.rules || [], budget: ev.debug || null });
         break;
       case "progress":
-        setStream((s) => (s ? { ...s, progress: ev.progress } : s));
+        setStream((s) => (s ? { ...s, progress: ev.progress, wait: null } : s));
+        break;
+      case "wait": // an online service's limit for this minute: the chat counts down, then the reply goes on
+        setStream((s) => (s ? { ...s, wait: { until: Date.now() + ev.wait * 1000, service: ev.service } } : s));
         break;
       case "token":
         bufferRef.current += ev.text;
@@ -520,6 +524,7 @@ export default function App() {
               </div>
               {(game.state?.date_label || game.state?.time) && <span className="chip" title="In-story date and time (kept by the app)">
                 {`📅 ${game.state.date_label || game.state.time}${game.state.weather ? ` · ${game.state.weather}` : ""}`}</span>}
+              <EngineSwitch busy={busy} onChanged={refreshHealth} />
               {!online && <button className="btn small danger" onClick={() => setModal("settings")}>Model offline</button>}
               <button className="icon-btn" title="Search this story (Ctrl+F)" onClick={() => setSearchOpen(!searchOpen)}>🔍</button>
               <a className="icon-btn" title="Export this story as a text file (Markdown)" href={api.exportChatUrl(game.conversation.id)} download>⤓</a>

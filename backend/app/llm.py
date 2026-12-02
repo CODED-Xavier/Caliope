@@ -5,6 +5,7 @@ never requires touching game logic.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
@@ -13,6 +14,51 @@ from typing import AsyncIterator, Callable
 from .config import PROVIDERS
 
 log = logging.getLogger("rpg.llm")
+
+
+WAIT_MAX = 90  # seconds worth waiting for; a longer wait means a daily limit, which waiting in front of the screen does not fix
+_DURATION = re.compile(r"try again in\s+((?:\d+h)?\s*(?:\d+m(?!s))?\s*(?:[\d.]+m?s)?)", re.I)
+_TOO_BIG = re.compile(r"Limit (\d+), Requested (\d+)")
+
+
+def _seconds(text: str) -> float | None:
+    """'2m3.5s' or '700ms' or '1h2m' -> seconds."""
+    total, found = 0.0, False
+    for number, unit in re.findall(r"([\d.]+)(ms|h|m|s)", text or ""):
+        found = True
+        total += float(number) * {"h": 3600, "m": 60, "s": 1, "ms": 0.001}[unit]
+    return total if found else None
+
+
+def rate_problem(status: int, body: str, headers=None) -> tuple | None:
+    """What a rate-limit answer of an online service means. ("wait", seconds) when a short wait fixes it; ("big", limit,
+    asked) when one request is larger than the per-minute allowance (waiting never helps); ("day", seconds) for a long wait
+    (a daily limit). None when the answer is not about limits."""
+    if status not in (413, 429):
+        return None
+    big = _TOO_BIG.search(body or "")
+    if status == 413 and big:
+        return ("big", int(big.group(1)), int(big.group(2)))
+    wait = None
+    try:
+        if headers is not None and headers.get("retry-after"):
+            wait = float(headers.get("retry-after"))
+    except (TypeError, ValueError):
+        wait = None
+    if wait is None:
+        m = _DURATION.search(body or "")
+        wait = _seconds(m.group(1)) if m else None
+    if wait is None:
+        wait = 20.0 if status == 429 else None
+    if wait is None:
+        return None
+    wait = max(1.0, wait + 0.5)
+    return ("wait", wait) if wait <= WAIT_MAX else ("day", wait)
+
+
+def _human(seconds: float) -> str:
+    minutes = int(round(seconds / 60))
+    return f"{minutes // 60} h {minutes % 60} min" if minutes >= 60 else f"{max(1, minutes)} min"
 
 
 class LLMError(Exception):
@@ -132,6 +178,14 @@ class LLMClient:
             return {"Authorization": f"Bearer {self._get().get(prov['key']) or 'none'}"}
         return {"Authorization": f"Bearer {self._get().get('api_key') or 'none'}"}
 
+    def _limit_error(self, problem: tuple) -> LLMError:
+        label = self._provider()["label"]
+        if problem[0] == "big":
+            return LLMError(f"The prompt is too large for {label}'s limit per minute ({problem[2]} tokens asked, "
+                            f"{problem[1]} allowed). Lower the context window in Settings > Model.")
+        return LLMError(f"{label}'s daily limit is used up. Try again in about {_human(problem[1])}, or switch to the "
+                        "local engine.")
+
     def _unreachable(self, exc: Exception) -> LLMError:
         hint = ("Is the built-in engine started? (Settings > AI engine)" if self._builtin()
                 else "Check your internet connection." if self._provider()
@@ -205,6 +259,8 @@ class LLMClient:
         payload.update({k: v for k, v in overrides.items() if v is not None})
         if stop:
             payload["stop"] = list(stop)
+            if self._provider() and len(payload["stop"]) > 4:  # online services take at most four: the least useful goes first
+                payload["stop"] = [w for w in payload["stop"] if w != "\nUser:"][:4]
         return payload
 
     async def stream_chat(self, messages: list[dict], stop: list[str] | None = None, **overrides) -> AsyncIterator[str]:
@@ -219,7 +275,7 @@ class LLMClient:
         self.last_usage = None
         think = ThinkFilter()
         try:
-            for attempt in range(2):
+            for attempt in range(5):
                 async with client.stream("POST", f"{self._base()}/chat/completions", json=payload, headers=self._headers()) as resp:
                     if resp.status_code == 400 and "stream_options" in payload and attempt == 0:
                         await resp.aread()
@@ -229,6 +285,13 @@ class LLMClient:
                     if resp.status_code != 200:
                         body = (await resp.aread()).decode("utf-8", "replace")
                         self._auto_model = None
+                        problem = rate_problem(resp.status_code, body, resp.headers) if self._provider() else None
+                        if problem and problem[0] == "wait" and attempt < 4:
+                            yield {"wait": round(problem[1]), "service": self._provider()["label"]}  # the screen counts down
+                            await asyncio.sleep(problem[1])
+                            continue
+                        if problem:
+                            raise self._limit_error(problem if problem[0] != "wait" else ("day", problem[1]))
                         raise LLMError(f"Model server returned {resp.status_code}: {body[:500]}")
                     async for line in resp.aiter_lines():
                         if not line.startswith("data:"):
@@ -286,9 +349,18 @@ class LLMClient:
                 # Some servers/models do not support structured output: retry unconstrained.
                 payload.pop("response_format", None)
                 resp = await client.post(url, json=payload, headers=self._headers())
+            for _ in range(3):  # an online service's limit for this minute: wait it out (this call has no screen)
+                problem = rate_problem(resp.status_code, resp.text, resp.headers) if self._provider() else None
+                if not problem or problem[0] != "wait":
+                    break
+                await asyncio.sleep(problem[1])
+                resp = await client.post(url, json=payload, headers=self._headers())
         except httpx.HTTPError as exc:
             raise self._unreachable(exc) from exc
         if resp.status_code != 200:
+            problem = rate_problem(resp.status_code, resp.text, resp.headers) if self._provider() else None
+            if problem:
+                raise self._limit_error(problem if problem[0] != "wait" else ("day", problem[1]))
             self._auto_model = None
             raise LLMError(f"Model server returned {resp.status_code}: {resp.text[:500]}")
         try:

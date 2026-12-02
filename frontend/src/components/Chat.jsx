@@ -269,6 +269,14 @@ const Message = memo(function Message({ m, npcs, speaker, playerPic, portraitSty
   );
 });
 
+function WaitNotice({ wait }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, []);
+  const left = Math.max(0, Math.ceil((wait.until - now) / 1000));
+  if (!left) return null;
+  return <div className="muted small wait-notice">{`Waiting for ${wait.service}'s rate limit to reset… ${left}s`}</div>;
+}
+
 const PHASES = { thinking: "Thinking…", writing: "", saved: "", updating: "Updating sheet and memories…" };
 
 /** What the model was given for this reply, block by block (estimated tokens). */
@@ -486,6 +494,7 @@ export default function Chat({ game, stream, busy, error, lastContext, onSend, o
               {stream.continuing && <div className="muted tiny">continuing…</div>}
               {stream.text ? <Story text={streamAv ? streamAv.text : liveText(stream.text)} npcs={game.npcs} portraitStyle={portraitStyle} /> : null}
               {stream.phase === "writing" && <span className="cursor">▍</span>}
+              {stream.wait && <WaitNotice wait={stream.wait} />}
               {stream.phase === "thinking" && stream.progress < 1 && (
                 <>
                   <div className="muted tiny">{`Reading the story… ${Math.round(stream.progress * 100)}%`}</div>

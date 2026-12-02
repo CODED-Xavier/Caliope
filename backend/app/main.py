@@ -223,6 +223,16 @@ async def put_settings(values: dict[str, Any] = Body(...)):
     return svc().settings.public(apply_settings(values))
 
 
+@app.get("/api/provider-limits/{provider}")
+async def provider_limits(provider: str):
+    """What the free tier of an online service allows (Settings shows it before the user picks a window)."""
+    from .providerlimits import limits_for
+    data = limits_for(provider)
+    if data is None:
+        raise HTTPException(404, "Unknown service")
+    return data
+
+
 def apply_settings(values: dict) -> dict:
     """Save settings; reload or stop the built-in engine when one of its settings changed."""
     from .config import embedding_key

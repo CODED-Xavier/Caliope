@@ -3,6 +3,7 @@ import Modal from "./Modal.jsx";
 import HelpTip from "./HelpTip.jsx";
 import { DraftField } from "./Fields.jsx";
 import EnginePanel from "./EnginePanel.jsx";
+import ProviderLimits from "./ProviderLimits.jsx";
 import { api } from "../api.js";
 import { UI_LANGUAGES, setUiLanguage } from "../i18n/index.js";
 
@@ -120,8 +121,10 @@ export default function SettingsModal({ onClose, onSaved, onTour }) {
         </select>
       </Row>
       </>)}
-      <Row label="Context window" help="context_window">
-        {numBox("context_window", int)}
+      {ONLINE[s.ai_engine] && <ProviderLimits provider={s.ai_engine} current={s[`window_${s.ai_engine}`]}
+        onPick={(n) => set(`window_${s.ai_engine}`, n)} />}
+      <Row label="Context window" help="context_window" hint={ONLINE[s.ai_engine] ? "Each engine keeps its own window." : undefined}>
+        {numBox(`window_${s.ai_engine}`, int)}
       </Row>
       <Row label={`Creativity: ${Number(s.temperature).toFixed(2)}`} help="temperature">
         <input type="range" min="0.2" max="1.5" step="0.05" value={s.temperature} onChange={num("temperature")} />

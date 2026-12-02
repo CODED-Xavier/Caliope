@@ -69,6 +69,17 @@ class ApiSmokeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(status, 200)
         self.assertIn("ui_language", body)
 
+    async def test_provider_limits_and_the_window_of_each_engine(self):
+        status, body = await call(self.main.app, "GET", "/api/provider-limits/groq")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["models"][0]["suggested_window"], 5632)
+        status, _ = await call(self.main.app, "GET", "/api/provider-limits/nope")
+        self.assertEqual(status, 404)
+        status, body = await call(self.main.app, "PUT", "/api/settings", {"ai_engine": "groq", "window_groq": 4096})
+        self.assertEqual((status, body["context_window"]), (200, 4096))
+        status, body = await call(self.main.app, "PUT", "/api/settings", {"ai_engine": "lmstudio"})
+        self.assertEqual((status, body["context_window"]), (200, 8192))
+
     async def test_bad_bodies_are_refused_not_crashed(self):
         app = self.main.app
         cid = new_game(self.s, kind="adventure")

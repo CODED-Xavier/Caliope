@@ -1269,8 +1269,8 @@ class ChatEngine:
             async with aclosing(self.llm.stream_chat(messages, stop=stop, max_tokens=reply_token_limit(settings), story=True,
                                                      progress=True)) as pieces:
                 async for piece in pieces:
-                    if isinstance(piece, dict):  # still reading the prompt: how far it is
-                        yield {"type": "progress", **piece}
+                    if isinstance(piece, dict):  # still reading the prompt (how far it is), or waiting for a service's limit
+                        yield {"type": "wait" if "wait" in piece else "progress", **piece}
                         continue
                     if t_first is None:
                         t_first = time.perf_counter()

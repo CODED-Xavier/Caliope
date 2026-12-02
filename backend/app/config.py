@@ -40,6 +40,10 @@ DEFAULT_SETTINGS: dict = {
     "repeat_penalty": 1.08,
     "max_tokens": 800,            # hard cap for one reply (the "Reply length" setting is usually lower)
     "reply_length": "medium",     # short | medium | long
+    "window_builtin": 8192,       # the context window of each engine; "context_window" below is the one in use now
+    "window_groq": 5632,          # Groq's free tier reads 8K tokens a minute: a smaller window fits one turn in it
+    "window_openrouter": 8192,
+    "window_lmstudio": 8192,
     "context_window": 8192,   # must match the context length loaded in LM Studio (the built-in engine uses it directly)
     # --- AI engine: LM Studio (default) or the built-in llama.cpp engine ---
     "ai_engine": "builtin",       # builtin (no LM Studio needed) | groq | openrouter | lmstudio (any other server)
@@ -127,7 +131,8 @@ def embedding_key(settings: dict) -> str:
 
 # numbers outside these are pulled back in: a 0 or a negative one breaks the prompt or the model call
 LIMITS = {"temperature": (0, 2), "top_p": (0, 1), "top_k": (0, 1000), "min_p": (0, 1), "repeat_penalty": (0.5, 2),
-          "max_tokens": (64, 4096), "context_window": (1024, 131072), "relationship_max_step": (0, 100),
+          "max_tokens": (64, 4096), "context_window": (1024, 131072), "window_builtin": (1024, 131072),
+          "window_groq": (1024, 131072), "window_openrouter": (1024, 131072), "window_lmstudio": (1024, 131072), "relationship_max_step": (0, 100),
           "recent_rounds": (1, 100), "fold_block_rounds": (1, 50), "pinned_memory_limit": (0, 20000),
           "summary_char_budget": (200, 20000), "memory_top_k": (0, 50), "memory_char_budget": (0, 20000),
           "memory_min_similarity": (0, 1), "chars_per_token": (2.5, 5), "backups_keep": (1, 365),
@@ -144,12 +149,17 @@ class SettingsStore:
     def all(self) -> dict:
         if self._cache is None:
             merged = dict(DEFAULT_SETTINGS)
+            saved = set()
             for row in self.db.query("SELECT key, value FROM settings"):
+                saved.add(row["key"])
                 if row["key"] in DEFAULT_SETTINGS:
                     try:
                         merged[row["key"]] = self._coerce(row["key"], json.loads(row["value"]))
                     except (ValueError, TypeError):
                         pass
+            if "window_builtin" not in saved and merged["ai_engine"] == "builtin":
+                merged["window_builtin"] = merged["context_window"]  # a game saved before each engine had its own window
+            merged["context_window"] = merged["window_" + merged["ai_engine"]]  # the window of the engine in use
             self._cache = merged
         return dict(self._cache)
 
@@ -165,6 +175,7 @@ class SettingsStore:
         return self.all()[key]
 
     def update(self, values: dict) -> dict:
+        before = self.all()
         with self.db.transaction():
             for key, value in values.items():
                 if key not in DEFAULT_SETTINGS:
@@ -178,7 +189,16 @@ class SettingsStore:
                     (key, json.dumps(coerced)),
                 )
         self._cache = None
-        return self.all()
+        after = self.all()
+        slot = "window_" + after["ai_engine"]
+        typed = self._coerce("context_window", values["context_window"]) if "context_window" in values else None
+        if slot not in values and typed is not None and typed != before["context_window"]:
+            # the window typed for the engine in use (older callers): it belongs to that engine
+            self.db.execute("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                            (slot, json.dumps(typed)))
+            self._cache = None
+            after = self.all()
+        return after
 
     @staticmethod
     def _coerce(key: str, value):

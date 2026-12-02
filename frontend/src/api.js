@@ -64,6 +64,7 @@ export const api = {
   health: () => request("GET", "/api/health"),
   settings: () => request("GET", "/api/settings"),
   saveSettings: (values) => request("PUT", "/api/settings", values),
+  providerLimits: (provider) => request("GET", `/api/provider-limits/${provider}`),
 
   scenarios: () => request("GET", "/api/scenarios"),
   scenario: (id) => request("GET", `/api/scenarios/${id}`),

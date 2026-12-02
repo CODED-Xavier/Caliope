@@ -885,3 +885,11 @@ span.pill { display: inline-flex; align-items: center; }
 .npc-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
 .npc-stat { display: flex; flex-direction: column; gap: 4px; }
 .card-place { padding: 4px 0; border-bottom: 1px solid var(--border); }
+
+.engine-switch { display: flex; align-items: center; gap: 6px; }
+.engine-switch .field.small { padding: 4px 8px; font-size: 0.85em; }
+.limits-box { margin: 8px 0 12px; }
+.limits-table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 0.85em; }
+.limits-table th, .limits-table td { border-bottom: 1px solid var(--border); padding: 4px 6px; text-align: left; }
+.limits-table th { font-weight: 600; }
+.wait-notice { margin: 4px 0; }
