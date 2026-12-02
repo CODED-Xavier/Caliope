@@ -42,7 +42,11 @@ DEFAULT_SETTINGS: dict = {
     "reply_length": "medium",     # short | medium | long
     "context_window": 8192,   # must match the context length loaded in LM Studio (the built-in engine uses it directly)
     # --- AI engine: LM Studio (default) or the built-in llama.cpp engine ---
-    "ai_engine": "builtin",       # builtin (no LM Studio needed) | lmstudio
+    "ai_engine": "builtin",       # builtin (no LM Studio needed) | groq | openrouter | lmstudio (any other server)
+    "groq_api_key": "",           # online services: the key and the chat model of each (blank model = ask the user to pick)
+    "groq_model": "",
+    "openrouter_api_key": "",
+    "openrouter_model": "",
     "engine_model_path": "",      # .gguf file for the story model
     "model_folders": "",          # extra folders with .gguf models (one per line), added in the Models window
     "engine_embedding_path": "",  # optional .gguf embedding model (memory search by meaning)
@@ -99,8 +103,15 @@ DEFAULT_SETTINGS: dict = {
 
 
 # Saved keys are never sent back to the screen: it gets these dots, and saving the dots keeps the key.
-SECRET_SETTINGS = ("api_key", "pixai_api_key", "r2_access_key_id", "r2_secret_access_key")
+SECRET_SETTINGS = ("api_key", "groq_api_key", "openrouter_api_key", "pixai_api_key", "r2_access_key_id", "r2_secret_access_key")
 SECRET_MASK = "•" * 8
+
+# Online services with an OpenAI-style API: where they live and which settings hold their key and chat model
+PROVIDERS = {
+    "groq": {"label": "Groq", "base": "https://api.groq.com/openai/v1", "key": "groq_api_key", "model": "groq_model"},
+    "openrouter": {"label": "OpenRouter", "base": "https://openrouter.ai/api/v1", "key": "openrouter_api_key",
+                   "model": "openrouter_model"},
+}
 
 
 def embedding_key(settings: dict) -> str:
@@ -109,6 +120,8 @@ def embedding_key(settings: dict) -> str:
     if settings.get("ai_engine") == "builtin":
         path = settings.get("engine_embedding_path") or ""
         return "gguf:" + Path(path).stem if path else ""
+    if settings.get("ai_engine") in PROVIDERS:
+        return ""  # these services give no embedding model: memory search by keywords only
     return settings.get("embedding_model") or ""
 
 
@@ -174,8 +187,8 @@ class SettingsStore:
             raise ValueError("picture_service must be 'pollinations' or 'pixai'")
         if key == "ui_language" and value not in ("en", "pt-BR"):
             raise ValueError("ui_language must be 'en' or 'pt-BR'")
-        if key == "ai_engine" and value not in ("lmstudio", "builtin"):
-            raise ValueError("ai_engine must be 'lmstudio' or 'builtin'")
+        if key == "ai_engine" and value not in ("lmstudio", "builtin", *PROVIDERS):
+            raise ValueError("ai_engine must be 'builtin', 'groq', 'openrouter' or 'lmstudio'")
         if key == "engine_gpu_layers":
             value = str(value).strip().lower() or "auto"
             if value not in ("auto", "all") and not value.isdigit():

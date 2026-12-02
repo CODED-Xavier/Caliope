@@ -10,6 +10,8 @@ import logging
 import re
 from typing import AsyncIterator, Callable
 
+from .config import PROVIDERS
+
 log = logging.getLogger("rpg.llm")
 
 
@@ -109,7 +111,13 @@ class LLMClient:
         s = self._get()
         if s.get("ai_engine") == "builtin":
             return f"http://127.0.0.1:{int(s.get('engine_port', 8091))}/v1"
+        if s.get("ai_engine") in PROVIDERS:
+            return PROVIDERS[s["ai_engine"]]["base"]
         return str(s["llm_base_url"]).rstrip("/")
+
+    def _provider(self) -> dict | None:
+        """The online service chosen in Settings (Groq, OpenRouter), or None."""
+        return PROVIDERS.get(self._get().get("ai_engine"))
 
     def _embed_base(self) -> str:
         """The built-in engine runs the embedding model as a second server on the next port."""
@@ -119,10 +127,14 @@ class LLMClient:
         return self._base()
 
     def _headers(self) -> dict:
+        prov = self._provider()
+        if prov:
+            return {"Authorization": f"Bearer {self._get().get(prov['key']) or 'none'}"}
         return {"Authorization": f"Bearer {self._get().get('api_key') or 'none'}"}
 
     def _unreachable(self, exc: Exception) -> LLMError:
         hint = ("Is the built-in engine started? (Settings > AI engine)" if self._builtin()
+                else "Check your internet connection." if self._provider()
                 else "Is the server at that address running?")
         return LLMError(f"Cannot reach the model server at {self._base()}. {hint} ({exc.__class__.__name__}: {exc})")
 
@@ -149,6 +161,12 @@ class LLMClient:
     async def _resolve_model(self) -> str:
         if self._builtin():
             return "local"  # the built-in engine serves exactly one model and ignores the name
+        prov = self._provider()
+        if prov:  # an online service: the user must pick the model, the first one it lists may not even chat
+            chosen = self._get().get(prov["model"]) or ""
+            if not chosen:
+                raise LLMError(f"Pick a {prov['label']} model in Settings > Model.")
+            return chosen
         configured = self._get().get("model") or ""
         if configured:
             return configured
@@ -171,12 +189,13 @@ class LLMClient:
             "top_p": s["top_p"],
             "max_tokens": s["max_tokens"],
         }
-        if s.get("top_k"):
-            payload["top_k"] = s["top_k"]
-        if s.get("min_p"):
-            payload["min_p"] = s["min_p"]
-        if s.get("repeat_penalty"):
-            payload["repeat_penalty"] = s["repeat_penalty"]
+        if not self._provider():  # online services may refuse the llama.cpp-only knobs
+            if s.get("top_k"):
+                payload["top_k"] = s["top_k"]
+            if s.get("min_p"):
+                payload["min_p"] = s["min_p"]
+            if s.get("repeat_penalty"):
+                payload["repeat_penalty"] = s["repeat_penalty"]
         story = bool(overrides.pop("story", False))
         if overrides.pop("progress", False) and self._builtin():
             payload["return_progress"] = True  # how far the engine is in reading the prompt

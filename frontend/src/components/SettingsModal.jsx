@@ -6,6 +6,11 @@ import EnginePanel from "./EnginePanel.jsx";
 import { api } from "../api.js";
 import { UI_LANGUAGES, setUiLanguage } from "../i18n/index.js";
 
+const ONLINE = { // online services: the settings that hold their key and chat model
+  groq: { label: "Groq", key: "groq_api_key", model: "groq_model", site: "console.groq.com" },
+  openrouter: { label: "OpenRouter", key: "openrouter_api_key", model: "openrouter_model", site: "openrouter.ai/keys" },
+};
+
 function Row({ label, help, hint, children }) {
   return (
     <div className="set-row">
@@ -72,10 +77,30 @@ export default function SettingsModal({ onClose, onSaved, onTour }) {
       <Row label="AI engine" help="ai_engine">
         <select className="field" value={s.ai_engine} onChange={(e) => set("ai_engine", e.target.value)}>
           <option value="builtin">Built-in (on this PC)</option>
-          <option value="lmstudio">Another server (advanced: an online service with your API key)</option>
+          <option value="groq">Groq (online, free tier)</option>
+          <option value="openrouter">OpenRouter (online)</option>
+          <option value="lmstudio">Another server (advanced: LM Studio or any OpenAI-style address)</option>
         </select>
       </Row>
-      {s.ai_engine === "builtin" ? <EnginePanel s={s} set={set} Row={Row} /> : (<>
+      {ONLINE[s.ai_engine] && (<>
+      <div className="muted tiny">Your story, cards and messages are sent over the internet to {ONLINE[s.ai_engine].label}. Nothing is sent until you pick it here and save.</div>
+      <Row label={`${ONLINE[s.ai_engine].label} API key`} help="provider_key" hint={`Create one at ${ONLINE[s.ai_engine].site}. It stays on this PC.`}>
+        <SecretField value={s[ONLINE[s.ai_engine].key] ?? ""} onChange={(v) => set(ONLINE[s.ai_engine].key, v)} />
+        <button className="btn small" onClick={async () => {
+          setError("");
+          try { await api.saveSettings({ ai_engine: s.ai_engine, [ONLINE[s.ai_engine].key]: s[ONLINE[s.ai_engine].key] ?? "" }); await loadModels(); }
+          catch (e) { setError(e.message); }
+        }}>Save key and load models</button>
+      </Row>
+      <Row label="Chat model" help="provider_model" hint="Pick a model after loading the list. On OpenRouter, names ending in :free cost nothing.">
+        <select className="field" value={s[ONLINE[s.ai_engine].model] || ""} onChange={(e) => set(ONLINE[s.ai_engine].model, e.target.value)}>
+          <option value="">(pick a model)</option>
+          {modelOptions(s[ONLINE[s.ai_engine].model]).map((m) => <option key={m} value={m}>{m}</option>)}
+        </select>
+      </Row>
+      <div className="muted tiny">Memory search uses keywords only with this service (it offers no embedding model).</div>
+      </>)}
+      {s.ai_engine === "builtin" ? <EnginePanel s={s} set={set} Row={Row} /> : ONLINE[s.ai_engine] ? null : (<>
       <Row label="Server address" help="llm_base_url" hint="An OpenAI-compatible address, e.g. https://openrouter.ai/api/v1">
         <input className="field" value={s.llm_base_url} onChange={(e) => set("llm_base_url", e.target.value)} />
       </Row>
