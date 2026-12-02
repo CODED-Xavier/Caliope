@@ -196,7 +196,8 @@ class CardGameTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Gold eyes, red hair", last)              # triggered lore, per-turn notes
         self.assertNotIn("Gold eyes", system)                   # lorebook-only characters stay out of the fixed part
         self.assertIn("-100 to +100", system)
-        self.assertIn("[[show: Name | Mood]]", system)
+        self.assertNotIn("[[show: Name | Mood]]", system)       # the app shows the pictures itself: no format lesson
+        self.assertIn("Never write image links or URLs", system)
         self.assertIn("Status (kept by the app; do not write it)", last)
         self.assertIn("Never write the INFO status block", system)
         self.assertIn("Dan is a new student", system)           # {{user}} replaced

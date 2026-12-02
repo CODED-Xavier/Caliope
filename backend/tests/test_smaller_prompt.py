@@ -70,7 +70,7 @@ class TheStoryKeepsRoom(unittest.TestCase):
 
     def test_extras_give_way_when_the_story_would_vanish(self):
         text, debug = build(self.LORE, history=self.story(6), window=4096, memories=self.MEMORIES,
-                            world="The land is old and wide. " * 140)
+                            world="The land is old and wide. " * 145)
         self.assertIn("LORE0", text)
         self.assertNotIn("LORE1", text)
         self.assertNotIn("MEMORY5", text)

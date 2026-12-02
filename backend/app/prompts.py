@@ -108,7 +108,6 @@ CAL_TIME_RULE = ("Mention the time of day and the weather when they matter or ch
                  "time in the GM notes.")
 
 CORE_RULES = """## Rules you always follow
-- Never write the player's actions, words, thoughts or decisions. Describe the world and NPC reactions, then stop and hand control back.
 - Keep every NPC consistent with their personality, speech style and current relationship with the player.
 - Stay consistent with the game state, the summary and the memories below. Do not contradict established facts.
 - Keep replies focused: usually 1-4 paragraphs. Match the pace the player wants.
@@ -764,7 +763,11 @@ class PromptBuilder:
         elif info.get("status_every"):
             rules.append("Only write the INFO status block when the GM notes ask for it.")
         pics = portrait_instructions(npcs, scenario.get("mode", "gm_world"))
-        if pics:
+        if pics and scenario.get("mode", "gm_world") != "character":
+            # the app picks who is shown and the mood by itself (portraits.auto_portraits): the format lesson
+            # (~180 tokens of the stable part) is not sent; a tag the model writes anyway is still read
+            rules.append("Never write image links or URLs: the app shows the character pictures itself.")
+        elif pics:  # one-to-one chat: the reply's first line is the mood
             rules.append("Use the portrait format below instead of any image-link format the card describes.")
             sec["portraits"] = pics
         if rules:
