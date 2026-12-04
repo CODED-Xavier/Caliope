@@ -133,9 +133,15 @@ _WHOLE_NOTES = re.compile(r"\[{1,2}GM notes\b.*?\[End of GM notes\]{1,2}", re.I 
 _NOTES_ON = re.compile(r"(?:\[{1,2}|\*\*)\s*(?:End of )?GM notes\b.*", re.I | re.S)
 
 
+# the same notes written as tags: the block goes, and an unclosed one takes the rest
+_TAGGED_NOTES = re.compile(r"<\s*GM[ _-]?notes?\b[^>\n]*>(?:.*?<\s*/\s*GM[ _-]?notes?\s*>|.*)|<\s*/\s*GM[ _-]?notes?\s*>",
+                           re.I | re.S)
+
+
 def cut_notes(reply: str) -> str:
     """A reply without the app's notes: a copied block is taken out, and from an unclosed marker on, all is cut."""
-    text = _NOTES_ON.sub("", _WHOLE_NOTES.sub("", reply or ""))
+    text = _NOTES_ON.sub("", _WHOLE_NOTES.sub("", _TAGGED_NOTES.sub("", reply or "")))
+    text = re.sub(r"\n{3,}", "\n\n", text)
     return re.sub(r"\n[ \t]*\[{1,2}[ \t]*$", "", text.rstrip()).strip()
 
 
@@ -164,6 +170,26 @@ def cut_takeover(reply: str, player: str) -> str:
     return reply
 
 
+_YOU_SAID = re.compile(r"[,.!?…—-][\"”]\s*,?\s*you\s+(?:say|said|ask|asked|reply|replied|answer|answered)\b", re.I)
+
+
+def cut_you_said(reply: str) -> str:
+    """Drop the paragraphs where a second-person narrator puts words in the player's mouth ("…," you said)."""
+    parts = re.split(r"\n\s*\n", reply)
+    kept = [p for p in parts if not _YOU_SAID.search(p)]
+    if len(kept) == len(parts):
+        return reply
+    out = "\n\n".join(kept).strip()
+    return out if len(out) >= KEPT_AT_LEAST else reply
+
+
+def fix_doubled_initials(reply: str, names: list[str]) -> str:
+    """"Nnadia" is "Nadia": a slip of the model with the names it knows."""
+    for word in {w for n in names for w in (n or "").split() if len(w) > 3 and w[0].isupper()}:
+        reply = re.sub(rf"\b{word[0]}{word[0].lower()}+(?={re.escape(word[1:])}\b)", word[0], reply)
+    return reply
+
+
 def cut_player_speech(reply: str, player: str) -> str:
     """Drop the lines where the narrator speaks as the player ("Ilse: …", "Ilse says, “…”")."""
     player = (player or "").strip()
@@ -173,7 +199,7 @@ def cut_player_speech(reply: str, player: str) -> str:
     speaks = re.compile(rf"^[\s*_>]*(?:{who})\b[*_]*\s*(?:\([^)\n]*\)\s*)?[*_]*(?::|"
                         rf"\s+(?:says|said|replies|replied|answers|answered|asks|asked|diz|disse|responde|respondeu|pergunta)\b"
                         rf"[^\n]*[\"“«])", re.I)
-    reply = cut_takeover(reply, player)
+    reply = cut_takeover(cut_you_said(reply), player)
     kept = [line for line in reply.split("\n") if not speaks.match(line)]
     if len(kept) == len(reply.split("\n")):
         return reply

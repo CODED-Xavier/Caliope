@@ -19,7 +19,7 @@ from typing import AsyncIterator
 
 from .appearance import appearance_line, appearance_seed
 from .checks import find_checks
-from . import arsenal, canon, cardextras, cardstats, combat, fights, guard, levels, loot, npcfill, aedo_desk, reputation, resources, routes, runtime, sheetchat, systems
+from . import arsenal, canon, cardextras, cardstats, combat, fights, guard, levels, loot, npcfill, aedo_desk, pacing, reputation, resources, routes, runtime, sheetchat, systems
 from .places import NARRATED, destination, find_place, known, place_picture
 from .shop import find_offers, is_trade
 from . import statusbook
@@ -111,9 +111,27 @@ def trim_incomplete(text: str) -> str:
 HALF_TAG = re.compile(r"\[\[[^\]\n]*\]?$")  # "[[fig" left by a reply that was cut off
 
 
+def has_words(reply: str) -> bool:
+    """Something is left once the app's notes and a tag that was never closed are taken out."""
+    return bool(HALF_TAG.sub("", canon.cut_notes(reply).strip()).strip())
+
+
 def stop_words(player_name: str) -> list[str]:
     """Where the model must stop: it never writes the player's turn, nor copies the app's notes."""
     return [f"\n{player_name or 'Player'}:", "\nPlayer:", "\nUser:", "\n[GM notes", "\n[[GM notes"]
+
+
+def with_notes(messages: list[dict], notes: list[str]) -> list[dict]:
+    """The prompt with `notes` as the last of this turn's private notes (read last, so followed best)."""
+    out = list(messages)
+    for i in range(len(out) - 1, -1, -1):
+        text = out[i]["content"]
+        if "[End of GM notes]" in text:
+            head, tail = text.rsplit("[End of GM notes]", 1)
+            out[i] = {**out[i], "content": head + "\n".join(notes) + "\n[End of GM notes]" + tail}
+            return out
+    out[-1] = {**out[-1], "content": out[-1]["content"] + "\n\n[GM notes - private]\n" + "\n".join(notes)}
+    return out
 
 
 def with_latest_status(history: list[dict]) -> list[dict]:
@@ -132,6 +150,7 @@ CONTINUE_PROMPT = ("[Continue your last reply exactly where it stopped. Do not r
 
 
 KEPT_PREFIXES = 3  # games whose beginning stays saved on disk
+FOLD_DOWN_TO = 0.5  # of the story's room: folding deeper means rereading the prompt less often
 MIN_FOLD = 4       # messages folded into the summary at once when the story's room is what ran out
 
 
@@ -526,7 +545,8 @@ class ChatEngine:
 
     def _time_skip(self, conv_id: int, text: str):
         """(prepare, text) for '/wait …' or 'I sleep until morning' in a game with a calendar, else (None, text)."""
-        cal = self.repo.get(conv_id)["scenario"].get("calendar") or {}
+        scenario = self.repo.get(conv_id)["scenario"]
+        cal = scenario.get("calendar") or {}
         if not cal.get("enabled") or not cal.get("months"):
             if WAIT_COMMAND.match(text):
                 raise ValueError("This card has no calendar. Turn it on in the card editor (Calendar) to use /wait.")
@@ -556,6 +576,7 @@ class ChatEngine:
             back += resources.regenerate(st, "day", days)
             if back:
                 note += " Recovered: " + ", ".join(dict.fromkeys(back)) + "."
+            self._turn_fields(scenario, st, before=self._told_lately(conv_id))
             return st, note
 
         return prepare, ("" if WAIT_COMMAND.match(text) else text)
@@ -665,7 +686,8 @@ class ChatEngine:
                     joined = last["content"].rstrip() + ("\n\n" if added[:1].isupper() or added[:1] in "\"*[" else " ") + added
                     # cut from the whole reply: a Continue that is only your own line disappears too
                     joined = canon.cut_player_speech(canon.cut_notes(joined), player)
-                    text, extra, met = process_reply(joined, npcs)
+                    text, extra, met = process_reply(joined, npcs,
+                                                     by_speaker=self.repo.get(conv_id)["scenario"].get("mode") != "character")
                     for npc_id in met:
                         self.repo.update_npc(npc_id, met=True)
                     more: dict = {}
@@ -1162,7 +1184,7 @@ class ChatEngine:
         """What a reply goes through before it is saved, whether it finished or was stopped: the undo copy first,
         then who was met, the card's values, fight and technique tags, and what is shown under it."""
         snapshot = self.repo.capture_snapshot(conv_id)  # before anything below changes the game
-        reply, extra, met = process_reply(reply, npcs)
+        reply, extra, met = process_reply(reply, npcs, by_speaker=scenario.get("mode") != "character")
         for npc_id in met:
             self.repo.update_npc(npc_id, met=True)
         fight_rules = self._fight_rules(scenario)
@@ -1184,6 +1206,7 @@ class ChatEngine:
             if events:
                 skip |= counted_bars(fight_rules, st)
             skip |= {s["field"] for s in levels.growing(scenario, st, fight_rules)}  # these move by steps only
+            skip |= cardextras.code_fields(scenario)
             statusbook.harvest(st, tpl, extra.pop("status"), skip)
             cardstats.enforce(scenario, st)  # a zero the story only now wrote
             self.repo.save_state(conv_id, st)
@@ -1262,22 +1285,46 @@ class ChatEngine:
 
         player = state["player"].get("name") or ""
         stop = stop_words(player)
+        # what this message changes is decided now, so the story tells the same thing the sheet will say
+        decided, notes = ({}, []) if is_gm_message(user_msg["content"]) else cardextras.coming(
+            scenario, state, said, self._told_lately(conv_id))
+        if notes:
+            messages = with_notes(messages, notes)
 
         partial: list[str] = []
         completed = False
         error: str | None = None
         t_first: float | None = None
+        earlier = [m["content"] for m in history if m["role"] == "assistant"]
         try:
-            async with aclosing(self.llm.stream_chat(messages, stop=stop, max_tokens=reply_token_limit(settings), story=True,
-                                                     progress=True)) as pieces:
-                async for piece in pieces:
-                    if isinstance(piece, dict):  # still reading the prompt (how far it is), or waiting for a service's limit
-                        yield {"type": "wait" if "wait" in piece else "progress", **piece}
-                        continue
-                    if t_first is None:
-                        t_first = time.perf_counter()
-                    partial.append(piece)
-                    yield {"type": "token", "text": piece}
+            for attempt in (1, 2):
+                async with aclosing(self.llm.stream_chat(messages, stop=stop, max_tokens=reply_token_limit(settings),
+                                                         story=True, progress=True)) as pieces:
+                    async for piece in pieces:
+                        if isinstance(piece, dict):  # still reading the prompt (how far it is), or waiting for a service's limit
+                            yield {"type": "wait" if "wait" in piece else "progress", **piece}
+                            continue
+                        if t_first is None:
+                            t_first = time.perf_counter()
+                        partial.append(piece)
+                        yield {"type": "token", "text": piece}
+                        if "\n" in piece:  # app/pacing.py: a short message ends once somebody asks you something
+                            written = "".join(partial)
+                            end = pacing.asks_player(written, said, player)
+                            if end:
+                                partial[:] = [written[:end]]
+                                break
+                            if attempt == 1 and pacing.copying(written, earlier):
+                                break
+                written = "".join(partial)
+                stale = pacing.copying(written, earlier) or pacing.cut_copied(written, earlier)[1]
+                if attempt == 2 or (has_words(written) and not stale):
+                    break
+                log.warning("The reply %s: asking once more", "copied earlier ones" if stale else "had nothing in it")
+                partial.clear()
+                if stale:
+                    messages = [*messages[:-1], {**messages[-1], "content": messages[-1]["content"] + "\n\n" + pacing.AGAIN}]
+                yield {"type": "restart"}
             completed = True
         except LLMError as exc:
             error = str(exc)
@@ -1294,8 +1341,10 @@ class ChatEngine:
         t_end = time.perf_counter()
 
         # never speak for the player: a line the narrator wrote in their name is dropped (app/canon.py)
-        reply = canon.cut_player_speech(trim_incomplete(canon.cut_notes("".join(partial))), state["player"].get("name") or "")
-        if not reply:
+        reply = canon.cut_player_speech(trim_incomplete(canon.cut_notes("".join(partial))), player)
+        reply = pacing.cut_copied(pacing.cut_player_thoughts(reply, player), earlier)[0]
+        reply = canon.fix_doubled_initials(reply, [player, *(n["name"] for n in npcs)])
+        if not has_words(reply):
             yield {"type": "error", "message": "The model returned an empty reply. Try again or check the model."}
             return
 
@@ -1323,7 +1372,9 @@ class ChatEngine:
         moved = routes.advance(st, scenario.get("route"), (card.get("information") or {}).get("description") or "")  # next beat
         if ended:
             st["finished"] = True  # the card's ending happened: the chat offers the epilogue
-        if moved or ended:
+        turned = [] if is_gm_message(user_msg["content"]) else self._turn_fields(scenario, st, reply,
+                                                                                self._told_lately(conv_id), said, decided)
+        if moved or ended or turned:
             self.repo.save_state(conv_id, st)
         yield {"type": "assistant_message", "message": self.repo.get_message(assistant_msg["id"])}
 
@@ -1332,6 +1383,9 @@ class ChatEngine:
         place_before = user_msg["meta"]["moved_from"] if gone_to else self.repo.get_state(conv_id).get("location", "")
         if not is_gm_message(user_msg["content"]):  # time, appointments, place and mood: done by code
             moved_on = self._move_world(conv_id, scenario, user_msg["content"], reply, assistant_msg["id"], gone_to)
+            st = self.repo.get_state(conv_id)
+            if self._turn_fields(scenario, st, before=self._told_lately(conv_id)):  # the clock may have just passed a field's last day
+                self.repo.save_state(conv_id, st)
             now_here = self._scene_after(conv_id, user_msg["content"], reply)
             if now_here:
                 moved_on = {"changes": [], "npcs": self.repo.list_npcs(conv_id), **(moved_on or {}), "state": now_here}
@@ -1629,6 +1683,21 @@ class ChatEngine:
         if state.get("weather") and state.get("weather") != weather:
             changes.append(f"Weather: {state['weather']}")
         return changes
+
+    def _told_lately(self, conv_id: int) -> str:
+        """The story's last few replies."""
+        replies = [m["content"] for m in self.repo.list_messages(conv_id) if m["role"] == "assistant"]
+        return "\n".join(replies[-6:])
+
+    @staticmethod
+    def _turn_fields(scenario: dict, state: dict, reply: str = "", before: str = "", said: str = "",
+                     decided: dict | None = None) -> list[str]:
+        """The sheet fields the app changes by itself (cardextras.turn_fields), with what comes with them."""
+        changed = cardextras.turn_fields(scenario, state, reply, before, said, decided)
+        if changed:
+            cardstats.enforce(scenario, state)
+            log.info("Changed by the app: %s", "; ".join(changed))
+        return changed
 
     def _app_answer(self, conv_id: int, command: dict, typed: str):
         scenario, state = self.repo.get(conv_id)["scenario"], self.repo.get_state(conv_id)
@@ -1980,7 +2049,7 @@ class ChatEngine:
         if over_tokens:  # long replies or little room: fold until about a third of it is free again
             by_size, remaining = 0, total
             for r in rows:
-                if remaining <= limit * 0.65:
+                if remaining <= limit * FOLD_DOWN_TO:
                     break
                 remaining -= estimate_tokens(r["content"]) + 6
                 by_size += 1

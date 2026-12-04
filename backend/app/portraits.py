@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import re
 
+from . import canon
+
 MAX_PER_REPLY = 6
 
 
@@ -49,7 +51,7 @@ MOOD_WORDS = {
 FACE_WORDS = {
     6: r"blush\w*|flush\w*|fluster\w*|cora\w*|ruboriz\w*|embarrass\w*",
     5: r"sneer\w*|disgust\w*|scoff\w*|contempt\w*|furious|seeth\w*|nojo\w*|desprez\w*",
-    4: r"glar\w*|scowl\w*|snap\w*|snarl\w*|growl\w*|angr\w*|frown\w*|clench\w*|irrit\w*|irad\w*|carranc\w*",
+    4: r"glar\w*|scowl\w*|snap\w*|snarl\w*|growl\w*|roar\w*|angr\w*|frown\w*|clench\w*|irrit\w*|irad\w*|carranc\w*",
     3: r"tear\w*|sob\w*|cry\w*|cries|sad\w*|sigh\w*|trembl\w*|lágrim\w*|chor\w*|trist\w*|suspir\w*",
     2: r"smil\w*|smirk\w*|grin\w*|laugh\w*|beam\w*|chuckl\w*|giggl\w*|sorri\w*|ri\b|riu|risad\w*",
 }
@@ -212,6 +214,11 @@ def place_before_speech(text: str) -> str:
     return "\n\n".join(out)
 
 
+def without_tags(text: str) -> str:
+    """The story without the lines that only mark a picture."""
+    return re.sub(r"\n{3,}", "\n\n", re.sub(r"(?m)^\[\[show:[^\]\n]*\]\][ \t]*\r?(?:\n|$)", "", text or "")).strip()
+
+
 def portrait_instructions(npcs: list[dict], mode: str = "gm_world") -> str:
     """Prompt text that tells the model how to show portraits (only when some characters have pictures)."""
     names = [n["name"] for n in npcs if n.get("active", True) and n.get("portraits") and
@@ -292,13 +299,116 @@ def auto_portraits(story: str, npcs: list[dict], max_n: int = MAX_PER_REPLY) -> 
     return "".join(paras), shown
 
 
-def process_reply(text: str, npcs: list[dict]) -> tuple[str, dict, list[int]]:
+_SPOKEN = re.compile(r"\"[^\"]*\"|“[^”]*”|«[^»]*»")
+# a name right after one of these is somebody the sentence turns to, not who is talking
+_OBJECT = re.compile(r"\b(?:to|at|with|beside|toward|towards|of|over|from|on|for|by|behind|near|than|past|a|para|com|"
+                     r"ao|sobre|de|da|do)\s+$", re.I)
+_VOICE = r"(?!['’]s\s+(?!voice|tone|words|whisper|laugh|reply|answer|voz))"
+_PRONOUN = {" [she]": r"\b(?:she|ela)\b", " [he]": r"\b(?:he|ele)\b"}
+# somebody the text brings in without a name: "he" or "she" may now mean them
+_SOMEONE = r"\b(?:a|an|another|one of the|the other|um|uma|outro|outra)\s+(?:[\w-]+\s+){0,3}?(?:%s)\b"
+_UNNAMED = {" [she]": re.compile(_SOMEONE % "girl|woman|female|garota|moça|mulher", re.I),
+            " [he]": re.compile(_SOMEONE % "boy|man|male|garoto|rapaz|homem", re.I)}
+
+
+def _subjects(narration: str, forms: dict[str, list[str]]) -> list[tuple[int, str]]:
+    """(position, name) of the characters the narration is about, in reading order."""
+    found = []
+    for name, words in forms.items():
+        for word in words:
+            for m in re.finditer(rf"(?<!\w){re.escape(word)}(?!\w){_VOICE}", narration, re.I):
+                if not _OBJECT.search(narration[:m.start()]):
+                    found.append((m.start(), name))
+    return sorted(found)
+
+
+def _face_of(narration: str, name: str, forms: dict[str, list[str]]) -> str:
+    """The face told in the sentences that name `name` or only say he or she: another's smile is not theirs."""
+    others = [w for n, words in forms.items() if n != name for w in words]
+    mine = [s for s in re.split(r"(?<=[.!?…])\s+", narration)
+            if not any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", s, re.I) for w in others)
+            or any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", s, re.I) for w in forms.get(name, []))]
+    return face_from_text(" ".join(s.strip() for s in mine))
+
+
+def speaking_portraits(story: str, npcs: list[dict], max_n: int = MAX_PER_REPLY) -> tuple[str, dict[str, str]]:
+    """Put each portrait before the line of whoever the narration shows saying it, so the model's own marks only
+    count where the text does not tell (a small model often marks the wrong face)."""
+    from .scene import pronouns
+
+    by = {n["name"]: n for n in npcs}
+    forms = canon.name_forms(list(by))
+    paras = [p.strip() for p in re.split(r"\n\s*\n", story) if p.strip()]
+    out: list[str] = []
+    shown: dict[str, str] = {}
+    people: set[str] = set()
+    face: dict[str, str] = {}
+    last: dict[str, str] = {}  # pronoun -> the last character the narration was about
+    before, mien = "", ""     # who a paragraph without speech was about, just before this one, and their face
+    marked: tuple[str, str] | None = None  # the model's own mark waiting for its paragraph
+
+    def show(name: str, mood: str) -> None:
+        npc = by.get(name)
+        if not npc or not npc.get("portraits") or (name not in people and len(people) >= max_n):
+            return
+        if not mood and name in face:
+            return  # nothing says the face changed
+        label, url = pick_mood(npc["portraits"], mood)
+        if url and face.get(name) != label:
+            face[name] = label
+            people.add(name)
+            shown[f"{name}|{label}"] = url
+            out.append(f"[[show: {name} | {label}]]")
+
+    for p in paras:
+        tag = _SHOW.fullmatch(p)
+        if tag:
+            who = find_character(npcs, tag.group(1))
+            marked = (who["name"], tag.group(2) or "") if who else None
+            continue
+        narration = _SPOKEN.sub(" ", p)
+        subjects = _subjects(narration, forms)
+        speaks = bool(_QUOTE.search(p))
+        for gender, someone in _UNNAMED.items():
+            if someone.search(narration):
+                last.pop(gender, None)
+                before = ""
+        who = ""
+        if speaks:
+            if subjects:
+                who = subjects[0][1]
+            else:
+                told = [(m.start(), g) for g, pat in _PRONOUN.items() if (m := re.search(pat, narration, re.I))]
+                who = last.get(min(told)[1], "") if told else ""
+                if not who and not told and not narration.strip(" \t.,;:!?-—*"):
+                    who = before
+        if who:
+            mood = _face_of(narration, who, forms) or (mien if who == before else "") or (marked[1] if marked else "")
+            if _norm(mood) in ("standard", "neutral", "default", "normal"):
+                mood = ""
+            show(who, mood)
+        elif marked and (speaks or any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", narration, re.I)
+                                      for w in marked[0].split() if len(w) > 3)):
+            show(*marked)
+        marked = None
+        out.append(p)
+        for _, name in subjects:
+            last[pronouns(by[name])] = name
+        before = subjects[-1][1] if subjects and not speaks else ""
+        mien = _face_of(narration, before, forms) if before else ""
+    return place_before_speech("\n\n".join(out)), shown
+
+
+def process_reply(text: str, npcs: list[dict], by_speaker: bool = False) -> tuple[str, dict, list[int]]:
     """Finish a reply from the model: take out the INFO block, clean the portrait tags, and find the
-    characters the player meets for the first time. Returns (story text, meta to store, ids now met)."""
+    characters the player meets for the first time. Returns (story text, meta to store, ids now met).
+    `by_speaker`: the pictures follow who the text shows talking (speaking_portraits)."""
     from .status import split_status
 
     story, block = split_status(text)
     story, shown = resolve_portraits(story, npcs)
+    if by_speaker:
+        story, shown = speaking_portraits(story, npcs)
     if not shown:  # the model forgot the tags: the characters who speak or act get their picture anyway
         story, shown = auto_portraits(story, npcs)
     meta: dict = {}

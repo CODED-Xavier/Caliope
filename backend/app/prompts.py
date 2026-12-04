@@ -12,7 +12,7 @@ from .fights import EVENTS as EXP_EVENTS
 from .fights import FIGHTING
 from .loot import RULES as LOOT_RULES
 from .jukebox import MOODS
-from .portraits import portrait_instructions
+from .portraits import portrait_instructions, without_tags
 from .status import split_template
 from .util import estimate_tokens, render_macros, truncate
 from .writing import RULES as WRITING_RULES
@@ -416,6 +416,9 @@ class PromptBuilder:
               fight_rules: dict | None = None, fight_now: str = "",
               present: list[dict] | None = None) -> tuple[list[dict], dict]:
         """Return (messages, debug_info). History items need id, role, content and meta."""
+        if scenario.get("mode", "gm_world") != "character":
+            # the app places the pictures itself: marks left in the story would only be copied, and cost tokens
+            history = [{**h, "content": without_tags(h["content"])} if h["role"] == "assistant" else h for h in history]
         ctx = int(settings["context_window"])
         reserve = reply_token_limit(settings) + 150
         mode = scenario.get("mode", "gm_world")
@@ -653,6 +656,9 @@ class PromptBuilder:
         last_user = next((m["content"] for m in reversed(kept) if m["role"] == "user"), "")
         volatile = (volatile + "\n\n" if volatile else "") + closing_rules(player_name or "the player's character", language,
                                                                           app_turn=app_wrote(last_user))
+        who = director.player_line(state, player_name)
+        if who:
+            volatile += "\n" + who
 
         # Attach the volatile notes to the newest player message (so older turns keep their exact text).
         if volatile:

@@ -274,6 +274,7 @@ So that code does what is countable and the AI only interprets, a card file may 
 - `[if FIELD: word] … [else] … [end]` (also `[if FIELD: >=60]`) in lorebook entries and card instructions: the app sends only what applies to the sheet now.
 - A command with `answer` instead of `prompt`: the app replies by itself, without the AI (`{sheet}`, `{levels}`, `{relationships}`, `{date}`, `{commands}`).
 - `field_rules`: a sheet field that changes once (`start`): the AI is asked about it only while it has not changed and one of the `cues` appears; `min` sets floors for other values once it has.
+  With `turns` (`to`, `day`, `words`, `player`, `near`, `else`, `note`) the app changes the field itself: on that story day when the reply tells it (`words`) or your message does it (`player`, never as a wish, a refusal, a question or speech), and in any case once the day is over. When your message does it, the new value is chosen **before** the reply is written and the AI is told it (`note`, with `{value}`, `{field}`, `{player}`), so the story and the sheet agree.
 - `features.dice: false`: the Aedo is not told to ask for dice rolls.
 - With the calendar on, `[if date: Monday]` or `[if date: morning]` works too (a weekly timetable). `field_rules` and `features.dice` are only in the card file.
 
@@ -349,8 +350,10 @@ The Muse and your games share the model, so one waits for the other.
 
 ### Character pictures and moods
 People tab or card editor → *🖼 Pictures and moods*: a main picture plus Standard, Happy, Sad, Angry, Disgusted, Blushing, and up to 12 moods of your own. Each comes from your PC (⬆) or a link (🔗).
-- The Aedo narrates first, then shows the character's picture **right before they speak**. When their mood changes later in the reply, the picture appears again with the new mood. (The app moves a misplaced picture to just before the character's line.)
-- If the Aedo forgets to say the mood, the app reads the next lines: *she smiles* shows Happy, *he glares* shows Angry, *she blushes* shows Blushing.
+- The character's picture appears **right before they speak**, and again when their mood changes.
+- **The app chooses the picture**, by who the text shows talking (a name next to the line, *he* or *she* for the last one told about, or whoever was just described). The AI's own picture marks only count where the text does not tell, and are not sent back to it. In a one-to-one character chat the AI still picks the mood.
+- The mood comes from the narration: *she smiles* shows Happy, *he glares* shows Angry, *she blushes* shows Blushing.
+- When your character's sheet says whether they are a woman or a man (a *Gender* field, or the description), each turn reminds the AI how others should speak of them.
 - Pictures added to a character in the **card editor** also reach the games already started with that card (unless you changed that character's pictures inside the game).
 - **Click any picture in the story** to see it big (Esc closes).
 - **Your own picture**: click the circle beside your name on the Sheet.
@@ -537,6 +540,7 @@ Run **`build-exe.bat`** (after Play.bat ran once). It builds the folder `Caliope
 | Fast game opening | Saves what the engine read of a game to disk; opening it takes seconds |
 | Context window | How much text the model reads at once; must match the model (8192) |
 | Reply length | Short, medium or long replies |
+| Repeated phrase penalty (DRY) | Built-in engine only; off by default |
 | Rounds kept word for word | How many recent exchanges stay complete |
 | Track the sheet automatically | The tracker after each reply (turn off for speed) |
 | Skip tracking on quiet turns | Faster talk scenes |
@@ -548,6 +552,8 @@ Run **`build-exe.bat`** (after Play.bat ran once). It builds the folder `Caliope
 | Backups | Daily copy, days to keep |
 | Open in its own window | App window or a normal browser tab |
 | Interface language | English or Português (Brasil) for menus, buttons and help, and for the app's own lines in the chat: ✨ uses, dice, rests and the update lines under replies. Changes at once. The story's language is set apart (*Language of the story*); in a Portuguese story the tracker also writes its reasons and notes in Portuguese. Your own messages and the Aedo's story are never changed |
+
+Without any setting, the app also stops a reply to a short message once somebody asks you something, cuts sentences that decide or think for your character, asks again when a reply comes back empty, cuts paragraphs copied from its last replies (asking again when little is new), and marks who is in the scene as he or she when the card makes it clear.
 
 Every setting has a **?** with a short explanation.
 

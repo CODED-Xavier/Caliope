@@ -244,6 +244,7 @@ export default function SettingsModal({ onClose, onSaved, onTour }) {
           <Row label="top_k" help="top_k">{numBox("top_k", int)}</Row>
           <Row label="min_p" help="min_p">{numBox("min_p")}</Row>
           <Row label="Repeat penalty" help="repeat_penalty">{numBox("repeat_penalty")}</Row>
+          <Row label="Repeated phrase penalty (DRY)" help="dry_multiplier">{numBox("dry_multiplier")}</Row>
         </div>
       )}
       {health?.version && <div className="muted tiny">{`Calíope ${health.version}`}</div>}

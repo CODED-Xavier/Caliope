@@ -193,6 +193,9 @@ async def translate_card(svc, card_id: int, lang: str = "pt-BR") -> None:
                 return
             if item.get("cues"):
                 item["cues"] = await translate_keys(svc.llm, item["cues"], lang)
+            for key in ("words", "player", "near"):
+                if (item.get("turns") or {}).get(key):
+                    item["turns"][key] = await translate_keys(svc.llm, item["turns"][key], lang)
         suffix = " (Português)" if lang == "pt-BR" else " (English)"
         new = svc.scenarios.create({**data, "name": (card["name"] + suffix)[:100], "language": lang})
         job.update(status="done", new_id=new["id"], done=job["total"])

@@ -105,8 +105,11 @@ def new_game(s: Services, card: str, args) -> int:
     for pair in getattr(args, "feature", []):  # a card option for this run only (the saved card is not touched)
         key, value = pair.split("=", 1)
         data["features"] = {**(data.get("features") or {}), key: json.loads(value)}
-    conv = s.conversations.create(sc, player_name=args.name, setup="app",
-                                  card_status={"Affiliation": args.affiliation, "Tier": "Adept"})
+    status = {"Affiliation": args.affiliation, "Tier": "Adept"}
+    if getattr(args, "status", []):  # the card's own sheet fields for this run (replaces the defaults above)
+        status = dict(pair.split("=", 1) for pair in args.status)
+    conv = s.conversations.create(sc, player_name=args.name, setup="app", card_status=status,
+                                  player={"description": args.about} if getattr(args, "about", "") else None)
     return conv["id"]
 
 
@@ -378,6 +381,7 @@ def main() -> None:
     p.add_argument("--turns", type=int, default=6)
     p.add_argument("--foe", default="", help="fight: the character to attack")
     p.add_argument("--name", default="Ilse")
+    p.add_argument("--about", default="", help="the player's character description")
     p.add_argument("--affiliation", default="Magic Department")
     p.add_argument("--reply", default="short")
     p.add_argument("--server", default="", help="extra llama-server options, e.g. '-fa on'")
@@ -385,6 +389,8 @@ def main() -> None:
     p.add_argument("--slots", type=int, default=runtime.SLOTS)
     p.add_argument("--set", action="append", default=[], help="setting=json, e.g. temperature=0.6")
     p.add_argument("--feature", action="append", default=[], help="card feature=json laid over the card, e.g. rules_in_play=\"off\"")
+    p.add_argument("--status", action="append", default=[], help="a sheet field of the card's status block, e.g. \"Strength (STR)=15\" (replaces the default Affiliation and Tier)")
+    p.add_argument("--seed", type=int, default=None, help="fix the random draws (looks of new characters) so two runs can be compared")
     p.add_argument("--moves-file", default="", help="turns: a text file with one player move per line ({name} = the player)")
     p.add_argument("--relations", default="", help="file in card/ used as the card's ties table")
     p.add_argument("--scenes", default="", help="file in card/ used as the default start's scenes")
@@ -392,6 +398,9 @@ def main() -> None:
     p.add_argument("--out", default="", help="write the full result (JSON) here")
     sys.stdout.reconfigure(encoding="utf-8")
     args = p.parse_args()
+    if args.seed is not None:
+        import random
+        random.seed(args.seed)
     asyncio.run(bench(args) if args.mode == "bench" else run(args))
 
 

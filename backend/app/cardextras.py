@@ -14,6 +14,7 @@ import re
 
 from .routes import branch, starts_of
 from .util import as_int, truncate
+from .worldtime import day_number
 
 RARITIES = ("N", "R", "SR", "SSR")
 MOST_COMMANDS = 20
@@ -156,15 +157,68 @@ def for_sheet(card: dict, state: dict, npcs: list[dict] = ()) -> dict:
 
 
 # ------------------------------------------------------------------ fields that change once
+def _turns(raw) -> dict:
+    """{"to", "day", "words": [...], "player": [...], "near": [...], "else", "note"}: the app itself changes the field,
+    on that story day or after it. "player": things the player's own message does that bring it on; the new value is
+    then decided before the reply is written and "note" ({value}, {field}, {player}) tells the model. "to" may list
+    values ("Red|Blue"): the one told next to one of the "near" words is taken, else one of "else" (default: any of
+    them) by the game's own seed."""
+    if not isinstance(raw, dict) or not str(raw.get("to") or "").strip() or as_int(raw.get("day")) < 1:
+        return {}
+    return {"to": _text(raw["to"], 200), "day": as_int(raw["day"]), "words": _cues(raw.get("words")),
+            "player": _cues(raw.get("player")), "near": _cues(raw.get("near")), "else": _text(raw.get("else"), 200),
+            **({"note": _text(raw["note"], 400)} if str(raw.get("note") or "").strip() else {})}
+
+
+# a sentence with one of these only talks about doing it: refused, wished, planned or asked
+_NOT_DONE = re.compile(r"n['’]t\b|\?|(?<!\w)(?:not|never|no|want|wants|wanna|would|will|could|should|can|may|might|if|"
+                       r"before|almost|try|tries|about to|going to|refuse|without|"
+                       r"não|nao|nunca|quero|queria|vou|iria|posso|poderia|se|antes|quase|tento|sem)(?!\w)|['’]ll\b")
+_SPOKEN = re.compile(r"\"[^\"]*\"|“[^”]*”|«[^»]*»")
+
+
+def _did(turns: dict, said: str) -> bool:
+    """The player's message does it: outside quotes, one sentence with one of the "player" phrases (and one of the
+    "near" words, when the card lists any) that nothing in it takes back."""
+    for sentence in re.split(r"(?<=[.!?…])\s+|\n+", _SPOKEN.sub(" ", (said or "").lower())):
+        if _said(turns["player"], sentence) and (not turns["near"] or _said(turns["near"], sentence)) \
+                and not _NOT_DONE.search(sentence):
+            return True
+    return False
+
+
+def _value(turns: dict, texts: list[str], seed: int) -> str:
+    """The new value: "to" itself, or the one of its "a|b|c" the first of `texts` to tell one does."""
+    options = [x.strip() for x in turns["to"].split("|") if x.strip()]
+    if len(options) == 1:
+        return options[0]
+    near = "|".join(re.escape(w) for w in turns["near"])
+    gap = r"(?:[\s-]+[\w'-]+){0,2}?[\s-]+"  # at most two words between the value and the thing it describes
+    for text in texts:
+        told = {}
+        for option in options:
+            o = re.escape(option.lower())
+            pattern = rf"(?<!\w){o}{gap}(?:{near})|(?<!\w)(?:{near})\w*{gap}{o}(?!\w)" if near else rf"(?<!\w){o}(?!\w)"
+            told[option] = len(re.findall(pattern, text))
+        best = max(options, key=told.get)
+        if told[best]:
+            return best
+    spare = [x.strip() for x in turns["else"].split("|") if x.strip()] or options
+    return spare[seed % len(spare)]
+
+
 def normalize_field_rules(raw) -> list[dict]:
-    """{"field", "start", "cues": [...], "min": {other field: number}}: a field that leaves `start` once."""
+    """{"field", "start", "cues": [...], "min": {other field: number}, "turns": {...}}: a field that leaves `start`
+    once. With "turns" only the app changes it (turn_fields), never the model."""
     out = []
     for r in raw if isinstance(raw, list) else []:
         if not isinstance(r, dict) or not str(r.get("field") or "").strip() or not str(r.get("start") or "").strip():
             continue
         least = r.get("min") if isinstance(r.get("min"), dict) else {}
+        turns = _turns(r.get("turns"))
         out.append({"field": _text(r["field"], 60), "start": _text(r["start"], 60), "cues": _cues(r.get("cues")),
-                    "min": {_text(k, 60): as_int(v) for k, v in list(least.items())[:12]}})
+                    "min": {_text(k, 60): as_int(v) for k, v in list(least.items())[:12]},
+                    **({"turns": turns} if turns else {})})
         if len(out) == 8:
             break
     return out
@@ -189,12 +243,68 @@ def floors(scenario: dict, state: dict) -> None:
                 sheet[name] = str(least)
 
 
+def _said(words: list[str], text: str) -> bool:
+    return any(re.search(rf"(?<!\w){re.escape(w)}", text) for w in words)
+
+
+def code_fields(scenario: dict) -> set[str]:
+    """Fields only the app may change."""
+    return {r["field"] for r in normalize_field_rules(scenario.get("field_rules")) if r.get("turns")}
+
+
+def _waiting(scenario: dict, state: dict):
+    """The rules whose field the app has still to change, each with its sheet."""
+    sheet = state.get("card_status") or {}
+    for rule in normalize_field_rules(scenario.get("field_rules")):
+        if rule.get("turns") and rule["field"] in sheet and not settled(rule, sheet):
+            yield rule, sheet
+
+
+def _seed(state: dict) -> int:
+    return int((state.get("clock") or {}).get("seed", 0))
+
+
+def coming(scenario: dict, state: dict, said: str, before: str = "") -> tuple[dict[str, str], list[str]]:
+    """What the player's message is about to change, decided before the reply is written so the story can tell it:
+    ({field: new value}, the notes for the model)."""
+    values, notes = {}, []
+    for rule, _sheet in _waiting(scenario, state):
+        turns = rule["turns"]
+        if day_number(scenario, state) != turns["day"] or not _did(turns, said):
+            continue
+        value = values[rule["field"]] = _value(turns, [said.lower(), before.lower()], _seed(state))
+        note = turns.get("note") or "In this reply {field} becomes {value}: tell it happening and say it plainly."
+        for key, new in (("{value}", value), ("{field}", rule["field"]),
+                         ("{player}", str((state.get("player") or {}).get("name") or "the player"))):
+            note = note.replace(key, new)
+        notes.append(note)
+    return values, notes
+
+
+def turn_fields(scenario: dict, state: dict, reply: str = "", before: str = "", said: str = "",
+                decided: dict | None = None) -> list[str]:
+    """Change the fields whose moment has come: on their story day once the reply tells it (one of the words) or the
+    player's message (`said`) does it, and in any case once that day is over. One way only. `before`: earlier replies,
+    where the new value may have been told when this reply does not tell it. `decided`: values `coming` already gave
+    the model. Returns what changed."""
+    changed = []
+    for rule, sheet in list(_waiting(scenario, state)):
+        turns, field = rule["turns"], rule["field"]
+        day = day_number(scenario, state)
+        text = (reply or "").lower()
+        if (decided and field in decided) or day > turns["day"] or (
+                day == turns["day"] and (_said(turns["words"], text) or _did(turns, said))):
+            sheet[field] = (decided or {}).get(field) or _value(turns, [text, said.lower(), before.lower()], _seed(state))
+            changed.append(f"{field}: {sheet[field]}")
+    return changed
+
+
 def not_asked(scenario: dict, state: dict, exchanges: list[tuple[str, str]]) -> set[str]:
     """Fields with a rule that the second call must not be asked about now: already changed, or no word of it."""
     text = "\n".join(f"{u}\n{r}" for u, r in exchanges).lower()
     sheet = state.get("card_status") or {}
     return {r["field"] for r in normalize_field_rules(scenario.get("field_rules"))
-            if settled(r, sheet) or (r["cues"] and not any(re.search(rf"(?<!\w){re.escape(c)}", text) for c in r["cues"]))}
+            if r.get("turns") or settled(r, sheet) or (r["cues"] and not _said(r["cues"], text))}
 
 
 # ------------------------------------------------------------------ the start's own values

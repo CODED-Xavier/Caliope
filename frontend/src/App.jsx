@@ -240,6 +240,11 @@ export default function App() {
         bufferRef.current += ev.text;
         if (!rafRef.current) rafRef.current = requestAnimationFrame(flushTokens);
         break;
+      case "restart": // the app is asking for the reply again: what was streamed is thrown away
+        if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = 0; }
+        bufferRef.current = "";
+        setStream((s) => (s ? { ...s, text: "" } : s));
+        break;
       case "assistant_message":
         lastReplyRef.current = ev.message.id;
         if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = 0; }

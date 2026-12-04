@@ -2,6 +2,7 @@
 import asyncio
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 from app import backups, canon, cardextras, cardpics, cardstats, levels, statusbook
@@ -155,6 +156,78 @@ class CodeNotModel(unittest.TestCase):
         self.assertEqual(cardextras.not_asked(card, state, [("I wait.", "A mark glows.")]), {"Dragon"})
 
 
+class TurnedByTheApp(unittest.TestCase):
+    CARD = {**CodeNotModel.CARD, "calendar": {"enabled": True, "preset": "earth"},
+            "field_rules": [{"field": "Dragon", "start": "Unbonded", "min": {"Magic": 30},
+                             "turns": {"to": "Bonded", "day": 3, "words": ["now bonded"]}}]}
+
+    def setUp(self):
+        self.llm = FakeLLM()
+        self.s = make_services(self.llm)
+        self.card = self.s.scenarios.create(dict(self.CARD))
+        self.conv = self.s.conversations.create(self.card, player_name="Ada", setup="app",
+                                                card_status={"Dragon": "Unbonded", "Magic": "5"})["id"]
+
+    def sheet(self):
+        return self.s.conversations.get_state(self.conv)["card_status"]
+
+    def say(self, text, reply):
+        self.llm.reply = reply
+        play(self.s, self.conv, text)
+
+    def test_only_on_its_day_and_only_when_told(self):
+        self.say("I wait.", "You are now bonded, says a drunk.")
+        self.assertEqual(self.sheet()["Dragon"], "Unbonded")  # day 1: the words are not enough
+        self.say("/wait 2 days", "The arena opens.")
+        self.assertEqual(self.sheet()["Dragon"], "Unbonded")  # day 3, still untold
+        self.say("I reach out.", "The unbonded watch. You are now bonded.")
+        self.assertEqual((self.sheet()["Dragon"], self.sheet()["Magic"]), ("Bonded", "30"))
+
+    def test_forced_once_the_day_is_over_and_never_asked_of_the_model(self):
+        card, state = self.s.conversations.get(self.conv)["scenario"], self.s.conversations.get_state(self.conv)
+        self.assertEqual(cardextras.not_asked(card, state, [("I wait.", "now bonded")]), {"Dragon"})
+        self.say("/wait 3 days", "Time passes.")
+        self.assertEqual((self.sheet()["Dragon"], self.sheet()["Magic"]), ("Bonded", "30"))
+
+
+class TurnedByThePlayer(unittest.TestCase):
+    CARD = {**TurnedByTheApp.CARD,
+            "field_rules": [{"field": "Dragon", "start": "Unbonded",
+                             "turns": {"to": "Red|Gold", "day": 3, "words": ["now bonded"], "near": ["scale", "dragon"],
+                                       "player": ["i touch", "i place my hand on"], "else": "Red"}}]}
+
+    def does(self, said, reply="It waits.", day=3):
+        card = dict(self.CARD)
+        turns = cardextras.normalize_field_rules(card["field_rules"])[0]["turns"]
+        state = {"card_status": {"Dragon": "Unbonded"}, "clock": {"seed": 0}}
+        with unittest.mock.patch.object(cardextras, "day_number", return_value=day):
+            cardextras.turn_fields(card, state, reply, said=said)
+        self.assertEqual(turns["player"], ["i touch", "i place my hand on"])
+        return state["card_status"]["Dragon"]
+
+    def test_what_the_player_does_on_the_day(self):
+        self.assertEqual(self.does("I touch the dragon's warm scales.", "Her gold scales burn."), "Gold")
+        self.assertEqual(self.does('I place my hand on her scales. "Hello," I say.'), "Red")
+
+    def test_not_a_wish_a_no_a_question_a_speech_or_another_day(self):
+        for said in ("I will not touch the dragon. I touch nothing.", "I want to say that I touch the dragon.",
+                     "Before I touch the dragon, I breathe.", '"I touch the dragon," she mimics.',
+                     "What if I touch the dragon?", "I touch the crystal.", "Não, I touch the dragon never."):
+            self.assertEqual(self.does(said), "Unbonded", said)
+        self.assertEqual(self.does("I touch the dragon.", day=2), "Unbonded")
+
+
+class ValueToldByTheReply(unittest.TestCase):
+    TURNS = {"to": "Red|Blue|Gold", "near": ["scale", "dragon"], "else": "Red|Blue", "day": 1, "words": []}
+
+    def test_the_one_next_to_a_near_word_wins(self):
+        self.assertEqual(cardextras._value(self.TURNS, ["red banners fly. her gold scales shine."], 0), "Gold")
+        self.assertEqual(cardextras._value(self.TURNS, ["", "a dragon of deep blue lands."], 0), "Blue")
+
+    def test_otherwise_one_of_the_spare_ones(self):
+        self.assertEqual(cardextras._value(self.TURNS, ["gold coins."], 3), "Blue")
+
+
 class SecretsByRelationship(unittest.TestCase):
     CARD = {"lorebook": {"entries": [{"keys": ["odile"], "content": """Odile Vale keeps to herself.
 [if rel Odile: >=50]
@@ -247,6 +320,12 @@ class Takeover(unittest.TestCase):
         self.assertEqual(canon.cut_player_speech(taken, "Aren"), self.STORY)
         spoken = self.STORY + "\n\nAren nodded. \"Fine,\" Aren said."
         self.assertEqual(canon.cut_player_speech(spoken, "Aren"), self.STORY)
+
+    def test_second_person_narration_does_not_speak_for_the_player(self):
+        taken = self.STORY + "\n\n\"I'll make it,\" you said firmly.\n\nOttilie laughed."
+        self.assertEqual(canon.cut_player_speech(taken, "Aren"), self.STORY + "\n\nOttilie laughed.")
+        asked = self.STORY + "\n\n\"What do you say?\" she asked."
+        self.assertEqual(canon.cut_player_speech(asked, "Aren"), asked)
 
     def test_narration_about_the_player_stays(self):
         about = self.STORY + "\n\nAren's uniform trim caught the light.\n\nAren could see the ledge ahead."

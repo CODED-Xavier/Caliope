@@ -2,6 +2,7 @@
 import unittest
 
 from app.aedo_desk import without_ooc
+from app.config import DEFAULT_SETTINGS
 from app.llm import LLMClient
 from app.runtime import build_command
 from tests.test_core import FakeLLM, collect, make_services
@@ -48,6 +49,15 @@ class SlotTests(unittest.TestCase):
         cmd = build_command("llama-server", "m.gguf", 8192, 8091, "auto")
         self.assertEqual(cmd[cmd.index("-np") + 1], "2")
         self.assertEqual(cmd[cmd.index("-c") + 1], "16384")   # each slot keeps the whole context
+
+    def test_dry_goes_only_to_builtin_story_replies(self):
+        client = lambda **kw: LLMClient(lambda: {**DEFAULT_SETTINGS, **kw})
+        on = client(ai_engine="builtin", dry_multiplier=0.8)
+        self.assertEqual(on._payload([], "m", True, None, {"story": True})["dry_multiplier"], 0.8)
+        self.assertNotIn("dry_multiplier", on._payload([], "m", False, None, {}))
+        self.assertNotIn("dry_multiplier", client(ai_engine="builtin")._payload([], "m", True, None, {"story": True}))
+        self.assertNotIn("dry_multiplier",
+                         client(ai_engine="lmstudio", dry_multiplier=0.8)._payload([], "m", True, None, {"story": True}))
 
     def test_payload_picks_the_slot_only_for_the_builtin_engine(self):
         base = {"temperature": 0.8, "top_p": 0.9, "max_tokens": 500}

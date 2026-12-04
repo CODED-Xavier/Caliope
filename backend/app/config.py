@@ -21,7 +21,7 @@ else:
     APP_HOME = BASE_DIR.parent                              # the project folder
     SEED_DIR = Path(__file__).resolve().parent / "seed"
     FRONTEND_DIST = APP_HOME / "frontend" / "dist"
-APP_VERSION = "3.30.0"
+APP_VERSION = "3.31.0"
 DATA_DIR = BASE_DIR / "data"
 DB_PATH = DATA_DIR / "rpg.db"
 SKILLS_DIR = BASE_DIR / "skills"
@@ -38,6 +38,7 @@ DEFAULT_SETTINGS: dict = {
     "top_k": 40,
     "min_p": 0.05,
     "repeat_penalty": 1.08,
+    "dry_multiplier": 0.0,        # built-in engine, story replies only: punishes repeated phrases (0 = off, try 0.8)
     "max_tokens": 800,            # hard cap for one reply (the "Reply length" setting is usually lower)
     "reply_length": "medium",     # short | medium | long
     "window_builtin": 8192,       # the context window of each engine; "context_window" below is the one in use now
@@ -130,7 +131,7 @@ def embedding_key(settings: dict) -> str:
 
 
 # numbers outside these are pulled back in: a 0 or a negative one breaks the prompt or the model call
-LIMITS = {"temperature": (0, 2), "top_p": (0, 1), "top_k": (0, 1000), "min_p": (0, 1), "repeat_penalty": (0.5, 2),
+LIMITS = {"temperature": (0, 2), "top_p": (0, 1), "top_k": (0, 1000), "min_p": (0, 1), "repeat_penalty": (0.5, 2), "dry_multiplier": (0, 2),
           "max_tokens": (64, 4096), "context_window": (1024, 131072), "window_builtin": (1024, 131072),
           "window_groq": (1024, 131072), "window_openrouter": (1024, 131072), "window_lmstudio": (1024, 131072), "relationship_max_step": (0, 100),
           "recent_rounds": (1, 100), "fold_block_rounds": (1, 50), "pinned_memory_limit": (0, 20000),

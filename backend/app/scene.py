@@ -385,6 +385,41 @@ def apply_schedule(present: dict, due: list[str], at: list[str]) -> dict:
 LOOKS_CHARS = 170
 
 
+_SHE = re.compile(r"(?<!\w)(?:she|her|hers|woman|girl|female|ela|dela|mulher)(?!\w)", re.I)
+_HE = re.compile(r"(?<!\w)(?:he|him|his|man|boy|male|ele|dele|homem)(?!\w)", re.I)
+
+
+def pronouns(npc: dict) -> str:
+    """" [she]" or " [he]" when what the card says about them clearly points one way: a small model drifts."""
+    about = " ".join(str(x) for x in (npc.get("description"), npc.get("personality"), npc.get("speech_style"),
+                                      (npc.get("appearance") or {}).get("extra")) if x)
+    she, he = len(_SHE.findall(about)), len(_HE.findall(about))
+    if she and she >= 3 * he:
+        return " [she]"
+    if he and he >= 3 * she:
+        return " [he]"
+    return ""
+
+
+_WOMAN = re.compile(r"(?<!\w)(?:female|woman|girl|daughter|mulher|garota|menina|moça|filha|feminin[oa]|she/her|ela)(?!\w)", re.I)
+_MAN = re.compile(r"(?<!\w)(?:male|man|boy|son|homem|garoto|menino|rapaz|filho|masculino|he/him|ele)(?!\w)", re.I)
+_GENDER_FIELDS = ("gender", "sex", "pronouns", "gênero", "genero", "sexo", "pronomes")
+
+
+def player_line(state: dict, name: str) -> str:
+    """What to call the player's character when somebody talks about them, if their sheet says."""
+    player = state.get("player") or {}
+    sheet = {str(k).strip().lower(): str(v) for k, v in {**player, **(state.get("card_status") or {})}.items() if v}
+    told = " ".join(sheet[k] for k in _GENDER_FIELDS if k in sheet)
+    if not told:  # else what the character's own description calls them, when it only points one way
+        told = " ".join(str(player.get(k) or "") for k in ("description", "traits", "race", "class"))
+    woman, man = bool(_WOMAN.search(told)), bool(_MAN.search(told))
+    if woman == man:
+        return ""
+    kind, words = ("woman", "she and her") if woman else ("man", "he and him")
+    return f"- {name or 'The player character'} is a {kind}: whoever speaks of {name or 'them'} says {words}."
+
+
 def block(here: list[dict], rep_log: list[dict], lore: list[dict]) -> str:
     """"## In the scene": attitude by level, the last thing between you, and a short profile for those the model has
     not been told about (not in the fixed part, and no lorebook entry of theirs this turn)."""
@@ -395,7 +430,7 @@ def block(here: list[dict], rep_log: list[dict], lore: list[dict]) -> str:
     def entry(npc: dict, first: bool, profile: bool) -> str:
         value = int(npc.get("relationship") or 0)
         label, effect = reputation.level(value)
-        line = f"- {npc['name']}{' (answers now)' if first else ''}: {label}, {value:+d}: {effect}."
+        line = f"- {npc['name']}{pronouns(npc)}{' (answers now)' if first else ''}: {label}, {value:+d}: {effect}."
         last = next((e for e in reversed(rep_log or []) if str(e.get("npc", "")).lower() == npc["name"].lower()), None)
         if last:
             line += f" Last between you: {reputation.event_label(last.get('event', ''))}."

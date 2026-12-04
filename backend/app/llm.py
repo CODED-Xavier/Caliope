@@ -250,6 +250,10 @@ class LLMClient:
                 payload["min_p"] = s["min_p"]
             if s.get("repeat_penalty"):
                 payload["repeat_penalty"] = s["repeat_penalty"]
+        if self._builtin() and overrides.get("story") and s.get("dry_multiplier"):
+            # DRY punishes repeating a whole phrase from far back; never on helper calls, whose JSON repeats keys
+            payload.update(dry_multiplier=s["dry_multiplier"], dry_base=1.75, dry_allowed_length=4,
+                           dry_penalty_last_n=1024)
         story = bool(overrides.pop("story", False))
         if overrides.pop("progress", False) and self._builtin():
             payload["return_progress"] = True  # how far the engine is in reading the prompt
