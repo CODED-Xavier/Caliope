@@ -110,6 +110,14 @@ def _start_offset(cal: dict) -> int:
     return cal["start"]["hour"] * 60 + cal["start"]["minute"]
 
 
+def start_minutes(cal: dict, hour: int | None) -> int:
+    """The clock of a game whose start begins at its own hour: the next time the story reaches it, so an hour before
+    the calendar's starting one is the following day."""
+    if hour is None or hour == cal["start"]["hour"]:
+        return 0
+    return (hour * 60 - _start_offset(cal)) % day_minutes(cal)
+
+
 def absolute(cal: dict, clock: int) -> int:
     """Minutes since midnight of the starting day."""
     return _start_offset(cal) + int(clock)

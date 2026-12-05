@@ -167,7 +167,9 @@ def _turns(raw) -> dict:
         return {}
     return {"to": _text(raw["to"], 200), "day": as_int(raw["day"]), "words": _cues(raw.get("words")),
             "player": _cues(raw.get("player")), "near": _cues(raw.get("near")), "else": _text(raw.get("else"), 200),
-            **({"note": _text(raw["note"], 400)} if str(raw.get("note") or "").strip() else {})}
+            **({"note": _text(raw["note"], 400)} if str(raw.get("note") or "").strip() else {}),
+            **({"also": {_text(k, 60): _cues(v) for k, v in list(raw["also"].items())[:24]}}
+               if isinstance(raw.get("also"), dict) else {})}
 
 
 # a sentence with one of these only talks about doing it: refused, wished, planned or asked
@@ -197,7 +199,8 @@ def _value(turns: dict, texts: list[str], seed: int) -> str:
     for text in texts:
         told = {}
         for option in options:
-            o = re.escape(option.lower())
+            words = [option.lower(), *(turns.get("also") or {}).get(option, [])]  # "obsidian" tells Black
+            o = "(?:" + "|".join(re.escape(w.lower()) for w in words) + ")"
             pattern = rf"(?<!\w){o}{gap}(?:{near})|(?<!\w)(?:{near})\w*{gap}{o}(?!\w)" if near else rf"(?<!\w){o}(?!\w)"
             told[option] = len(re.findall(pattern, text))
         best = max(options, key=told.get)

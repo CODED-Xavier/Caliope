@@ -35,6 +35,49 @@ class SystemsStartTests(unittest.TestCase):
         self.assertNotIn("hidden_at_start", got[0])
 
 
+class StartHourTests(unittest.TestCase):
+    CAL = {"enabled": True, "preset": "earth", "weekdays": ["Monday", "Tuesday"], "months": [{"name": "March", "days": 31}],
+           "hours_per_day": 24, "start": {"year": 1, "month": 1, "day": 1, "hour": 8, "minute": 30, "weekday": 0}}
+
+    def game(self, start="", **extra):
+        s = make_services()
+        card = s.scenarios.create({"name": "Clock card", "mode": "gm_world", "calendar": self.CAL,
+                                   "opening_message": "Morning.", "starts": [
+                                       {"id": "night", "name": "Night", "opening": "Dark.", "hour": 21},
+                                       {"id": "early", "name": "Early", "opening": "Still dark.", "hour": 5}], **extra})
+        conv = s.conversations.create(card, player_name="Ilse", start=start)
+        return s, conv["id"], s.conversations.get_state(conv["id"])
+
+    def test_a_start_can_begin_at_its_own_hour(self):
+        _, _, st = self.game("night")
+        self.assertEqual(st["clock"]["minutes"], 21 * 60 - (8 * 60 + 30))
+        self.assertIn("21:00", st["date_label"])
+        self.assertIn("Monday", st["date_label"])
+
+    def test_an_hour_before_the_calendars_start_is_the_next_day(self):
+        _, _, st = self.game("early")
+        self.assertIn("05:00", st["date_label"])
+        self.assertIn("Tuesday", st["date_label"])
+
+    def test_without_an_hour_the_calendar_starts_as_always(self):
+        _, _, st = self.game()
+        self.assertEqual(st["clock"]["minutes"], 0)
+
+    def test_the_default_start_can_have_an_hour_too(self):
+        _, _, st = self.game(default_start={"hour": 14})
+        self.assertIn("14:00", st["date_label"])
+
+    def test_restart_keeps_the_hour_and_a_wrong_hour_is_dropped(self):
+        s, cid, st = self.game("night")
+        again = s.conversations.restart(cid)
+        new_id = again.get("id") or again["conversation"]["id"]
+        self.assertEqual(s.conversations.get_state(new_id)["clock"]["minutes"], st["clock"]["minutes"])
+        from app.routes import normalize_starts
+        for bad in (24, -1, "noon", None, True):
+            self.assertNotIn("hour", normalize_starts([{"name": "x", "hour": bad}])[0])
+        self.assertEqual(normalize_starts([{"name": "x", "hour": "0"}])[0]["hour"], 0)
+
+
 class NoneTests(unittest.TestCase):
     def fill(self, values):
         return cardstats.fill_none(cardstats.normalize(STATS), TEMPLATE, "", values)

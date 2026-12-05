@@ -16,7 +16,7 @@ from .resources import start_pools
 from . import cardstats, routes, statusbook
 from .cardextras import start_values
 from .cards import resolve_features
-from .worldtime import format_now, time_label, weather_on
+from .worldtime import day_index, format_now, start_minutes, time_label, weather_on
 
 NPC_COLUMNS = ("name", "description", "personality", "speech_style", "appearance", "portraits", "in_prompt", "met", "relationship", "notes", "active", "is_main")
 
@@ -108,11 +108,12 @@ class ConversationRepository:
                 state["abilities"] = ([dict(a) for a in state.get("abilities") or []] + mine)[:MAX_ABILITIES]
             cal = data.get("calendar") or {}
             if cal.get("enabled") and cal.get("months"):
-                state["clock"] = {"minutes": 0, "seed": random.randrange(1, 1_000_000)}
-                state["time"] = time_label(cal, 0)
+                begins_at = start_minutes(cal, (route or {}).get("hour"))
+                state["clock"] = {"minutes": begins_at, "seed": random.randrange(1, 1_000_000)}
+                state["time"] = time_label(cal, begins_at)
                 if cal.get("climate", "temperate") != "none":
-                    state["weather"] = weather_on(cal, 0, state["clock"]["seed"])
-                state["date_label"] = format_now(cal, 0)
+                    state["weather"] = weather_on(cal, day_index(cal, begins_at), state["clock"]["seed"])
+                state["date_label"] = format_now(cal, begins_at)
             if setup in ("app", "card"):
                 state["setup"] = setup
             if route and route["scenes"]:

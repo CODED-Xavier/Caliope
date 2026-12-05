@@ -354,13 +354,22 @@ class ChatEngine:
         last = next((m["content"] for m in reversed(story) if m["role"] == "assistant"), "")
         return scene.start(last, self._scene_names(conv_id))
 
-    def _scene_people(self, conv_id: int, present: dict, npcs: list[dict]) -> list[dict]:
+    def _scene_people(self, conv_id: int, present: dict, npcs: list[dict], coming: dict | None = None) -> list[dict]:
         """Who is here, with the goal the card gives them; a stranger is one only the schedule brought."""
-        card = self.repo.get(conv_id)["scenario"].get("npcs") or []
+        scenario = self.repo.get(conv_id)["scenario"]
+        card = scenario.get("npcs") or []
         goals = {str(n.get("name", "")).lower(): n.get("goal") for n in card}
         brought = set(present.get("agenda") or [])
+        state = self.repo.get_state(conv_id)
+        if coming:  # what this very message is changing counts already
+            state["card_status"] = {**(state.get("card_status") or {}), **coming}
+        day = worldtime.day_number(scenario, state)
+        known = {f.lower() for f in (scenario.get("route") or {}).get("focus") or []}  # this start begins with them
+        early = {str(n.get("name", "")).lower() for n in card if int(n.get("from_day") or 0) > day} - known  # not arrived yet
+        early |= {str(n.get("name", "")).lower() for n in card
+                  if n.get("only_if") and not routes.holds(n["only_if"], state)}
         return [{**n, "goal": goals.get(n["name"].lower()), "stranger": n["name"] in brought and not n.get("met", True)}
-                for n in scene.people(present, npcs)]
+                for n in scene.people(present, npcs) if n["name"].lower() not in early]
 
     def _scheduled(self, conv_id: int, present: dict, scenario: dict, state: dict) -> dict:
         """The card's schedules: off without places, and while a planned scene of the start is running."""
@@ -1252,9 +1261,12 @@ class ChatEngine:
         previous_text = previous_assistant["content"] if previous_assistant else ""
         said = strip_thoughts(user_msg["content"])  # NPC-visible part of the player's message
         query = said + (" " + previous_text[-300:] if previous_text else "")
+        # what this message changes is decided now, so the story tells the same thing the sheet will say
+        decided, notes = ({}, []) if is_gm_message(user_msg["content"]) else cardextras.coming(
+            scenario, state, said, self._told_lately(conv_id))
         here = None  # the scene director's list (None: off for this game)
         if self._scene_on(conv_id):
-            here = self._scene_people(conv_id, self._present(conv_id, state), npcs)
+            here = self._scene_people(conv_id, self._present(conv_id, state), npcs, decided)
             active = list(dict.fromkeys([n["name"] for n in here] + scene_names(npcs, said)))
         else:
             active = scene_names(npcs, said, previous_text)
@@ -1285,11 +1297,14 @@ class ChatEngine:
 
         player = state["player"].get("name") or ""
         stop = stop_words(player)
-        # what this message changes is decided now, so the story tells the same thing the sheet will say
-        decided, notes = ({}, []) if is_gm_message(user_msg["content"]) else cardextras.coming(
-            scenario, state, said, self._told_lately(conv_id))
         if notes:
             messages = with_notes(messages, notes)
+        if user_msg["meta"].get("time_skip"):  # after the time line itself: the last thing read
+            for i in range(len(messages) - 2, -1, -1):  # and the story the model reads shows the old scene closed
+                if messages[i]["role"] == "assistant":
+                    messages = [*messages[:i], {**messages[i], "content": messages[i]["content"] + pacing.SCENE_BREAK}, *messages[i + 1:]]
+                    break
+            messages = [*messages[:-1], {**messages[-1], "content": messages[-1]["content"] + "\n\n" + pacing.NEW_SCENE}]
 
         partial: list[str] = []
         completed = False
@@ -1343,6 +1358,8 @@ class ChatEngine:
         # never speak for the player: a line the narrator wrote in their name is dropped (app/canon.py)
         reply = canon.cut_player_speech(trim_incomplete(canon.cut_notes("".join(partial))), player)
         reply = pacing.cut_copied(pacing.cut_player_thoughts(reply, player), earlier)[0]
+        if tpl:  # the app keeps the sheet: one the model writes into the story is only noise it then repeats
+            reply = pacing.drop_sheet_lines(reply, statusbook.custom_fields(tpl))
         reply = canon.fix_doubled_initials(reply, [player, *(n["name"] for n in npcs)])
         if not has_words(reply):
             yield {"type": "error", "message": "The model returned an empty reply. Try again or check the model."}

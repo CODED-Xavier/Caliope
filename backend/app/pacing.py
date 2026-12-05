@@ -63,8 +63,28 @@ def asks_player(written: str, said: str, player: str = "") -> int:
 
 COPY_OF = 0.85   # this alike, a paragraph is a copy
 LONG = 80        # characters: shorter lines may well repeat
-BACK = 3         # replies looked at
+BACK = 8         # replies looked at
 AGAIN = "[Write only what happens next. Do not retell or copy anything already written.]"
+# after "/wait": a small model otherwise carries on with the conversation the clock has left behind
+NEW_SCENE = ("[Time has passed and the last scene is finished. Begin somewhere else, at the new date and time, with what the "
+             "hour and day would normally hold. Do not continue or repeat the earlier talk, and nobody is still there "
+             "without a reason.]")
+SCENE_BREAK = "\n\n* * *"
+# a line that is only a sheet the model made up: "**Bond: 45**", "**『Spell name』**", a lone "**"
+_SHEET_LINE = re.compile(r"\*\*\s*(?:[^*:]{1,40}:\s*[+-]?\d{1,4}%?\s*|『[^』]*』\s*)\*\*|\*\*")
+_EDGE_BREAK = re.compile(r"\A(?:\s*\*(?: \*){1,2}[ \t]*(?:\n|\Z))+|(?:(?:\n|\A)[ \t]*\*(?: \*){1,2}\s*)+\Z")  # SCENE_BREAK, copied
+
+
+def drop_sheet_lines(reply: str, fields: list[str]) -> str:
+    """The reply without lines that are only an invented sheet (the app keeps the real one): a bold "Label: number",
+    a bold 『title』, or a bold name of a sheet field with nothing after it."""
+    empty = {f"**{f.strip().lower()}:**" for f in fields}
+    kept = [line for line in str(reply or "").splitlines()
+            if not (_SHEET_LINE.fullmatch(line.strip()) or line.strip().lower() in empty)]
+    out = _EDGE_BREAK.sub("", re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()).strip()
+    return out or reply
+
+
 _TAG = re.compile(r"\[\[[^\]\n]*\]\]")
 
 

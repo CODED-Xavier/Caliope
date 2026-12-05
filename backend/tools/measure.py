@@ -108,7 +108,7 @@ def new_game(s: Services, card: str, args) -> int:
     status = {"Affiliation": args.affiliation, "Tier": "Adept"}
     if getattr(args, "status", []):  # the card's own sheet fields for this run (replaces the defaults above)
         status = dict(pair.split("=", 1) for pair in args.status)
-    conv = s.conversations.create(sc, player_name=args.name, setup="app", card_status=status,
+    conv = s.conversations.create(sc, player_name=args.name, setup="app", card_status=status, start=getattr(args, "start", ""),
                                   player={"description": args.about} if getattr(args, "about", "") else None)
     return conv["id"]
 
@@ -338,7 +338,9 @@ async def run(args) -> dict:
                 moves = [m for m in Path(args.moves_file).read_text("utf-8").splitlines() if m.strip()] if args.moves_file else MOVES
                 reply = await play(s, conv, moves[i % len(moves)].format(name=args.name))
                 got = timings(log, mark)
-                out["turns"].append({"seconds": round(time.time() - started, 1), "timings": got, "reply": reply})
+                state = s.conversations.get_state(conv)
+                out["turns"].append({"seconds": round(time.time() - started, 1), "timings": got, "reply": reply,
+                                     "date": state.get("date_label"), "sheet": state.get("card_status")})
                 story = [(n, round(t, 1)) for slot, kind, t, n in got if kind == "prompt eval" and slot == 0]
                 helpers = [(n, round(t, 1)) for slot, kind, t, n in got if kind == "prompt eval" and slot != 0]
                 print(f"turn {i + 1}: story read (tokens, s) turn {story[:1]} warm-up {story[1:]} | helpers {helpers} | total "
@@ -381,6 +383,7 @@ def main() -> None:
     p.add_argument("--turns", type=int, default=6)
     p.add_argument("--foe", default="", help="fight: the character to attack")
     p.add_argument("--name", default="Ilse")
+    p.add_argument("--start", default="", help="the card's start (its id); empty uses the default one")
     p.add_argument("--about", default="", help="the player's character description")
     p.add_argument("--affiliation", default="Magic Department")
     p.add_argument("--reply", default="short")

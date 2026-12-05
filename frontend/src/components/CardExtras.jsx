@@ -109,6 +109,8 @@ function StartFields({ s, names, set, listId }) {
       <textarea className="field" rows={3} value={s.guide || ""} onChange={(e) => set("guide", e.target.value)} />
       <label className="lbl">Suggested first replies <span className="muted tiny">(one per line, up to 4)</span></label>
       <DraftField multiline className="field" rows={3} value={s.suggestions || []} format={linesText} parse={parseLines} onChange={(v) => set("suggestions", v)} />
+      <label className="lbl">Hour the story begins <span className="muted tiny">(0 to 23, empty uses the calendar's)</span></label>
+      <input className="field" type="number" min={0} max={23} value={s.hour ?? ""} onChange={(e) => set("hour", e.target.value === "" ? "" : Number(e.target.value))} />
       <label className="lbl">Sheet values at the start <span className="muted tiny">(one per line: Field: value)</span></label>
       <DraftField multiline className="field" rows={4} value={s.values || {}} format={valuesText} parse={parseValues} onChange={(v) => set("values", v)} />
     </>

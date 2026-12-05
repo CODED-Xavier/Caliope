@@ -267,14 +267,15 @@ what fits your character. In a scene, each mark on its own line:
 These come from the card's own data and are edited in the card editor under **Commands, endings and cover** and, for each start, under **Scenes and routes**:
 - **`/` commands** (`commands`): type `/` in the chat to see them. A prompt written as `[OOC: …]` is answered outside the story.
 - **Endings** (`endings`): name, rarity, from which turn, condition, epilogue, hint, picture. Every 5th turn the app first checks by itself what it can (turn, sheet values `needs`, `affinity`, words in the story `cues`) and only then asks the AI whether it happened; a yes needs a quote from the story.
-- **Per start** (`guide`, `suggestions`, `values`): a Play Guide only you see, replies you can start from, and the sheet's starting values.
+- **Per start** (`guide`, `suggestions`, `values`, `hour`): a Play Guide only you see, replies you can start from, the sheet's starting values, and the hour the story begins (0 to 23; an hour before the calendar's own means the next day).
+- **A character who arrives later** (`from_day` on a character): they are not put in any scene before that story day, unless the start begins with them. `only_if` ("FIELD: word" or "not FIELD: word", a field of the player's sheet) keeps a character out of every scene while it does not hold, for example until a bond is made.
 - **A cover** (`cover`) for the card list.
 
 So that code does what is countable and the AI only interprets, a card file may also use:
 - `[if FIELD: word] … [else] … [end]` (also `[if FIELD: >=60]`) in lorebook entries and card instructions: the app sends only what applies to the sheet now.
 - A command with `answer` instead of `prompt`: the app replies by itself, without the AI (`{sheet}`, `{levels}`, `{relationships}`, `{date}`, `{commands}`).
 - `field_rules`: a sheet field that changes once (`start`): the AI is asked about it only while it has not changed and one of the `cues` appears; `min` sets floors for other values once it has.
-  With `turns` (`to`, `day`, `words`, `player`, `near`, `else`, `note`) the app changes the field itself: on that story day when the reply tells it (`words`) or your message does it (`player`, never as a wish, a refusal, a question or speech), and in any case once the day is over. When your message does it, the new value is chosen **before** the reply is written and the AI is told it (`note`, with `{value}`, `{field}`, `{player}`), so the story and the sheet agree.
+  With `turns` (`to`, `day`, `words`, `player`, `near`, `else`, `note`, `also`: other words that mean one of the values) the app changes the field itself: on that story day when the reply tells it (`words`) or your message does it (`player`, never as a wish, a refusal, a question or speech), and in any case once the day is over. When your message does it, the new value is chosen **before** the reply is written and the AI is told it (`note`, with `{value}`, `{field}`, `{player}`), so the story and the sheet agree.
 - `features.dice: false`: the Aedo is not told to ask for dice rolls.
 - With the calendar on, `[if date: Monday]` or `[if date: morning]` works too (a weekly timetable). `field_rules` and `features.dice` are only in the card file.
 
@@ -553,7 +554,7 @@ Run **`build-exe.bat`** (after Play.bat ran once). It builds the folder `Caliope
 | Open in its own window | App window or a normal browser tab |
 | Interface language | English or Português (Brasil) for menus, buttons and help, and for the app's own lines in the chat: ✨ uses, dice, rests and the update lines under replies. Changes at once. The story's language is set apart (*Language of the story*); in a Portuguese story the tracker also writes its reasons and notes in Portuguese. Your own messages and the Aedo's story are never changed |
 
-Without any setting, the app also stops a reply to a short message once somebody asks you something, cuts sentences that decide or think for your character, asks again when a reply comes back empty, cuts paragraphs copied from its last replies (asking again when little is new), and marks who is in the scene as he or she when the card makes it clear.
+Without any setting, the app also stops a reply to a short message once somebody asks you something, cuts sentences that decide or think for your character, asks again when a reply comes back empty, cuts paragraphs copied from its last eight replies (asking again when little is new), asks for a new scene after time passes, cuts sheet lines the model makes up inside the story, and marks who is in the scene as he or she when the card makes it clear.
 
 Every setting has a **?** with a short explanation.
 

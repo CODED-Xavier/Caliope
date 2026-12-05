@@ -158,6 +158,10 @@ def normalize_scenario(raw: dict, default_mode: str = "gm_world") -> dict:
         goal = " ".join(str(n.get("goal") or "").split())  # app/scene.py: what they want now, and where they are when
         if goal:
             npcs[-1]["goal"] = truncate(goal, GOAL_CHARS)
+        if str(n.get("from_day") or "").isdigit() and 1 < int(n["from_day"]) <= 999:  # not in any scene before it
+            npcs[-1]["from_day"] = int(n["from_day"])
+        if str(n.get("only_if") or "").strip():  # "not FIELD: word": in a scene only while the player's sheet says so
+            npcs[-1]["only_if"] = truncate(str(n["only_if"]).strip(), 120)
         if normalize_schedule(n.get("schedule")):
             npcs[-1]["schedule"] = normalize_schedule(n.get("schedule"))
         if str(n.get("route") or "").strip():  # only in this start (route) of the card, e.g. the cult's students

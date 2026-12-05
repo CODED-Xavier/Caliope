@@ -35,7 +35,18 @@ def _extras(s: dict) -> dict:
         "values": {str(k).strip()[:60]: truncate(str(v).strip(), 160) for k, v in list(values.items())[:40]
                    if str(k).strip() and str(v).strip()},
     }
-    return {k: v for k, v in out.items() if v}
+    out = {k: v for k, v in out.items() if v}
+    hour = _hour(s.get("hour"))
+    if hour is not None:  # midnight is 0: kept even though it is "empty"
+        out["hour"] = hour
+    return out
+
+
+def _hour(raw) -> int | None:
+    """The hour of the story a start begins at, 0 to 23 (app/worldtime.py), or None for the calendar's own."""
+    if isinstance(raw, bool) or not re.fullmatch(r"\s*\d{1,2}\s*", str(raw)):
+        return None
+    return int(raw) if int(raw) < 24 else None
 
 
 def normalize_starts(raw) -> list[dict]:
@@ -92,7 +103,7 @@ def resolve(data: dict, start_id: str | None) -> dict | None:
     """The chosen start, or None for a default start that is only the card's opening."""
     if not start_id or start_id == "default":
         first = starts_of(data)[0]
-        return first if (first["setting"] or first["scenes"] or first["focus"]) else None
+        return first if (first["setting"] or first["scenes"] or first["focus"] or "hour" in first) else None
     for s in starts_of(data):
         if s["id"] == start_id:
             return s
@@ -142,6 +153,12 @@ def _holds(negated, names: str, words: str, fields: dict) -> bool:
     values = " \n ".join(fields.values() if "any" in asked else (fields.get(n, "") for n in asked))
     found = any(re.search(rf"\b{re.escape(w.strip())}", values, re.I) for w in words.split("|") if w.strip())
     return found != bool(negated)
+
+
+def holds(condition: str, state: dict) -> bool:
+    """A condition kept as card data, "FIELD: word | word" or "not FIELD: word". One that cannot be read holds."""
+    m = re.match(r"^\s*(not )?\s*([^:]+):(.+)$", str(condition or ""), re.I)
+    return not m or _holds(m[1], m[2], m[3], sheet_fields(state))
 
 
 def _choose(options: list[str], fields: dict) -> str:
